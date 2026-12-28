@@ -1,0 +1,13 @@
+[
+  {
+    "request": 1,
+    "calls": [],
+    "prompt": 676,
+    "completion": 140,
+    "cached": 0,
+    "elapsed": 4.98,
+    "ttft": 965,
+    "visible": 1121,
+    "sentence": 2105
+  }
+]

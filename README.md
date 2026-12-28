@@ -23,15 +23,18 @@ The Android packages live in [application/skills](application/skills). Product d
 Use Python 3.9+, Node.js, a JDK, and a separate Vivy checkout. Browser checks use Chrome and playwright-core. For the package comparison, point APK at the original host build and INSTALLED_JSON at the installed source snapshot from an isolated device.
 
 ```sh
+python3 tools/methods.py --write  # regenerate after reviewing catalog changes
+python3 tools/methods.py
 python3 tools/package.py
 node tests/host.cjs "$VIVY"
 python3 tests/readback.py "$APK" "$INSTALLED_JSON"
 python3 -m unittest discover -s tests
 node tests/fieldkit.mjs
 node tests/ordering.mjs
-kotlinc -cp "$JSON_JAR" integration/android/MatsumotoItems.kt integration/android/MatsumotoDialogue.kt integration/android/MatsumotoReview.kt tests/DialogueTest.kt tests/ReviewTest.kt -d "$TMPDIR/dialogue.jar"
+kotlinc -cp "$JSON_JAR" application/skills/matsu_lens/native/Discovery.kt application/skills/matsu_proof/native/Readback.kt tests/RoleTest.kt integration/android/MatsuIndex.kt integration/android/MatsumotoItems.kt integration/android/MatsumotoDialogue.kt integration/android/MatsumotoReview.kt tests/DialogueTest.kt tests/ReviewTest.kt -d "$TMPDIR/dialogue.jar"
 kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.DialogueTestKt
 kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.ReviewTestKt
+kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.RoleTestKt
 # JSON_JAR points to an org.json implementation. Use a temporary class directory.
 classes=$(mktemp -d)
 javac -cp "$JSON_JAR" -d "$classes" application/skills/matsumoto/native/*.java tests/*.java
@@ -41,7 +44,7 @@ do
 done
 ```
 
-[Conversation trials](evidence/dialogue.md) · [Sidebar evidence](evidence/room.md) · [Android checks](evidence/android.md) · [Core task and limitations](evidence/live.md) · [Offline rota](examples/rota/rota.html) · [Field kit](examples/fieldkit/index.html) · [Desktop experiment](docs/architecture.md)
+[Initial team tests](evidence/team.md) · [Conversation trials](evidence/dialogue.md) · [Sidebar evidence](evidence/room.md) · [Android checks](evidence/android.md) · [Core task and limitations](evidence/live.md) · [Offline rota](examples/rota/rota.html) · [Field kit](examples/fieldkit/index.html) · [Desktop experiment](docs/architecture.md)
 
 ## License
 
