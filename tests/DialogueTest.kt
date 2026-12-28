@@ -106,7 +106,14 @@ fun main(){
         check(!MatsumotoDialogue.inlineChecks("apples and pears",bad))
     check(MatsumotoDialogue.needsCheck("[答]\n- [ ] generated"))
     check(!MatsumotoDialogue.needsCheck("[聊] no work"))
-    check(!MatsumotoDialogue.echo("Good evening.","[候] Good evening.",true))
+    check(MatsumotoDialogue.echo("Good evening.","[候] Good evening.",true))
+    check(MatsumotoDialogue.echo("你好？","[候]你好！",true))
+    check(!MatsumotoDialogue.echo("你好？","[候]很高兴见到你。",true))
+    val table="|Item|Place|\n|---|---|\n|tea|in the left drawer|"
+    check(noteBlocks(table).single().rows.last()==listOf("tea","in the left drawer"))
+    check(noteBlocks("Intro\n"+table+"\nEnd").size==3)
+    val malformed=table+"\n|a|b|c|"
+    check(noteBlocks(malformed).single().text==malformed)
     check(MatsumotoDialogue.display("[候] Good evening.",true)=="Good evening.")
     check(MatsumotoDialogue.display("[候",false).isBlank())
     check(MatsumotoDialogue.history(JSONArray().put(JSONObject().put("input","Evening").put("reply","Evening").put("mode","[候]")),"go").getJSONObject(1).getString("content").startsWith("[候]"))

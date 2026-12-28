@@ -399,7 +399,7 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                             }
                         }
-                    }else if(answer.isNotEmpty() && work?.has("reply")!=true)SelectionContainer { Text(answer,color=ink,fontSize=16.sp,lineHeight=25.sp) }
+                    }else if(answer.isNotEmpty() && work?.has("reply")!=true)SelectionContainer { NoteBody(answer) }
                     if(m.optBoolean("submissionUnknown"))SkillNote(t(
                         "Check the Vivy task before retrying. Submission is uncertain.",
                         "未确认是否已提交，请先查看 Vivy 任务，避免重复保存。"))
@@ -418,7 +418,7 @@ internal object MatsumotoRoom:SideRoom {
                                 TextButton(onClick={original=!original}){
                                     Text(if(original)t("Hide initial draft","收起初稿") else t("Initial draft · unchecked","查看未核实的初稿"),color=ink)
                                 }
-                                if(original)Text(work.optString("candidate"))
+                                if(original)NoteBody(work.optString("candidate"))
                             }else if(work.optString("review")=="summary"){
                                 if(work.optBoolean("localReview"))key(uid){
                                     SavedNoteCheck(port,m,host.pages.generation,zh)
@@ -456,7 +456,7 @@ internal object MatsumotoRoom:SideRoom {
                                     }){Text(t("Resume check","继续复核"))}
                                     var show by remember(uid){mutableStateOf(work.optBoolean("unparsed"))}
                                     TextButton(onClick={show=!show}){ Text(if(show)t("Hide draft","收起草稿") else t("View draft","查看草稿")) }
-                                    if(show)Text(work.optString("candidate"))
+                                    if(show)NoteBody(work.optString("candidate"))
                                 }
                             }
                         }else if(work.optBoolean("stopped"))SkillNote(t("Waiting stopped.","已停止等待。"))
@@ -679,7 +679,7 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
         TextButton(onClick={expanded=!expanded}){
             Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
         }
-        if(expanded)Text(body,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp)
+        if(expanded)SelectionContainer { NoteBody(body) }
         if(expanded && facts!=null && !facts.matches(body) && replacement!=null)TextButton(onClick={
                 val commit=replacement ?: return@TextButton
                 replacement=null

@@ -56,7 +56,7 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
             val title=item.fields.first()
             when(item.kind){
                 "text" -> if(i!=0 || !fold || notes) SelectionContainer {
-                    Text(title.replace("**",""),Modifier.padding(vertical=8.dp),color=ink,lineHeight=25.sp)
+                    NoteBody(title.replace("**",""))
                 }
                 "poll" -> {
                     var open by remember(id){ mutableStateOf(false) }
@@ -102,6 +102,48 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
                             textDecoration=if(active)TextDecoration.LineThrough else TextDecoration.None)
                     }
                     if(items.getOrNull(i+1)?.kind=="check")Box(Modifier.padding(start=34.dp).fillMaxWidth().height(1.dp).background(MatsuTone.line))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NoteBody(body:String){
+    val blocks=remember(body){noteBlocks(body)}
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        for(block in blocks){
+            if(block.rows.isEmpty()){
+                Text(block.text,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp)
+                continue
+            }
+            val labels=block.rows.first()
+            BoxWithConstraints(Modifier.fillMaxWidth()){
+                val stack=labels.size>3 || labels.size*90*androidx.compose.ui.platform.LocalDensity.current.fontScale>maxWidth.value ||
+                    block.rows.flatten().any{it.length>24}
+                Column {
+                    if(stack){
+                        for(row in block.rows.drop(1)){
+                            HorizontalDivider(color=MatsuTone.line)
+                            Column(Modifier.padding(vertical=10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                                row.forEachIndexed{index,value->
+                                    Text(labels[index],fontSize=13.sp,lineHeight=18.sp,color=MatsuTone.muted)
+                                    Text(value,fontSize=16.sp,lineHeight=22.sp,color=MatsuTone.ink)
+                                }
+                            }
+                        }
+                    }else{
+                        block.rows.forEachIndexed{index,row->
+                            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                row.forEach{cell->
+                                    Text(cell,Modifier.weight(1f),fontSize=if(index==0)14.sp else 16.sp,
+                                        fontWeight=if(index==0)FontWeight.Medium else FontWeight.Normal,
+                                        lineHeight=21.sp,color=if(index==0)MatsuTone.muted else MatsuTone.ink)
+                                }
+                            }
+                            HorizontalDivider(color=MatsuTone.line)
+                        }
+                    }
                 }
             }
         }

@@ -18,7 +18,7 @@ internal object MatsumotoDialogue {
     }
     private fun choices(busy:Boolean)="""
         松本用对方正在用的语言回复最新消息。以下是通信协议。
-        [候] 礼貌问候或道别，可以原话回礼。[聊] 分享、感受、拒绝。只接住眼前的细节，说一句自然的陈述句就停。留一点温度，别复述整句或指挥对方。问候只回招呼，不猜当地情况或近况，告别就道别。不要评价心理、说自己的经历或追问。
+        [候] 用自己的话简短回应问候或道别，语气跟着对方走，不照抄。[聊] 分享、感受、拒绝。只接住眼前的细节，说一句自然的陈述句就停。留一点温度，别复述整句或指挥对方。问候只回招呼，不猜当地情况或近况，告别就道别。不要评价心理、说自己的经历或追问。
         [答] 咨询或设想先给判断和一个具体理由。简单改写、翻译、短文等直接交成品。若只是把现成事项做成可勾选清单，逐项原样输出，每行以「- [ ] 」开头，不加标题。当前界面支持翻面卡，逐行写“正面 :: 背面”。仅明确要求的可选投票才写“? 问题 | 选项一 | 选项二”，不能另加追问。
         [问] 只在对方明确请你提问时，问一个前提成立、对方容易回答的具体问题。
         ${if(busy)"已有任务在进行。只聊天。仅当明确要改正在做的事时，才提示使用「补充到任务」。"
@@ -37,7 +37,7 @@ internal object MatsumotoDialogue {
     """.trimIndent()+if(framed(body,busy).length>1600)"\n"+choices(busy) else ""
 
     private fun framed(body:String,busy:Boolean)=if(body.any{it in 'a'..'z'||it in 'A'..'Z'} && body.none{it.code in 0x4e00..0x9fff})
-        "Use the language of the current message. For greetings or farewells reply [候] with a natural return greeting. For conversation or refusal reply [聊] then one statement, never a question. [答] for direct answers, [问] only for an explicitly invited question. " +
+        "Use the language of the current message. For greetings or farewells reply [候] in your own words, warmly and briefly. Avoid parroting, asking for work or inventing familiarity. For conversation or refusal reply [聊] then one statement, never a question. [答] for direct answers, [问] only for an explicitly invited question. " +
         (if(busy)"A job is active. Do not start work." else "[稿] write the complete short document here when people must follow rules or resolve exceptions using this message alone. Avoid invented policies. Simple prose stays [答]. [做] only for explicit file saves, project changes, tools or ongoing work. For [做] give only one short acknowledgement and stop. No code, plans or claims of completion.") +
         "\nLatest message: "+JSONObject.quote(body)
     else choices(busy)+"\n对方说："+JSONObject.quote(body)+"\n只回复这条。"
@@ -105,13 +105,19 @@ internal object MatsumotoDialogue {
     // Hold a verbatim conversational prefix until the first new word. Short
     // greetings and intentional transformations can legitimately match their input.
     fun echo(body:String,raw:String,final:Boolean):Boolean {
+        if(mode(raw)=="[候]"){
+            val reply=visible(raw,final).trim()
+            if(!final)return body.startsWith(reply,true)
+            fun words(s:String)=s.filter{it.isLetterOrDigit()}.lowercase()
+            return words(body).isNotEmpty() && words(body)==words(reply)
+        }
         if(body.length<6 || mode(raw) !in setOf("","[聊]"))return false
         val text=visible(raw,final).trim()
         return if(final)text==body else body.startsWith(text)
     }
 
     const val reconnect="You are Matsumoto, a thoughtful conversation partner. Reply in the user's language. " +
-        "They are speaking to you. Answer in your own words in one gentle sentence. No questions, advice, " +
+        "Do not echo their greeting or phrasing. Respond in one gentle sentence. No questions, advice, " +
         "labels or claims about yourself. If they want to stop, simply acknowledge that you will give them space."
     fun oneTurn(body:String)=JSONArray().put(JSONObject().put("role","user").put("content",body))
 
