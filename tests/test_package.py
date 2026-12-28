@@ -19,6 +19,20 @@ class PackageTest(unittest.TestCase):
                 dest = Path(directory) / folder
                 manifest = json.loads((dest / 'skill.json').read_text())
                 self.assertEqual(manifest['id'], name)
+                expected = {
+                    'matsumoto': {'inspect', 'report', 'refresh', 'recurring'},
+                    'matsu_lens': {'compare'},
+                    'matsu_proof': {'fingerprint_file'},
+                }
+                self.assertCountEqual(manifest['actions'], expected[name])
+                self.assertEqual(set(manifest['actionSpecs']), expected[name])
+                self.assertTrue(manifest['agentGuide'].strip())
+                if name == 'matsumoto':
+                    self.assertCountEqual(manifest['members'], set(expected) - {name})
+                    guide = json.loads((dest / manifest['resources']['workflow']).read_text())
+                    self.assertTrue(guide['entries'])
+                    reader = json.loads((dest / manifest['tools']['next_step']).read_text())
+                    self.assertTrue(reader['tests'])
                 self.assertEqual(manifest['iconSampling'], 'nearest')
                 png = (dest / manifest['icon']).read_bytes()
                 self.assertEqual(png, (root / 'artwork' / name / '192.png').read_bytes())
