@@ -4,7 +4,7 @@ The Vivy maintainer owns the host build, version number, signing and distributio
 
 ## Authorized build
 
-This private trial requires Vivy 3a3e9fa plus the host maintainer’s **host-port.patch** (SHA-256 `6cd096751690c9df3cf740341422a3c1d3eb8da1fb1a26d991f3c09e4a172304`). The earlier conversation-only adapter lacks saved-note receipts. Use an isolated authorized checkout and the host's BUILDING.md. Keep the production pin unchanged.
+This private trial requires Vivy 3a3e9fa plus the host maintainer’s **host-port.patch** (SHA-256 `6cd096751690c9df3cf740341422a3c1d3eb8da1fb1a26d991f3c09e4a172304`). Apply the maintainer’s `after-672.patch` immediately afterwards to enable observable page changes and preserve accepted cursors when optional receipt registration fails. The earlier conversation-only adapter lacks saved-note receipts. Use an isolated authorized checkout and the host's BUILDING.md. Keep the production pin unchanged.
 
 ```sh
 git submodule update --init --checkout -- modules/matsumoto
@@ -30,6 +30,8 @@ The installed native app implements SideRoom. RoomPort borrows the current proje
 Foreground chat uses a separate no-tool call on the selected connection with at most four successful short exchanges and the new message. Each saved reply carries its conversation mode separately from the displayed text. Long messages keep their full body and move the reply instructions into the system field. Unrecognized output is shown as text and does not start work. It does not load role guides or project files. Reopening after interruption restores the saved user message without replay. A task marker hands only the original explicit request to Core. The model chooses this route and can make mistakes. Host permissions remain authoritative. Existing chat context can affect Core. No background service, second agent loop or new credentials are added.
 
 Task work uses the existing job, thread and cursor. A separate steer control calls the running Core turn. A rejected steer retains the draft. Conversation timing measures first nonempty text and completion at the client, before display rendering. The proposed port adds an independent tool-free inspection call and delegates continuation to the existing host restore path. A waiting message may follow its own unfinished predecessor. Eligibility is refreshed when the task signal changes and checked again on click. A stale job, another predecessor or a changed workspace must never trigger resubmission.
+
+A self-contained procedural draft uses the existing inspector with a separate rule check. If a rewrite is needed, only the request, accepted changes and discrepancy go to the writer. A fresh check sees the new text without the previous verdict. One failed rewrite withholds delivery. Ordinary short replies skip this queue.
 
 In-room inspection compares one original goal, confirmed room corrections and parsed rows. The check has a 45-second cancellation request, one optional rewrite and a fresh check. A stopped inspection keeps the draft for manual continuation. A contradictory count withholds controls. No long-running Core task is automatically retried. The shared Core transcript and external files are outside this presentation check. A local interaction is enabled only after a final reply. Checklist toggles, card flips and optional polls stay in the original room entry. These events never change the public answer or count as project votes. Closing a page stops local speech and an unfinished foreground request. Project work is subject to the existing host lifecycle.
 

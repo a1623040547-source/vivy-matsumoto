@@ -76,7 +76,9 @@ suspend fun main(){
     },{r,h->r==live && digest()==h})
     val note=local(brief)
     check(note.display()==UNTRACED_AMOUNT && "4周" in note.figures())
+    check(note.document()==document)
     live=null
+    check(note.document()==null)
     check(note.display()==UNAVAILABLE && note.figures().isEmpty())
     live=original
     document="10:00 • 24 本 • 4 周"

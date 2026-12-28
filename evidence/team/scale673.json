@@ -1,0 +1,119 @@
+{
+  "build": 673,
+  "module": "4b52cd9",
+  "apk": "b1aa51bc51f10a0794f8b84e4fc47be9a934441ffd62607a84cfc3010038cdd6",
+  "model": "kimi-k2.6",
+  "android": [
+    {
+      "goal": "Good evening.",
+      "calls": [
+        {
+          "answer": "[聊] Good evening.",
+          "ttft": 1079,
+          "visible": 1080,
+          "sentence": 1282,
+          "elapsed": 1282,
+          "prompt": 336,
+          "completion": 9
+        },
+        {
+          "answer": "Good evening.",
+          "ttft": 785,
+          "visible": 785,
+          "sentence": 899,
+          "elapsed": 899,
+          "prompt": 116,
+          "completion": 6
+        }
+      ],
+      "status": "interrupted"
+    },
+    {
+      "goal": "Shorten this to four words: Your order is ready for pickup.",
+      "calls": [
+        {
+          "answer": "[答] Order ready for pickup.",
+          "ttft": 1102,
+          "visible": 1102,
+          "sentence": 1497,
+          "elapsed": 1497,
+          "prompt": 347,
+          "completion": 11
+        }
+      ],
+      "status": "direct"
+    },
+    {
+      "goal": "Write a short reusable packing procedure here for a team. Each carton holds 6",
+      "calls": [
+        {
+          "answer": "[稿] Packing procedure for a team\n\nEach carton holds 6 items. Before packing, verify that all items for the carton are present and undamaged. Place items in the carton so they fit securely without forcing. Close and seal the carton. Label it with the carton number, date, and item count. Stack sealed cartons in the designated area. If fewer than 6 items remain for the final carton, pack what is available, label the actual count, and note \"partial\" on the label.",
+          "ttft": 992,
+          "visible": 992,
+          "sentence": 1425,
+          "elapsed": 3688,
+          "prompt": 382,
+          "completion": 106
+        },
+        {
+          "answer": "HOLD|missing evidence. No test cases or observed results are provided in the draft to verify against the goal. The procedure exists only as prose without any validation that a team can uniquely decide: (1) what \"fit securely without forcing\" means as a boundary condition, (2) whether partial cartons require supervisor approval (invented obligation check needed), or (3) how to handle zero remaining items vs 1-5 items (exception state). Add explicit boundary tests for these cases.",
+          "ttft": 890,
+          "visible": 890,
+          "sentence": 3901,
+          "elapsed": 3901,
+          "prompt": 314,
+          "completion": 104
+        }
+      ],
+      "status": "truncated test input, excluded"
+    },
+    {
+      "goal": "Write a short reusable packing procedure here for a team. Each carton holds 6 mugs. Pack 20 mugs. One mug is cracked and must stay out. Show carton counts and what to do with the cracked mug. No file.",
+      "calls": [
+        {
+          "answer": "[稿] Packing Procedure\n\nCarton capacity: 6 mugs per carton.\n\nMugs to pack: 20 total, minus 1 cracked mug = 19 mugs.\n\nCarton counts:\n- Carton 1: 6 mugs\n- Carton 2: 6 mugs\n- Carton 3: 6 mugs\n- Carton 4: 1 mug\n\nCracked mug: Set aside separately. Do not pack. Report or discard per your team's usual practice.",
+          "ttft": 973,
+          "visible": 974,
+          "sentence": 1095,
+          "elapsed": 3464,
+          "prompt": 412,
+          "completion": 103
+        },
+        {
+          "answer": "PASS|0,0,0|Boundary test: 20 mugs with 1 cracked → 19 valid, 6+6+6+1=19 packed, cracked mug explicitly excluded and handled; no duplicate packing, no invented deadlines, operator can uniquely decide carton counts and cracked mug disposition.",
+          "ttft": 920,
+          "visible": 920,
+          "sentence": 2555,
+          "elapsed": 2555,
+          "prompt": 348,
+          "completion": 64
+        }
+      ],
+      "status": "checked"
+    }
+  ],
+  "later_jvm_routes": [
+    {
+      "raw": "[候] Good evening.",
+      "elapsed": 1.22,
+      "input": 188,
+      "output": 9,
+      "goal": "Good evening."
+    },
+    {
+      "raw": "[候] 你好。",
+      "elapsed": 1.16,
+      "input": 417,
+      "output": 9,
+      "goal": "你好？"
+    },
+    {
+      "elapsed": 14.52,
+      "input": 207,
+      "output": 550,
+      "length": 2419,
+      "raw_prefix": "[做] Implementing an offline inventory editor with undo capability. I'll create the core components, save",
+      "goal": "Implement an offline inventory editor in this project, save the code and run the tests. Allow undo after deletion."
+    }
+  ]
+}

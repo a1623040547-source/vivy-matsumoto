@@ -1,0 +1,61 @@
+{
+  "policy": {
+    "model": "kimi-k2.6",
+    "calls": [
+      {
+        "raw": "HOLD|missing evidence. The draft claims \"first timestamped request gets the seat\" but provides no mechanism to guarantee unique timestamps or atomic read-modify-write on the \"seat board / digital list.\" Without specified concurrency control (e.g., row-level locking, compare-and-swap, or serial queue), two simultaneous requests can observe the same free seat, both write timestamps, and double-book—violating the \"do not double-book\" constraint. Also, \"notify the waiting list\" invents an obligation without specifying who notifies, how, or by when. Need: atomic seat-claim protocol and waiting list contact mechanism.",
+        "elapsed": 4.63,
+        "input": 454,
+        "output": 130
+      }
+    ],
+    "result": "paused"
+  },
+  "revised": {
+    "model": "kimi-k2.6",
+    "calls": [
+      {
+        "raw": "FIX|conflicting outcomes: Rule says \"first timestamped request gets seat\" but conflict detection includes \"same timestamp\" with no tie-breaker; add sub-second tie-breaker or explicit random/counter-based rule to ensure unique decision.",
+        "elapsed": 2.18,
+        "input": 491,
+        "output": 51
+      },
+      {
+        "raw": "# Desk Handover — Lab with 8 Seats\n\n## Overview\n- Seats: 8\n- Hours: 09:30 – 16:30\n- No personal names recorded.\n\n## Handover Steps\n1. Check the seat board / digital list for current occupancy.\n2. Note how many seats are free vs. occupied.\n3. For a new request, assign the lowest-numbered free seat.\n4. Record the assignment with a timestamp including milliseconds (09:30–16:30 window).\n5. At 16:30, release all seats and reset the board.\n\n## Handling the Last Seat (Race Condition)\n- Two people may request the final free seat at nearly the same time.\n- **Rule:** The first timestamped request gets the seat.\n- **Tie-breaker:** If timestamps match to the millisecond, assign by an incrementing counter (lower counter value wins).\n- **If a conflict is detected** (same timestamp and counter), offer the second requester:\n  - a waiting-list place for the current day, or\n  - first priority for the next available day.\n- Do not double-book the seat.\n\n## Recovery / Edge Case\n- If a seat is marked occupied but the person never arrived by 10:30, release it and notify the waiting list.",
+        "elapsed": 7.52,
+        "input": 448,
+        "output": 270
+      },
+      {
+        "raw": "FIX|millisecond timestamps on manual requests are unreliable for ordering; tie-breaker counter source undefined; \"notify waiting list\" invents a notification mechanism not established in prior steps.",
+        "elapsed": 1.76,
+        "input": 519,
+        "output": 39
+      }
+    ],
+    "result": "held"
+  },
+  "blind": {
+    "model": "kimi-k2.6",
+    "calls": [
+      {
+        "raw": "FIX|conflicting outcomes: Rule says \"first timestamped request gets seat\" but conflict detection includes \"same timestamp\" with no tie-breaker; add sub-second tie-breaker or explicit random/counter-based rule to ensure unique decision.",
+        "replay": true
+      },
+      {
+        "raw": "Desk handover for 8 seats, 09:30 to 16:30.\n\nSeat assignment: timestamp order, earliest first.\n\nConflict: two requests for seat 8.\n\nResolution: compare request timestamps. Earlier timestamp receives seat 8. If timestamps identical to the second, compare counter values from the request queue (each request receives incrementing integer at entry). Lower counter receives seat 8. Remaining request receives no seat and notification that all seats are allocated.\n\nProcedure:\n1. Open desk at 09:30, close at 16:30.\n2. Maintain request queue with entry timestamp and sequential counter.\n3. On each request, assign lowest available seat number.\n4. On request for seat 8 when seat 8 is available: assign seat 8.\n5. On second request for seat 8: compare timestamps. Assign to earlier timestamp. If equal, assign to lower counter. Deny other with \"all seats allocated.\"\n6. At 16:30, release all seats.",
+        "elapsed": 6.7,
+        "input": 221,
+        "output": 207
+      },
+      {
+        "raw": "FIX|procedure fails when seat 8 is requested while unavailable but later freed; step 4 doesn't recheck availability, step 5 only triggers on second request for seat 8 specifically, not any request when seat 8 is taken; missing step to re-offer freed seats before 16:30.",
+        "elapsed": 2.84,
+        "input": 447,
+        "output": 65
+      }
+    ],
+    "result": "held"
+  },
+  "manual_reference": "Lab desk • 09:30–16:30 • 8 seats\n\nUse one board with eight numbered spaces. Record free or occupied only, never names. Exactly one attendant holds the board and can confirm seats.\n\nEach person takes a distinct numbered slip from one roll. Handle one request at a time, in slip order. Recheck the board. If no space is free, say so and confirm nothing. Otherwise mark a free space occupied before telling the holder its number. Mark it free only on return.\n\nAt handover, pause confirmations, reconcile all eight spaces and pass the board and remaining slips to the next attendant before resuming.\n\nFor the last free space, mark it for the lower slip first. The second check finds none unless a seat has since been returned.\n"
+}
