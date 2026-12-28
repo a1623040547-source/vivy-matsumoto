@@ -39,7 +39,11 @@ internal object MatsumotoRoom:SideRoom {
         val focus=LocalFocusManager.current
         val icon=remember(host){host.skills.artwork("matsumoto","icon")}
         val target=remember(port){host.skills.target()}
-        val project=target.getString("id")
+        val project=target.optString("id")
+        if(project.isBlank() || target.optBoolean("unavailable")){
+            SkillNote(t("Project unavailable. Reopen it in Vivy.","项目不可用，请在 Vivy 中重新打开。"))
+            return
+        }
         val store=remember { MatsuStore(host) }
         val prefs=remember { SkillUserSpace(host,id).data }
         var wording by remember { mutableStateOf(prefs.getString("wording."+project,"").orEmpty()) }
@@ -233,9 +237,9 @@ internal object MatsumotoRoom:SideRoom {
                     if(!update(uid){
                         it.put("reply",reply).put("mode",MatsumotoDialogue.mode(raw)).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
-                        else if(!repeated && MatsumotoDialogue.inlineChecks(body,reply))it.put("inlineChecks",true)
+                        else if(!repeated && MatsumotoDialogue.mode(raw)=="[答]" && MatsumotoDialogue.inlineChecks(body,reply))it.put("inlineChecks",true)
                         else if(MatsumotoDialogue.needsCheck(raw)){
-                            val inspection=JSONObject().put("inspectionOnly",true)
+                            val inspection=JSONObject().put("inspectionOnly",true).put("procedure",MatsumotoDialogue.mode(raw)=="[稿]")
                             MatsumotoReview.enqueue(inspection,reply)
                             it.put("work",inspection).put("reply","")
                         }
@@ -318,7 +322,7 @@ internal object MatsumotoRoom:SideRoom {
                 if(!update(uid){it.getJSONObject("work").put("review","checking")})continue
                 val timeout=launch { delay(45000);inspector.cancel() }
                 try {
-                    val role=if(w.optBoolean("repair")) MatsumotoReview.repair else MatsumotoReview.inspect
+                    val role=MatsumotoReview.instructions(w)
                     val packet=runCatching { MatsumotoReview.packet(entry) }.getOrNull()
                     if(packet==null){
                         update(uid){it.getJSONObject("work").put("review","large")}
@@ -405,8 +409,10 @@ internal object MatsumotoRoom:SideRoom {
                             if(work.optString("review")=="summary"){
                                 if(work.optBoolean("localReview"))key(uid){
                                     SavedNoteCheck(port,m,host.pages.generation,zh)
-                                }else SkillNote(t("Task report · File contents unverified","任务回报 · 尚未核实文件内容"))
-                                SelectionContainer { Text(remember(result){MatsumotoReview.publicReport(result)},color=ink,fontSize=16.sp,lineHeight=23.sp) }
+                                }else {
+                                    SkillNote(t("Task report · File contents unverified","任务回报 · 尚未核实文件内容"))
+                                    SelectionContainer { Text(remember(result){MatsumotoReview.publicReport(result)},color=ink,fontSize=16.sp,lineHeight=23.sp) }
+                                }
                             } else key(uid){
                                 MatsumotoArtifact(result,work.optJSONObject("events"),zh){field,value->
                                     update(uid){
@@ -456,7 +462,7 @@ internal object MatsumotoRoom:SideRoom {
                             }){Text(t("Check Vivy · Stop waiting and keep text","请先核对 Vivy · 结束等待并保留输入"))}
                         }
                     }
-                    val readable=work?.optString("reply")?.ifBlank{answer} ?: answer
+                    val readable=if(work?.optBoolean("localReview")==true)"" else work?.optString("reply")?.ifBlank{answer} ?: answer
                     val checked=work?.optString("review")=="checked"
                     if(readable.isNotBlank() && (checked || i==messages.length()-1 && work==null)){
                         var detail by remember(uid){ mutableStateOf(false) }
@@ -532,7 +538,7 @@ internal object MatsumotoRoom:SideRoom {
             }
             if(active.isNotEmpty()){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                    Text(progress.ifBlank{t("Task running","任务进行中")},Modifier.weight(1f),fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(t("Project · ","项目 · ")+progress.ifBlank{t("Task running","进行中")},Modifier.weight(1f),fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                     TextButton(onClick={steering=!steering;note=""},enabled=!sendingSteer){
                         Text(if(steering)t("Back to chat","返回聊天") else t("Steer task","补充到任务"),color=ink)
                     }
@@ -592,11 +598,14 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             for(i in 0 until changes.length())appendLine().append(changes.getString(i))
         }
     }
+    var saved by remember(port,generation,job,start,brief){mutableStateOf<MatsumotoDelivery.Finding?>(null)}
+    var expanded by remember(port,generation,job){mutableStateOf(false)}
     var retry by remember(job){mutableIntStateOf(0)}
     var status by remember(port,generation,job,start,brief,zh,retry){mutableStateOf("")}
     fun text(en:String,cn:String)=if(zh)cn else en
     val missing=text("Cannot verify this saved version.","无法核对这次保存的版本。")
     LaunchedEffect(port,generation,job,start,brief,zh,retry){
+        saved=null
         val finding=try {
             MatsumotoDelivery.local(brief,port.output(start,job),port::readOutput,port::current)
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
@@ -610,7 +619,9 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             else -> missing
         }
         if(status!=missing && finding!=null){
+            saved=finding
             while(finding.display()!=MatsumotoDelivery.Decision.UNAVAILABLE)delay(500)
+            saved=null
             status=missing
         }
     }
@@ -618,4 +629,10 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
         TextButton(onClick={retry++}){Text(text("Recheck saved note","重新核对已保存的笔记"),color=MatsuTone.muted)}
     }
     SkillNote(status.ifEmpty{text("Checking figures locally…","正在本机核对数字…")})
+    saved?.document()?.let { body ->
+        TextButton(onClick={expanded=!expanded}){
+            Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
+        }
+        if(expanded)Text(body,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp)
+    }
 }
