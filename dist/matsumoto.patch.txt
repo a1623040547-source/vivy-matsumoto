@@ -569,7 +569,7 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoDesk.kt b/application/skills/matsumoto/native/MatsumotoDesk.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..6438c1cecd5fee2e5125334fc83e4199259d03c6
+index 0000000000000000000000000000000000000000..5c8886bef9433ea39517ec91694eb2aaf8153f84
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoDesk.kt
 @@ -0,0 +1,139 @@
@@ -649,8 +649,8 @@ index 0000000000000000000000000000000000000000..6438c1cecd5fee2e5125334fc83e4199
 +        TextButton(onClick={compare=!compare}) {
 +            Text(if(compare)t("Hide options","收起方案") else t("Compare directions","比较方案"),color=ink)
 +        }
-+        if(compare){
 +        val hint=model?.optString("hint").orEmpty()
++        if(compare){
 +        listOf("A","B","C").sortedBy { if(it==hint) 0 else 1 }.forEach { key ->
 +            val i=key[0]-'A'
 +            val selected=pick==key

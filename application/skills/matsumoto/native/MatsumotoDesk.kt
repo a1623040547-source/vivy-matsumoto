@@ -74,8 +74,8 @@ import java.util.UUID
         TextButton(onClick={compare=!compare}) {
             Text(if(compare)t("Hide options","收起方案") else t("Compare directions","比较方案"),color=ink)
         }
-        if(compare){
         val hint=model?.optString("hint").orEmpty()
+        if(compare){
         listOf("A","B","C").sortedBy { if(it==hint) 0 else 1 }.forEach { key ->
             val i=key[0]-'A'
             val selected=pick==key
