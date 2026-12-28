@@ -31,7 +31,7 @@ python3 tests/readback.py "$APK" "$INSTALLED_JSON"
 python3 -m unittest discover -s tests
 node tests/fieldkit.mjs
 node tests/ordering.mjs
-kotlinc -cp "$JSON_JAR" application/skills/matsu_lens/native/Discovery.kt application/skills/matsu_proof/native/Readback.kt tests/RoleTest.kt integration/android/MatsuIndex.kt integration/android/MatsumotoItems.kt integration/android/MatsumotoDialogue.kt integration/android/MatsumotoReview.kt tests/DialogueTest.kt tests/ReviewTest.kt -d "$TMPDIR/dialogue.jar"
+kotlinc -cp "$JSON_JAR" application/skills/matsu_lens/native/Discovery.kt application/skills/matsu_proof/native/Readback.kt tests/RoleTest.kt integration/android/MatsuIndex.kt integration/android/MatsumotoItems.kt integration/android/MatsumotoDialogue.kt integration/android/MatsumotoFacts.kt integration/android/MatsumotoReview.kt tests/DialogueTest.kt tests/ReviewTest.kt -d "$TMPDIR/dialogue.jar"
 kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.DialogueTestKt
 kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.ReviewTestKt
 kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.RoleTestKt

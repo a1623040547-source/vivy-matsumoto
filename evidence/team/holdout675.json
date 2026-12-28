@@ -1,0 +1,25 @@
+{
+  "brief": "Write a reusable garden watering guide. Sum rain in mm per plot. At 12 or more skip watering, otherwise water. Always water covered plots. Show each total and action. Fern 5,7. Mint 3,8. Rose 9,6 covered. Ivy 6,9.",
+  "expected": [
+    {
+      "label": "Fern",
+      "total": 12,
+      "action": "Skip watering"
+    },
+    {
+      "label": "Mint",
+      "total": 11,
+      "action": "Water"
+    },
+    {
+      "label": "Rose",
+      "total": 15,
+      "action": "Water"
+    },
+    {
+      "label": "Ivy",
+      "total": 15,
+      "action": "Skip watering"
+    }
+  ]
+}

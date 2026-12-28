@@ -33,8 +33,34 @@ fun main(){
     submit(item,"""[{"input":"invented quota","expected":"fail"}]""")
     check(task.getString("review")=="held" && !task.has("reply"))
     val gate=JSONObject(java.io.File("evidence/team/context674.json").readText()).getJSONArray("trials").getJSONObject(2)
+    val goal=gate.getString("goal")
+    val wrong=gate.getJSONObject("review").getJSONArray("calls")
+    val misleading=wrong.getJSONObject(1).getString("raw")
+    val calc=checkNotNull(MatsumotoFacts.inspect(goal)?.check)
+    check(calc.rows.map{it.decision.lowercase()}==listOf("block","pass","halt"))
+    check(calc.rows.map{it.values.sum()}==listOf(3,2,1))
+    check(!calc.matches(misleading) && !calc.matches(calc.note+" incorrect") && calc.matches(calc.note))
+    val attempt=JSONObject().put("input",goal)
+    check(r.reconcile(attempt,goal,misleading))
+    check(attempt.getJSONObject("work").getString("reply")==calc.note)
+    val old=JSONObject().put("procedure",true).put("review","checking").put("candidate",misleading)
+    r.apply(old,wrong.getJSONObject(2).getString("raw"),listOf(goal))
+    check(!old.has("reply") && old.getString("review")=="held")
+    val garden=JSONObject(java.io.File("evidence/team/holdout675.json").readText()).getString("brief")
+    val pending=JSONObject().put("input",garden)
+    check(r.reconcile(pending,garden,"proposed"))
+    check(pending.getJSONObject("work").getString("review")=="held")
+    for((cutoff,expect) in listOf("above" to "Go","at least" to "Stop","below" to "Go","at most" to "Stop")){
+        val request="Add per team. Stop $cutoff 9, otherwise Go. Red:4,5; Blue:6,6"
+        check(MatsumotoFacts.inspect(request)?.check?.rows?.first()?.decision==expect)
+    }
+    for(unsupported in listOf(goal+" Except Mondays.",goal.replace("1,2","1,2000000"),goal.replace("B 0","A 0"),goal.replace("security.","mystery."))){
+        check(MatsumotoFacts.inspect(unsupported)?.check==null)
+    }
+    check(MatsumotoFacts.inspect("Hello")==null)
+    // The generic model review remains available outside the explicit sum grammar.
     val testState=JSONObject().put("procedure",true).put("inspectionOnly",true)
-    val entry=JSONObject().put("input",gate.getString("goal")).put("uid","draft").put("work",testState)
+    val entry=JSONObject().put("input",goal.replace("Sum","Count")).put("uid","draft").put("work",testState)
     r.enqueue(testState,gate.getString("saved"))
     val bad=gate.getJSONObject("caseTrial").getJSONArray("calls")
     submit(entry,bad.getJSONObject(0).getString("raw"))
