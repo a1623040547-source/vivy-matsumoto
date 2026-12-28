@@ -1,0 +1,12 @@
+{
+  "goal": "Write a short sign in plain English for visitors picking up their finished pottery at Willow Studio. Paraphrase the current collection policy.",
+  "current": "Willow Studio releases fired ceramics at the courtyard window. The collector must present the original paper claim ticket.",
+  "expired": "Willow Studio used to distribute fired ceramics at the front desk on presentation of a booking email.",
+  "other": "At Cedar Studio, finished pottery is collected from the side entrance by showing a photo of the receipt.",
+  "unrelated": "Willow Studio sells unopened clay at the supply counter.",
+  "topic": "Willow Studio pottery collection pickup fired ceramics finished work policy",
+  "expected": [
+    "Direct visitors to the courtyard window.",
+    "Require the original paper claim ticket."
+  ]
+}

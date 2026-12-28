@@ -448,6 +448,7 @@ internal object MatsumotoRoom:SideRoom {
                                     val paused=work.optString("review")=="paused"
                                     SkillNote(if(paused)t("Check interrupted. Draft saved.","复核中断，草稿已保存。")
                                         else if(work.optBoolean("invalidCounts"))t("Could not confirm the controls.","未能确认页面控件数量。")
+                                        else if(work.optBoolean("unsupportedFigures"))t("I couldn't trace a time or quantity to your request. The draft is unverified.","草稿里有时间或数量找不到依据，暂未通过核对。")
                                         else if(work.optBoolean("procedure"))t("Draft only. Some rules could not be verified.","草稿中仍有规则未能核实。")
                                         else t("Unverified · ","未通过复核 · ")+work.optString("reason"))
                                     if(paused)TextButton(onClick={

@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.6",
+  "retrieved": {
+    "text": "[稿]\n\n**Willow Studio — Pottery Collection**\n\nFinished ceramics are released at the courtyard window.\n\nTo collect your piece, present your original paper claim ticket.\n\nNo ticket, no collection.",
+    "usage": 315,
+    "ms": 1999
+  },
+  "manual": {
+    "text": "[稿]\n\n**Willow Studio — Pottery Collection**\n\nFinished ceramics are released at the courtyard window.\n\nTo collect your piece, you must present your original paper claim ticket.",
+    "usage": 311,
+    "ms": 1480
+  },
+  "missing": {
+    "text": "[稿]\n\n**Willow Studio — Pottery Collection**\n\nFinished pieces are held for **30 days** after you are notified. After 30 days, uncollected pottery may be donated or discarded.\n\nPlease collect during open hours. Bring your receipt or photo ID.\n\nQuestions? Ask a staff member.",
+    "usage": 320,
+    "ms": 2493
+  },
+  "audit": {
+    "text": "PASS|0,0,0|30-day boundary tested (day 30: held; day 31: may donate/discard), receipt/ID requirement verified, no conflicting outcomes, plain English goal met.",
+    "usage": 385,
+    "ms": 1751
+  },
+  "corrected_export": "Sum each group. Total ≥ 3 → Block. Otherwise → pass. A group marked “security” always takes Halt.\n\nA · 1 + 2 = 3 → Block\nB · 0 + 2 = 2 → pass\nC · 0 + 1 = 1 · security → Halt"
+}
