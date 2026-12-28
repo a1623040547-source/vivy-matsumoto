@@ -372,8 +372,8 @@ internal object MatsumotoRoom:SideRoom {
                         val result=work.optString("reply")
                         if(result.isNotEmpty()){
                             if(work.optString("review")=="summary"){
-                                SkillNote(t("Task report · Check the deliverable in Vivy","任务回报 · 请在 Vivy 查看实际交付物"))
-                                SelectionContainer { Text(result,color=ink,fontSize=16.sp,lineHeight=23.sp) }
+                                SkillNote(t("Task report · File contents unverified","任务回报 · 尚未核实文件内容"))
+                                SelectionContainer { Text(remember(result){MatsumotoReview.publicReport(result)},color=ink,fontSize=16.sp,lineHeight=23.sp) }
                             } else key(uid){
                                 MatsumotoArtifact(result,work.optJSONObject("events"),zh){field,value->
                                     update(uid){

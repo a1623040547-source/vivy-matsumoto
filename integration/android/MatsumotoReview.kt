@@ -22,6 +22,18 @@ Return only the complete replacement in the user's language. No explanations, to
 Use plain text and up to 12 rows of at most 240 characters for interactive items. Use "- [ ] item" for
 checks, "front :: hidden back" for flips. No poll unless requested. No fences, headings or format examples."""
 
+    // A checkout path is neither a user-visible link nor evidence of delivery.
+    private val localLink=Regex("""\[([^\]\n]+)]\((?:file://)?/(?:data|storage|sdcard)/[^)\n]+\)""")
+    private val localPath=Regex("""(?:file://)?/(?:data|storage|sdcard)/[^\s，。；、）)\x60\]]+""")
+    fun publicReport(raw:String):String {
+        val labels=localLink.replace(raw){ it.groupValues[1] }
+        return localPath.replace(labels){
+            it.value.substringAfterLast('/').takeIf { name ->
+                name.matches(Regex("[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,95}[.][a-zA-Z0-9]{1,10}"))
+            } ?: "…"
+        }
+    }
+
     fun enqueue(w:JSONObject,reply:String){
         if(reply.length>4000){
             w.put("review","large")
@@ -29,7 +41,7 @@ checks, "front :: hidden back" for flips. No poll unless requested. No fences, h
         }
         // A summary cannot certify a file. Only in-room controls go to the row inspector.
         if(w.has("job") && (reply.trimStart().startsWith("[file]") || parseItems(reply).all{it.kind=="text"})){
-            w.put("reply",reply.trimStart().removePrefix("[file]").trim().ifBlank{reply})
+            w.put("reply",publicReport(reply.trimStart().removePrefix("[file]").trim().ifBlank{reply}))
                 .put("review","summary")
             return
         }

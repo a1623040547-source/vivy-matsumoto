@@ -5,6 +5,11 @@ import org.json.JSONObject
 
 fun main(){
     val r=MatsumotoReview
+    val path="/data/data/dev.example/no_backup/private-id/project/note.md"
+    check(r.publicReport("已写入 [note.md]($path)，待核实。")=="已写入 note.md，待核实。")
+    check(r.publicReport("Open file://$path or /data/user/0/private-id")=="Open note.md or …")
+    check(r.publicReport("See [Help](https://example.org/help)")=="See [Help](https://example.org/help)")
+    check(r.publicReport("[$path]($path)")=="note.md")
     val w=JSONObject().put("job","private-job").put("changes",JSONArray().put("edit"))
     val m=JSONObject().put("input","goal").put("work",w).put("other","private-note")
     r.enqueue(w,java.io.File("evidence/dialogue/cards.txt").readText())
