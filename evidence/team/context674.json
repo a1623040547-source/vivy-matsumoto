@@ -1,0 +1,1023 @@
+{
+  "module": "18c4ffc",
+  "host_trial": "84b1ecc",
+  "host_delta_sha256": "f1df1f440978956800bbc4f0e432713cc4f29db8d4e133db85661d151dc562cf",
+  "installed_apk_sha256": "4c8e5b05430ef8088b0f4cd4cc23529b6f4e98113a62cf4dbc84845b2476ac46",
+  "model": "kimi-k2.6",
+  "chat": {
+    "answer": "[候] Good evening.",
+    "ttft": 1047,
+    "visible": 1047,
+    "sentence": 1047,
+    "elapsed": 1047,
+    "prompt": 191,
+    "completion": 9
+  },
+  "trials": [
+    {
+      "name": "desk",
+      "goal": "Make a reusable desk handover for a lab with 8 seats from 09:30 to 16:30. Show how to handle two requests for the last seat. No names.",
+      "saved": "# Lab Desk Handover\n\n## Context\n- Lab with **8 seats**, active window **09:30–16:30**.\n- Goal: reusable handover checklist for daily operations.\n\n## Pre-Shift (09:30)\n1. Verify all 8 seats powered and networked.\n2. Check consumables and shared equipment status.\n3. Confirm no leftover sessions from previous day.\n\n## During Shift\n- Assign seats on first-come basis.\n- Track occupied seats with a live counter or board.\n\n## Boundary Case: Last Seat Conflict\n- **Scenario**: two people request the final remaining seat at the same time.\n- **Resolution**:\n  1. Both requests are acknowledged immediately.\n  2. The seat is tentatively held for the first request received by the system/queue.\n  3. The second request is waitlisted with an estimated availability time.\n  4. If the first request is cancelled or times out within 5 minutes, the waitlisted request is auto-promoted.\n  5. If no seats free by 16:00, the waitlisted request is declined with a \"full today\" response.\n\n## Post-Shift (16:30)\n1. Log final seat utilization (occupied / total).\n2. Note any conflicts or exceptions for next-day review.\n3. Reset seat map for the next session.\n\n## Recovery\n- If a seat becomes unexpectedly unavailable during the day, mark it out of service and redistribute waitlisted users before 16:00.\n",
+      "digest": "e1fd62c9b61d3fa2c444ac2b08b8aa205e6ad3ef11de83483e9834acc2562a31",
+      "calls": [
+        {
+          "call": 1,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              732
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              644
+            ]
+          ],
+          "scoped": true,
+          "input": 8007,
+          "output": 13,
+          "tools": [
+            "project_list"
+          ],
+          "cached": 0,
+          "duration_s": 2.35,
+          "same_schema": false,
+          "same_messages_bytes": 0,
+          "read_paths": []
+        },
+        {
+          "call": 2,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              732
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              644
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              531
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 35881,
+          "same_schema": true,
+          "input": 8153,
+          "output": 76,
+          "tools": [
+            "project_read",
+            "project_read",
+            "project_read",
+            "project_read"
+          ],
+          "cached": 6144,
+          "duration_s": 2.03,
+          "read_paths": [
+            "AGENTS.md",
+            "android/app/MainActivity.kt",
+            "android/app/res/values/strings.xml",
+            "application/native-libraries.json"
+          ]
+        },
+        {
+          "call": 3,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              732
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              644
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              531
+            ],
+            [
+              "assistant",
+              644
+            ],
+            [
+              "tool",
+              923
+            ],
+            [
+              "tool",
+              1575
+            ],
+            [
+              "tool",
+              328
+            ],
+            [
+              "tool",
+              234
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 36588,
+          "same_schema": true,
+          "input": 8930,
+          "output": 365,
+          "tools": [
+            "project_edit"
+          ],
+          "cached": 6144,
+          "duration_s": 7.43,
+          "read_paths": []
+        },
+        {
+          "call": 5,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              732
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              644
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              531
+            ],
+            [
+              "assistant",
+              644
+            ],
+            [
+              "tool",
+              923
+            ],
+            [
+              "tool",
+              1575
+            ],
+            [
+              "tool",
+              328
+            ],
+            [
+              "tool",
+              234
+            ],
+            [
+              "assistant",
+              1615
+            ],
+            [
+              "tool",
+              1648
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 39560,
+          "same_schema": true,
+          "input": 9706,
+          "output": 63,
+          "tools": [],
+          "cached": 0,
+          "duration_s": 3.49,
+          "read_paths": []
+        }
+      ]
+    },
+    {
+      "name": "returns",
+      "goal": "Write a reusable returns checklist. Refund unopened items with a receipt through day 14. Refund recalled items regardless of age, receipt or condition. Decline all other returns.",
+      "saved": "# Returns Checklist\n\n1. Is the item recalled? **Yes → Refund.**\n2. Is it unopened, with a receipt, and within 14 days? **Yes → Refund.**\n3. Otherwise → **Decline.**\n",
+      "digest": "a4bacf859b55fcb509fc674557e60b0d477ad7c38605d07deb415698463c31db",
+      "calls": [
+        {
+          "call": 6,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              744
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2629
+            ],
+            [
+              "user",
+              688
+            ]
+          ],
+          "scoped": true,
+          "input": 7995,
+          "output": 13,
+          "tools": [
+            "project_list"
+          ],
+          "cached": 0,
+          "duration_s": 2.47,
+          "same_schema": false,
+          "same_messages_bytes": 0,
+          "read_paths": []
+        },
+        {
+          "call": 7,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              744
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2629
+            ],
+            [
+              "user",
+              688
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              540
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 35940,
+          "same_schema": true,
+          "input": 8139,
+          "output": 38,
+          "tools": [
+            "project_read",
+            "project_read"
+          ],
+          "cached": 6144,
+          "duration_s": 1.4,
+          "read_paths": [
+            "AGENTS.md",
+            "android/app/MainActivity.kt"
+          ]
+        },
+        {
+          "call": 8,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              744
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2629
+            ],
+            [
+              "user",
+              688
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              540
+            ],
+            [
+              "assistant",
+              343
+            ],
+            [
+              "tool",
+              926
+            ],
+            [
+              "tool",
+              1578
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 36656,
+          "same_schema": true,
+          "input": 8707,
+          "output": 24,
+          "tools": [
+            "project_read"
+          ],
+          "cached": 6144,
+          "duration_s": 1.33,
+          "read_paths": [
+            "android/app/res/values/strings.xml"
+          ]
+        },
+        {
+          "call": 9,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              744
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2629
+            ],
+            [
+              "user",
+              688
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              540
+            ],
+            [
+              "assistant",
+              343
+            ],
+            [
+              "tool",
+              926
+            ],
+            [
+              "tool",
+              1578
+            ],
+            [
+              "assistant",
+              224
+            ],
+            [
+              "tool",
+              331
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 39503,
+          "same_schema": true,
+          "input": 8828,
+          "output": 89,
+          "tools": [
+            "project_edit"
+          ],
+          "cached": 8192,
+          "duration_s": 2.25,
+          "read_paths": []
+        },
+        {
+          "call": 10,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              744
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2629
+            ],
+            [
+              "user",
+              688
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              540
+            ],
+            [
+              "assistant",
+              343
+            ],
+            [
+              "tool",
+              926
+            ],
+            [
+              "tool",
+              1578
+            ],
+            [
+              "assistant",
+              224
+            ],
+            [
+              "tool",
+              331
+            ],
+            [
+              "assistant",
+              444
+            ],
+            [
+              "tool",
+              481
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 39314,
+          "same_schema": true,
+          "input": 9060,
+          "output": 42,
+          "tools": [],
+          "cached": 0,
+          "duration_s": 3.02,
+          "read_paths": []
+        }
+      ],
+      "review": {
+        "model": "kimi-k2.6",
+        "calls": [
+          {
+            "raw": "PASS|0,0,0|Tested: recalled+opened+no receipt+day 30 → refund; unopened+receipt+day 14 → refund; unopened+receipt+day 15 → decline; opened+receipt+day 5 → decline. All match goal.",
+            "elapsed": 2.45,
+            "input": 339,
+            "output": 66
+          }
+        ],
+        "result": "checked"
+      }
+    },
+    {
+      "name": "gate",
+      "goal": "Write a reusable build gate note. Sum test failures per build. Block at 3 or more, else pass. Any security failure overrides both with Halt. Classify A 1,2 B 0,2 C 0,1 security.",
+      "saved": "# Build Gate Policy\n\n## Test Failure Threshold\n- Sum test failures per build.\n- Block at 3 or more failures.\n- Pass at 0–2 failures.\n\n## Security Failure Override\n- Any security failure overrides the test result with **Halt**.\n\n## Security Classification\n| Class | Security failures | Test failures |\n|-------|-------------------|---------------|\n| A     | 1, 2              | —             |\n| B     | 0, 2              | —             |\n| C     | 0, 1              | —             |\n",
+      "digest": "3c2930b60e381580ac8be3a3e3009c6a441ad12cd8b002488430d0ac66104c60",
+      "calls": [
+        {
+          "call": 11,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              734
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              687
+            ]
+          ],
+          "scoped": true,
+          "input": 8031,
+          "output": 13,
+          "tools": [
+            "project_list"
+          ],
+          "cached": 0,
+          "duration_s": 2.37,
+          "same_schema": false,
+          "same_messages_bytes": 0,
+          "read_paths": []
+        },
+        {
+          "call": 12,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              734
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              687
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              532
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 35926,
+          "same_schema": true,
+          "input": 8175,
+          "output": 56,
+          "tools": [
+            "project_read",
+            "project_read",
+            "project_read"
+          ],
+          "cached": 6144,
+          "duration_s": 1.88,
+          "read_paths": [
+            "AGENTS.md",
+            "android/app/MainActivity.kt",
+            "application/native-libraries.json"
+          ]
+        },
+        {
+          "call": 13,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              734
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              687
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              532
+            ],
+            [
+              "assistant",
+              493
+            ],
+            [
+              "tool",
+              923
+            ],
+            [
+              "tool",
+              1575
+            ],
+            [
+              "tool",
+              234
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 36634,
+          "same_schema": true,
+          "input": 8831,
+          "output": 160,
+          "tools": [
+            "project_edit"
+          ],
+          "cached": 6144,
+          "duration_s": 3.62,
+          "read_paths": []
+        },
+        {
+          "call": 14,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              734
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              687
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              532
+            ],
+            [
+              "assistant",
+              493
+            ],
+            [
+              "tool",
+              923
+            ],
+            [
+              "tool",
+              1575
+            ],
+            [
+              "tool",
+              234
+            ],
+            [
+              "assistant",
+              781
+            ],
+            [
+              "tool",
+              811
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 39125,
+          "same_schema": true,
+          "input": 9208,
+          "output": 22,
+          "tools": [
+            "project_read"
+          ],
+          "cached": 0,
+          "duration_s": 2.64,
+          "read_paths": [
+            "files/build-gate.md"
+          ]
+        },
+        {
+          "call": 15,
+          "tool_count": 3,
+          "schema_bytes": 925,
+          "message_bytes": [
+            [
+              "system",
+              734
+            ],
+            [
+              "system",
+              21510
+            ],
+            [
+              "system",
+              7731
+            ],
+            [
+              "system",
+              2337
+            ],
+            [
+              "system",
+              301
+            ],
+            [
+              "user",
+              2626
+            ],
+            [
+              "user",
+              687
+            ],
+            [
+              "assistant",
+              176
+            ],
+            [
+              "tool",
+              532
+            ],
+            [
+              "assistant",
+              493
+            ],
+            [
+              "tool",
+              923
+            ],
+            [
+              "tool",
+              1575
+            ],
+            [
+              "tool",
+              234
+            ],
+            [
+              "assistant",
+              781
+            ],
+            [
+              "tool",
+              811
+            ],
+            [
+              "assistant",
+              209
+            ],
+            [
+              "tool",
+              724
+            ]
+          ],
+          "scoped": true,
+          "same_messages_bytes": 41451,
+          "same_schema": true,
+          "input": 9427,
+          "output": 71,
+          "tools": [],
+          "cached": 8192,
+          "duration_s": 2.13,
+          "read_paths": []
+        }
+      ],
+      "review": {
+        "model": "kimi-k2.6",
+        "calls": [
+          {
+            "raw": "FIX|security classification table contradicts override rule (Class A has security failures but no test failure mapping), no explicit final outcome column, \"—\" leaves ambiguous combined result; add explicit Halt/Block/Pass outcome per class and verify Class A with 2 security + 2 test failures = Halt not Block.",
+            "elapsed": 2.29,
+            "input": 435,
+            "output": 68
+          },
+          {
+            "raw": "Build Gate Note\n\nGate logic\n- Count test failures per build.\n- If test failures ≥ 3: Block.\n- If test failures < 3: Pass.\n- Any security failure overrides both: Halt.\n\nSecurity classification\n- Class A: 1 security, 2 test\n- Class B: 0 security, 2 test\n- Class C: 0 security, 1 test\n\nOutcome table\n\n| Build | Security failures | Test failures | Security override? | Test gate | Final outcome |\n|-------|-------------------|---------------|--------------------|-----------|---------------|\n| A | 1 | 2 | Yes | — | Halt |\n| B | 0 | 2 | No | Pass | Pass |\n| C | 0 | 1 | No | Pass | Pass |\n\nVerification: Class A with 2 security + 2 test failures\n\n| Security failures | Test failures | Security override? | Test gate | Final outcome |\n|-------------------|---------------|--------------------|-----------|---------------|\n| 2 | 2 | Yes | — | Halt |\n\nCalculation: 2 security failures > 0 → security override triggers → Halt. Test gate not evaluated.\n\nDefault case (no classification supplied)\n\n| Security failures | Test failures | Security override? | Test gate | Final outcome |\n|-------------------|---------------|--------------------|-----------|---------------|\n| 0 | 3 | No | Block | Block |\n| 0 | 2 | No | Pass | Pass |\n| 1 | 0 | Yes | — | Halt |\n| 1 | 5 | Yes | — | Halt |",
+            "elapsed": 7.3,
+            "input": 275,
+            "output": 331
+          },
+          {
+            "raw": "PASS|0,0,0|Tested boundary: security=0,test=3→Block; security=1,test=0→Halt; security=0,test=2→Pass; security=1,test=5→Halt. Override rule uniquely decides when security≥1, test gate when security=0. No invented deadlines or obligations.",
+            "elapsed": 2.94,
+            "input": 665,
+            "output": 79
+          }
+        ],
+        "result": "checked"
+      },
+      "caseTrial": {
+        "model": "kimi-k2.6",
+        "calls": [
+          {
+            "raw": "FIX|security classification table contradicts override rule (Class A has security failures but no test failure mapping), no explicit final outcome column, \"—\" leaves ambiguous combined result; add explicit Halt/Block/Pass outcome per class and verify Class A with 2 security + 2 test failures = Halt not Block.",
+            "replay": true
+          },
+          {
+            "raw": "```json\n[\n  {\"input\":\"A:1, B:0, C:0\",\"expected\":\"Pass\"},\n  {\"input\":\"A:2, B:0, C:0\",\"expected\":\"Pass\"},\n  {\"input\":\"A:1, B:2, C:0\",\"expected\":\"Block\"},\n  {\"input\":\"A:0, B:0, C:1\",\"expected\":\"Pass\"},\n  {\"input\":\"A:0, B:0, C:2\",\"expected\":\"Block\"},\n  {\"input\":\"A:0, B:0, C:0, sec:1\",\"expected\":\"Halt\"},\n  {\"input\":\"A:2, B:2, C:0\",\"expected\":\"Block\"},\n  {\"input\":\"A:3, B:0, C:0\",\"expected\":\"Block\"}\n]\n```",
+            "elapsed": 4.77,
+            "input": 162,
+            "output": 174
+          }
+        ],
+        "result": "held"
+      },
+      "manual_reference": "For each build, add its reported failure counts. Halt whenever a security failure is present. Otherwise block at a total of 3 or more and pass below 3. Taking each pair as the two reported counts for one build and the explicit security label as an override: A 1+2=3 → Block. B 0+2=2 → Pass. C 0+1=1, security failure → Halt. If a count itself denotes a security category, check that mapping before using this example."
+    }
+  ]
+}

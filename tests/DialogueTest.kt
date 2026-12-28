@@ -33,6 +33,11 @@ fun main(){
     }
     val data=java.io.File("application/skills/matsu_proof/method.json").readText()
     val question="请参考已安装的方法，怎样核对并发名额上限？"
+    var opened=0
+    val turn=MatsuIndex.lookup(question,20000L){opened++; data}
+    check(turn.body.isNotBlank() && "@capacity:" in turn.projectHint() && opened==1)
+    val later=MatsuIndex.lookup(question,20000L){opened++; data.replace("Recompute","stale")}
+    check(later.body.isBlank() && later.projectHint().isEmpty() && opened==2)
     val result=MatsuIndex.read(question,20000L){ check(it=="matsu_proof");data }
     check(result.startsWith("Recompute") && !result.contains("@") && !result.contains("evidence/"))
     check(MatsuIndex.read(question,20000L){ data.replace("Recompute","Injected") }.isEmpty())
