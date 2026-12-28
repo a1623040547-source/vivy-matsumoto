@@ -47,6 +47,17 @@ fun main(args:Array<String>){
     check(w.optBoolean("unsupportedFigures") && w.getString("review")=="held" && !w.has("reply"))
     check(MatsumotoDelivery.unsupported("within 48 hours","After 48 hours").isEmpty())
     check(MatsumotoDelivery.unsupported("within 48 hours","After 48 days").isNotEmpty())
+    val literal="Present the original paper claim ticket."
+    val opposite="Do not present the original paper claim ticket."
+    fun gaps(source:String,doc:String)=MatsumotoDelivery.unmatchedClauses(source,doc){false}
+    check(gaps(opposite.lowercase(),literal.lowercase())==1)
+    check(gaps(literal+" Extra conditions apply.",literal)==1)
+    check(gaps("- "+literal,literal)==0)
+    check(gaps(literal,literal)==0 && gaps(literal,"Present a photo ID.")==1)
+    check(gaps("不得从侧门领取。","从侧门领取。")==1)
+    check(gaps("从正门领取。","从正门领取。另需身份证。")==1)
+    check(MatsumotoDelivery.unmatchedClauses("",literal){it==literal.dropLast(1)}==0)
+    check(MatsumotoFacts.inspect("Sum unique values per group. Stop above 2, otherwise Go. Red:1,1,1; Blue:2,1")?.check==null)
     valid=false
     check(!found.current() && found.text !in ProjectRules.guidance(found))
     println("PASS one active read, expired, superseded, other, unrelated, duplicate, ambiguous, tampered, revoked")

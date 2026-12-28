@@ -644,7 +644,9 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             if(original!=null && ref!=null && rules!=null){
                 val facts=MatsumotoFacts.inspect(brief)?.check
                 val gaps=MatsumotoDelivery.unmatchedClauses(brief,original,rules::containsClause)
-                if(expected.isNotEmpty() && original==expected){
+                if(expected.isNotEmpty() && original!=expected){
+                    status=text("Readback differs. Open the current note.","回读内容不同，请核对当前笔记。")
+                }else if(expected.isNotEmpty()){
                     status=text("Saved and read back. The replacement matches.","已重新读取，保存内容与修订稿一致。")
                     expanded=true
                 }else if(facts!=null && original==facts.note){
@@ -663,8 +665,8 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             status=missing
         }
     }
-    if(status==missing && port.job()==job && !port.active(job)){
-        TextButton(onClick={retry++}){Text(text("Recheck saved note","重新核对已保存的笔记"),color=MatsuTone.muted)}
+    if((status==missing || failed) && port.job()==job && !port.active(job)){
+        TextButton(onClick={failed=false;expanded=false;retry++}){Text(text("Recheck saved note","重新核对已保存的笔记"),color=MatsuTone.muted)}
     }
     SkillNote(if(failed)text("Could not confirm the change. Reopen the current note.","未能确认修改，请重新打开当前笔记。")
         else status.ifEmpty{text("Reading the saved version…","正在读取保存版本…")})
@@ -673,16 +675,16 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
         if(facts!=null && !facts.matches(body)){
             SkillNote(text("Recalculated separately · Saved note unchanged","独立重算 · 未更改原文件"))
             SelectionContainer { Text(facts.note,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp) }
-            if(expanded && replacement!=null)TextButton(onClick={
-                val commit=replacement ?: return@TextButton
-                replacement=null
-                if(commit())expected=facts.note else failed=true
-                retry++
-            }){Text(text("Replace entire note with calculation","用重算结果替换整篇笔记"),color=MatsuTone.ink)}
         }
         TextButton(onClick={expanded=!expanded}){
             Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
         }
         if(expanded)Text(body,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp)
+        if(expanded && facts!=null && !facts.matches(body) && replacement!=null)TextButton(onClick={
+                val commit=replacement ?: return@TextButton
+                replacement=null
+                if(commit())expected=facts.note else failed=true
+                retry++
+            }){Text(text("Replace entire note with calculation","用重算结果替换整篇笔记"),color=MatsuTone.ink)}
     }
 }

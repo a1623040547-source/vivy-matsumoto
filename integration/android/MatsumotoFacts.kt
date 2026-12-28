@@ -6,7 +6,7 @@ internal object MatsumotoFacts {
     private val additive=Regex("""(?i)\b(sum|total|add|combined)\b""")
     // Recognize a bare quantity per unit, never interpret arbitrary modifiers as an instruction to sum all values.
     private val scope=Regex("""(?i)^(?:sum|total|add)(?: (?:[a-z-]+ )?[a-z-]+s)? per [a-z-]+$""")
-    private val ambiguous=Regex("""(?i)\b(not|never|except|unless|average|minus|subtract|ignore|instead|only|without|maximum|minimum|multiply|double|each time|prior|before|after)\b""")
+    private val ambiguous=Regex("""(?i)\b(unique|distinct|deduplicate|weighted|positive|negative|not|never|except|unless|average|minus|subtract|ignore|instead|only|without|maximum|minimum|multiply|double|each time|prior|before|after)\b""")
     private const val word="([A-Za-z][A-Za-z-]{0,23})"
     private val branch=Regex("""(?i)\b$word\s+(?:if\s+(?:the\s+)?(?:sum|total)\s+(?:is\s+)?)?(?:(at least|at most|above|below|more than|less than|over|under|>=|<=|>|<)\s*([0-9]+)|(?:at\s+)?([0-9]+)\s+or\s+(more|fewer|less|higher|lower|above|below))\s*[,.;]?\s*(?:else|otherwise)\s+$word\b""")
     private val priority=Regex("""(?i)\b(?:any\s+)?$word(?:\s+[a-z-]+)?\s+overrides?\s+(?:(?:both|all|everything)\s+)?(?:with|to)\s+$word\b""")
