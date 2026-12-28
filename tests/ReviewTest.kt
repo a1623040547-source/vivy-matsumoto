@@ -5,6 +5,11 @@ import org.json.JSONObject
 
 fun main(){
     val r=MatsumotoReview
+    val requestTable="Make a reusable delivery table. Sum cartons per depot. Inspect above 6, otherwise Send. Classify West 4,3 East 2,4."
+    val grid=checkNotNull(MatsumotoFacts.inspect(requestTable)?.check).note
+    check("Delivery table" in grid && "Sum cartons per depot" in grid)
+    check(noteBlocks(grid).last().rows==listOf(listOf("Depot","Calculation","Decision"),
+        listOf("West","4 + 3 = 7","Inspect"),listOf("East","2 + 4 = 6","Send")))
     val prompts=JSONArray(java.io.File("evidence/team/holdout679.json").readText())
     val judgments=JSONArray(java.io.File("evidence/team/judgments679.json").readText())
     for(i in 0 until prompts.length()){

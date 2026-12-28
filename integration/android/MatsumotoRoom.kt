@@ -416,7 +416,7 @@ internal object MatsumotoRoom:SideRoom {
                         if(result.isNotEmpty()){
                             if(work.optString("review")=="recomputed"){
                                 SkillNote(t("Recalculated from your figures · Draft","按原始数字重算 · 草稿"))
-                                SelectionContainer { Text(result,color=ink,fontSize=16.sp,lineHeight=23.sp) }
+                                SelectionContainer { NoteBody(result) }
                                 var original by remember(uid){mutableStateOf(false)}
                                 TextButton(onClick={original=!original}){
                                     Text(if(original)t("Hide initial draft","收起初稿") else t("Initial draft · unchecked","查看未核实的初稿"),color=ink)
@@ -677,7 +677,7 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
         val facts=remember(brief){MatsumotoFacts.inspect(brief)?.check}
         if(facts!=null && !facts.matches(body)){
             SkillNote(text("Recalculated separately · Saved note unchanged","独立重算 · 未更改原文件"))
-            SelectionContainer { Text(facts.note,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp) }
+            SelectionContainer { NoteBody(facts.note) }
         }
         TextButton(onClick={if(!expanded)onRead();expanded=!expanded}){
             Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
@@ -688,6 +688,6 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
                 replacement=null
                 if(commit())expected=facts.note else failed=true
                 retry++
-            }){Text(text("Replace entire note with calculation","用重算结果替换整篇笔记"),color=MatsuTone.ink)}
+            }){Text(text("Replace entire note with this draft","用这份修订稿替换整篇笔记"),color=MatsuTone.ink)}
     }
 }

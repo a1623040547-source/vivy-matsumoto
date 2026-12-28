@@ -14,8 +14,15 @@ internal object MatsumotoFacts {
         val line get()=id+" · "+values.joinToString(" + ")+" = "+values.sum()+
             (if(flag.isBlank())"" else " · $flag")+" → "+decision
     }
-    class Check(val rule:String,val rows:List<Row>){
-        val table get()=rows.joinToString("\n"){it.line}
+    class Check(val rule:String,val rows:List<Row>,private val unit:String?){
+        val table get()=if(unit==null)rows.joinToString("\n"){it.line} else buildString {
+            append("| $unit | Calculation | Decision |\n|---|---|---|")
+            for(row in rows){
+                val calculation=row.values.joinToString(" + ")+" = "+row.values.sum()
+                val flag=row.flag.takeIf{it.isNotEmpty()}?.let{" · $it"}.orEmpty()
+                append("\n| ${row.id} | $calculation | ${row.decision}$flag |")
+            }
+        }
         val note get()="$rule\n\n$table"
         // Exact complete reconstruction only. A matching fragment cannot absolve contradictory prose.
         fun matches(body:String)=body.trim()==note
@@ -69,6 +76,14 @@ internal object MatsumotoFacts {
         }
         val rule="Sum each group. Total $op $n → "+v[1]+". Otherwise → "+v[6]+"."+
             (if(flag.isEmpty())"" else " A group marked “$flag” always takes $action.")
-        return Check(rule,rows)
+        val format=terms.singleOrNull{it.endsWith(" table",true)}
+        if(format!=null){
+            val title=format.substringAfter(' ').replaceFirst(Regex("(?i)^an? (?:reusable )?"),"").replaceFirstChar{it.uppercase()}
+            val unit=operand.substringAfterLast(' ').replaceFirstChar{it.uppercase()}
+            val instructions=listOfNotNull(operand,match.value,override.firstOrNull()?.value)
+                .joinToString("\n"){"- $it."}
+            return Check("# $title\n\n$instructions",rows,unit)
+        }
+        return Check(rule,rows,null)
     }
 }
