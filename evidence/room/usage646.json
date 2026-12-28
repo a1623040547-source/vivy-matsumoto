@@ -1,0 +1,11 @@
+[
+  {
+    "request": 1,
+    "success": true,
+    "prompt": 11524,
+    "completion": 900,
+    "cached": 256,
+    "calls": [],
+    "latency_ms": 16770
+  }
+]

@@ -1,0 +1,97 @@
+[
+  {
+    "request": 1,
+    "success": true,
+    "prompt": 11505,
+    "completion": 565,
+    "cached": 2048,
+    "calls": [
+      "spawn_agent"
+    ],
+    "latency_ms": 11640
+  },
+  {
+    "request": 2,
+    "success": true,
+    "prompt": 12098,
+    "completion": 20,
+    "cached": 10240,
+    "calls": [
+      "wait_agent"
+    ],
+    "latency_ms": 1300
+  },
+  {
+    "request": 3,
+    "success": true,
+    "prompt": 8633,
+    "completion": 468,
+    "cached": 768,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 9440
+  },
+  {
+    "request": 4,
+    "success": true,
+    "prompt": 9164,
+    "completion": 24,
+    "cached": 8192,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 1460
+  },
+  {
+    "request": 5,
+    "success": true,
+    "prompt": 9240,
+    "completion": 51,
+    "cached": 8192,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 1810
+  },
+  {
+    "request": 6,
+    "success": true,
+    "prompt": 9346,
+    "completion": 21,
+    "cached": 8192,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 1200
+  },
+  {
+    "request": 7,
+    "success": true,
+    "prompt": 9434,
+    "completion": 628,
+    "cached": 8192,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 10580
+  },
+  {
+    "request": 8,
+    "success": true,
+    "prompt": 10560,
+    "completion": 404,
+    "cached": 8192,
+    "calls": [],
+    "latency_ms": 7560
+  },
+  {
+    "request": 9,
+    "success": true,
+    "prompt": 12641,
+    "completion": 249,
+    "cached": 10240,
+    "calls": [],
+    "latency_ms": 5690
+  }
+]

@@ -48,3 +48,12 @@ const normalized=convert(lens.id,'compare',lens.actionSpecs.compare,{a:'A',b:'B'
 assert.equal(normalized.undo,'false')
 assert.equal(normalized.skip,'true')
 console.log('PASS three-Skill composition, missing child rejection, Worker Boolean serialization')
+const report=JSON.parse(combined[path+'skill.json']).actionSpecs.report
+const basic={revision:0,goal:'divide',result:'even',next:'try',evidence:'checked',a:'one',b:'two',c:'three'}
+const sendReport=data=>convert('matsumoto','report',report,data)
+assert.equal(sendReport(basic).revision,'0')
+assert.equal(sendReport(basic).split,undefined)
+const split='5|A:2:2|B:4:3'
+assert.equal(sendReport({...basic,split}).split,split)
+assert.throws(()=>sendReport({...basic,split:'wrong\nshape'}))
+console.log('PASS optional split, initial revision and single-line transport')

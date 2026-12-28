@@ -1,0 +1,132 @@
+[
+  {
+    "request": 1,
+    "success": true,
+    "prompt": 11616,
+    "completion": 21,
+    "cached": 2048,
+    "calls": [
+      "core_info"
+    ],
+    "latency_ms": 2670
+  },
+  {
+    "request": 2,
+    "success": true,
+    "prompt": 12182,
+    "completion": 32,
+    "cached": 10240,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 1580
+  },
+  {
+    "request": 3,
+    "success": true,
+    "prompt": 12273,
+    "completion": 237,
+    "cached": 10240,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 4830
+  },
+  {
+    "request": 4,
+    "success": true,
+    "prompt": 12572,
+    "completion": 213,
+    "cached": 10240,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 4460
+  },
+  {
+    "request": 5,
+    "success": true,
+    "prompt": 12847,
+    "completion": 234,
+    "cached": 12288,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 4640
+  },
+  {
+    "request": 6,
+    "success": true,
+    "prompt": 13143,
+    "completion": 139,
+    "cached": 12288,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 3310
+  },
+  {
+    "request": 7,
+    "success": true,
+    "prompt": 13349,
+    "completion": 182,
+    "cached": 12288,
+    "calls": [
+      "exec_command"
+    ],
+    "latency_ms": 3840
+  },
+  {
+    "request": 8,
+    "success": true,
+    "prompt": 13850,
+    "completion": 345,
+    "cached": 12288,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 6740
+  },
+  {
+    "request": 9,
+    "success": true,
+    "prompt": 14270,
+    "completion": 32,
+    "cached": 12288,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 1730
+  },
+  {
+    "request": 10,
+    "success": true,
+    "prompt": 14361,
+    "completion": 251,
+    "cached": 12288,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 4840
+  },
+  {
+    "request": 11,
+    "success": true,
+    "prompt": 14691,
+    "completion": 271,
+    "cached": 14336,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 5230
+  },
+  {
+    "request": 12,
+    "success": true,
+    "prompt": 15270,
+    "completion": 130,
+    "cached": 14336,
+    "calls": [],
+    "latency_ms": 3340
+  }
+]

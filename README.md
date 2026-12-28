@@ -1,4 +1,4 @@
-# Matsumoto · 松本
+# Matsumoto
 
 Matsumoto is a project companion for Vivy on Android. Describe what you want, compare directions, and review the work in your project. You can change course without assigning jobs to individual agents.
 
@@ -9,6 +9,8 @@ Matsumoto is a project companion for Vivy on Android. Describe what you want, co
 Open **Applications → Matsumoto** in a project with a configured Vivy connection. Pick a direction if you have a preference, add your goal to the chat draft, and review it before sending. The project workspace brings together feedback, interaction review (Lens), and checks on the delivered files (Proof). A report describes what the agent observed. Open the result to see what actually changed.
 
 In builds with the optional [conversation module](integration/README.md), the sidebar opens a conversation directly. Its history belongs to the project and current Vivy thread. Vivy runs the task with the current connection and permissions.
+
+For an equal split with independent limits, try moving one unit between two rows in the sidebar. Bars show shares of the total. Each row shows its count and limit. The trial stays on this device in the current project until reset or replaced. It never edits the agent's report. **What next?** shares an optional direction with this project's agent. Tap again to withdraw. **Wording preview** changes only the presentation and can read text with an installed offline voice.
 
 Preference learning is off by default. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
 
@@ -25,6 +27,13 @@ python3 tests/readback.py "$APK" "$INSTALLED_JSON"
 python3 -m unittest discover -s tests
 node tests/fieldkit.mjs
 node tests/ordering.mjs
+# JSON_JAR points to an org.json implementation. Use a temporary class directory.
+classes=$(mktemp -d)
+javac -cp "$JSON_JAR" -d "$classes" application/skills/matsumoto/native/*.java tests/*.java
+for suite in MatsuModelTest HeartseedTest SplitTest
+do
+  java -cp "$classes:$JSON_JAR" app.vivy.android.$suite || exit 1
+done
 ```
 
 [Sidebar evidence](evidence/room.md) · [Android checks](evidence/android.md) · [Core task and limitations](evidence/live.md) · [Offline rota](examples/rota/rota.html) · [Field kit](examples/fieldkit/index.html) · [Desktop experiment](docs/architecture.md)

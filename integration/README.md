@@ -24,3 +24,11 @@ The installed native app implements SideRoom. RoomPort borrows the current proje
 If a draft, attachment or running job blocks a send, the room keeps the input. Stopping a wait does not submit another request. Read the original chat before retrying. Reading preferences are separate from project votes. Heartseed excludes conversations.
 
 The earlier staging patch and script at e609cee reproduce the isolated experiment only. Do not apply them to an integrated host.
+
+## Report contract
+
+The optional `report.split` value encodes `total|label:cap:count|label:cap:count`. Supply 2–6 distinct labels, 1–20 letters, digits, spaces, hyphens or underscores each. Use decimal integers without padding. Total ranges from 1 to 999, caps and counts from 0 to 999. Every unit must have equal weight and any assignment within these independent caps must be feasible. Do not use this for calendars, paired assignments or minimum quotas.
+
+The module checks the count sum and bounds. Moving one unit from x to y changes squared load by 2(y−x+1). If x exceeds a non-full y by at least two, the report fails before writing. Otherwise convex marginal costs preclude a better allocation. This proves the numeric payload only. Compare the labels, caps, objective and result text with the actual brief separately.
+
+Inspect returns the accepted allocation and cost. Trial counts stay outside the agent response and Heartseed. A new report clears the trial. Review instructions request anonymous, read-only checks. They cannot enforce child permissions or guarantee context isolation. Use synthetic data for reproduction.

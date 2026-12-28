@@ -1,0 +1,110 @@
+{
+  "first": [
+    {
+      "action": "inspect",
+      "ok": true,
+      "revision": 0,
+      "round": 0,
+      "feedback": "",
+      "choice": "",
+      "request": 2
+    },
+    {
+      "action": "report",
+      "ok": false,
+      "code": "stale",
+      "request": 8
+    },
+    {
+      "action": "inspect",
+      "ok": true,
+      "revision": 0,
+      "round": 0,
+      "feedback": "",
+      "choice": "",
+      "request": 9
+    },
+    {
+      "action": "report",
+      "ok": false,
+      "code": "stale",
+      "request": 10
+    },
+    {
+      "action": "report",
+      "ok": true,
+      "revision": 1,
+      "round": 1,
+      "feedback": "",
+      "choice": "",
+      "allocation": {
+        "total": 7,
+        "cost": 17,
+        "rows": [
+          {
+            "name": "Oak",
+            "cap": 7,
+            "n": 2
+          },
+          {
+            "name": "Pine",
+            "cap": 7,
+            "n": 3
+          },
+          {
+            "name": "Elm",
+            "cap": 2,
+            "n": 2
+          }
+        ]
+      },
+      "request": 11
+    }
+  ],
+  "followup": [
+    {
+      "action": "inspect",
+      "ok": true,
+      "revision": 4,
+      "round": 1,
+      "feedback": "revise",
+      "choice": "C",
+      "request": 1
+    },
+    {
+      "action": "report",
+      "ok": true,
+      "revision": 5,
+      "round": 2,
+      "feedback": "",
+      "choice": "",
+      "allocation": {
+        "total": 11,
+        "cost": 35,
+        "rows": [
+          {
+            "name": "Oak",
+            "cap": 1,
+            "n": 1
+          },
+          {
+            "name": "Pine",
+            "cap": 3,
+            "n": 3
+          },
+          {
+            "name": "Elm",
+            "cap": 9,
+            "n": 3
+          },
+          {
+            "name": "Ash",
+            "cap": 9,
+            "n": 4
+          }
+        ]
+      },
+      "request": 6
+    }
+  ]
+}
