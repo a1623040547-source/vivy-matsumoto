@@ -9,13 +9,13 @@ The original experiment used an isolated host at c4acc0d and a private checkout 
 - [Brief](room/open639.png), [detailed](room/detail639.png) and [selected](room/selected639.png) views checked local reading choices. Android TTS connected but no suitable offline voice was verified. The [retry state](room/tts639.png) is not evidence of playback.
 - The staging regression checks preserve unrelated bindings, reject incompatible or denied pins, and refuse repeated assembly. A later build must separately verify live tool use.
 
-## 640 真实交接与冷启动
+## Live handoff and cold start in the isolated 640 experiment
 
-[成品清单](room/final-inventory.txt)确认三个版本引用、20 个模块文件与 314 个公共种子文件。私有 APK 137105496 字节。清单中的公开 APK 仅用于验证不含私有文件，314 项对照来自同版未挂载种子。
+The [inventory](room/final-inventory.txt) confirms three version bindings, 20 private files and 314 shared seed files. The private APK was 137,105,496 bytes. The comparison used an unmounted seed from the same build. The public APK was checked separately for absence of private files.
 
-1. 从[侧栏](room/side640.png)进入现有合成排班聊天。模拟器初次启动有其他应用无响应及恢复提示。随后 [Core 未能启动](room/send640.png)，输入留在页面上，模型端没有请求。强停重开后手工重输一次，未证实未发送草稿跨进程保存或首次启动故障根因。
-2. [发送](room/check640.png)后 Kimi K2.6 通过 core_info 发现模块，[工具结果摘要](room/tools640.json)显示 inspect 成功读取第 2 轮版本 3，report 成功写入第 3 轮版本 4。[答复](room/answer640.png)与[成果卡](room/round640.png)确认周一由 Ana 值班。此次仅交接已有结论，未重做排班或触发新的子 Agent。
-3. 测试员点[认可](room/accepted640.png)。强停后重新从相同聊天的侧栏进入，[冷启动回读](room/restored640.png)仍有交接答复、认可标记及之前的 B 阅读方式。测试服务已停止，未发起第二次模型交接。没有将测试操作当作真实用户偏好。
-4. [计量](room/usage640.json)可用 python3 tools/run_metrics.py evidence/room/usage640.json 重算。4 次请求共输入 75301，缓存命中 55552，输出 299，模型请求耗时合计 13.56 秒，不含前端等待，未获得账单。建议下一轮优先减少交接时重复传递的上下文，并在不同模型上复核自主分工。
+1. The reviewer opened an existing synthetic rota chat from the [sidebar](room/side640.png). The emulator showed unrelated application recovery prompts. [Core failed to start](room/send640.png) and no request reached the model. The reviewer force-stopped, reopened and retyped the message. This did not establish the cause or prove draft persistence.
+2. After [submission](room/check640.png), Kimi K2.6 discovered the module via core_info. [Tool receipts](room/tools640.json) show inspect reading round 2, revision 3, then report writing round 3, revision 4. The [answer](room/answer640.png) and [card](room/round640.png) assigned Ana to Monday. This transferred a prior decision without recalculating the schedule or spawning another agent.
+3. The reviewer marked the result [accepted](room/accepted640.png). After a forced stop, opening the [same conversation](room/restored640.png) restored the result, acceptance and reading style B without a second handoff. These were synthetic choices.
+4. Recompute [usage](room/usage640.json) with `python3 tools/run_metrics.py evidence/room/usage640.json`. Four requests used 75,301 input tokens, including 55,552 cached tokens, and 299 output tokens. Model time totaled 13.56 seconds excluding UI wait. No invoice was available.
 
-本轮通过的是专用页面在同一工程、同一聊天中的真实工具往返与已完成结果恢复。尚未验证执行中断后的自动续跑、跨线程长期任务或正式宿主发行。长对话需滚动才能看到新成果。建议在宿主就绪检查失败时给出具体恢复入口。
+The experiment verified live tool use and completed-result recovery in one project and thread. It did not verify interrupted work, long-running tasks across threads, or the final integrated release. Long histories required scrolling to the result.
