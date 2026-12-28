@@ -4,6 +4,8 @@ package app.vivy.android
 internal object MatsumotoFacts {
     private val group=Regex("""\b([A-Za-z][A-Za-z0-9_-]{0,23})(?:\s*:\s*|\s+)([0-9]+(?:\s*,\s*[0-9]+)+)""")
     private val additive=Regex("""(?i)\b(sum|total|add|combined)\b""")
+    // Recognize a bare quantity per unit, never interpret arbitrary modifiers as an instruction to sum all values.
+    private val scope=Regex("""(?i)^(?:sum|total|add)(?: (?:[a-z-]+ )?[a-z-]+s)? per [a-z-]+$""")
     private val ambiguous=Regex("""(?i)\b(not|never|except|unless|average|minus|subtract|ignore|instead|only|without|maximum|minimum|multiply|double|each time|prior|before|after)\b""")
     private const val word="([A-Za-z][A-Za-z-]{0,23})"
     private val branch=Regex("""(?i)\b$word\s+(?:if\s+(?:the\s+)?(?:sum|total)\s+(?:is\s+)?)?(?:(at least|at most|above|below|more than|less than|over|under|>=|<=|>|<)\s*([0-9]+)|(?:at\s+)?([0-9]+)\s+or\s+(more|fewer|less|higher|lower|above|below))\s*[,.;]?\s*(?:else|otherwise)\s+$word\b""")
@@ -29,6 +31,13 @@ internal object MatsumotoFacts {
         if(groups.size>12 || groups.distinctBy{it.groupValues[1].lowercase()}.size!=groups.size)return null
         val prefix=source.substring(0,groups.first().range.first).trim()
         if(ambiguous.containsMatchIn(prefix) || !additive.containsMatchIn(prefix))return null
+        val terms=prefix.split(Regex("""[.!?;\n]+""")).map{it.trim()}.filter{it.isNotEmpty()}
+        val operand=terms.singleOrNull{scope.matches(it)}?:return null
+        if(terms.filterNot{it==operand}.any{term->
+                !(branch.matches(term) || priority.matches(term) ||
+                    Regex("""(?i)^(?:write|make|create) (?:a |an )?(?:[a-z-]+ ){0,4}(?:note|guide|table)$""").matches(term) ||
+                    Regex("""(?i)^(?:classify|evaluate|calculate|show):?$""").matches(term))
+            })return null
         val match=branch.findAll(prefix).singleOrNull()?:return null
         val v=match.groupValues
         val n=(v[3]+v[4]).toIntOrNull()?:return null

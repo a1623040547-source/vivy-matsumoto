@@ -344,8 +344,12 @@ internal object MatsumotoRoom:SideRoom {
         val pending=foreground.isNotEmpty() || active.isNotEmpty() || (0 until messages.length()).any {
             messages.getJSONObject(it).optJSONObject("work")?.optString("review") in listOf("checking","queued")
         }
+        var previousEnd by remember(scroll){mutableIntStateOf(-1)}
         LaunchedEffect(scroll.maxValue) {
-            if(scroll.maxValue-scroll.value in 1..240 && !scroll.isScrollInProgress)scroll.scrollTo(scroll.maxValue)
+            val end=scroll.maxValue
+            val wasAtBottom=previousEnd>=0 && scroll.value==previousEnd
+            previousEnd=end
+            if((wasAtBottom || end-scroll.value in 1..240) && !scroll.isScrollInProgress)scroll.scrollTo(end)
         }
         val last=messages.optJSONObject(messages.length()-1)
         val latestTask=(messages.length()-1 downTo 0).firstNotNullOfOrNull {
@@ -449,7 +453,7 @@ internal object MatsumotoRoom:SideRoom {
                                     if(paused)TextButton(onClick={
                                         update(uid){it.getJSONObject("work").put("review","queued")}
                                     }){Text(t("Resume check","继续复核"))}
-                                    var show by remember(uid){mutableStateOf(false)}
+                                    var show by remember(uid){mutableStateOf(work.optBoolean("unparsed"))}
                                     TextButton(onClick={show=!show}){ Text(if(show)t("Hide draft","收起草稿") else t("View draft","查看草稿")) }
                                     if(show)Text(work.optString("candidate"))
                                 }

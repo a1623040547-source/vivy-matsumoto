@@ -58,6 +58,12 @@ fun main(){
         check(MatsumotoFacts.inspect(unsupported)?.check==null)
     }
     check(MatsumotoFacts.inspect("Hello")==null)
+    val restricted="Sum the highest two values per group. Block at 3 or more, else pass. A 1,1,1 B 0,2,0."
+    check(MatsumotoFacts.inspect(restricted)?.check==null)
+    for(control in listOf("- [ ] Entry","one :: two","? vote | first | second")){
+        val row=JSONObject().put("input",goal)
+        check(!r.reconcile(row,goal,control) && !row.has("work"))
+    }
     // The generic model review remains available outside the explicit sum grammar.
     val testState=JSONObject().put("procedure",true).put("inspectionOnly",true)
     val entry=JSONObject().put("input",goal.replace("Sum","Count")).put("uid","draft").put("work",testState)
