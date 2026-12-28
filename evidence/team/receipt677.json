@@ -1,0 +1,42 @@
+{
+  "android": 35,
+  "builds": {
+    "677": {
+      "host": "810a53a",
+      "module": "ba04a04",
+      "apk": "4ee97672908859dcbd9fa5db75849ed22965c6d7a728a6799d8454ba31fcba9e"
+    },
+    "678": {
+      "host": "517ac6f",
+      "module": "9a5f8be",
+      "apk": "6acf9feb50386cb0ae8914b36d6e641c7e922737bb3b60616dbe60a469f3b1ec"
+    }
+  },
+  "gate": {
+    "before": "3c2930b60e381580ac8be3a3e3009c6a441ad12cd8b002488430d0ac66104c60",
+    "baseline": "4e4c232c6c7ed63de88dc15dd916cf25825d6f64baa9986ca824547b36a105f4",
+    "after": "4e4c232c6c7ed63de88dc15dd916cf25825d6f64baa9986ca824547b36a105f4",
+    "cold": "4e4c232c6c7ed63de88dc15dd916cf25825d6f64baa9986ca824547b36a105f4"
+  },
+  "greeting": {
+    "answer": "[\u5019] Hello again.",
+    "ttft": 919,
+    "visible": 919,
+    "sentence": 1160,
+    "elapsed": 1160,
+    "prompt": 520,
+    "completion": 9
+  },
+  "screens": {
+    "top677": "d6b1c568b0e7db47dd6513bb88797b9cbf86c679fe3da9b3440059a61d3a8ab3",
+    "preview677": "025f63143026985086ca0fc69765752579e1f961dd2f2e882891512a27f11391",
+    "compare677": "8174b745423a5a733df0e08f1d50d36f5a5ed83fb38786f1ea81844d6d876c57",
+    "after677": "d7bd48b39cbb898639ebe364b3d8b02c418fd6cb6f51c5b7ef23f9f10ffc35f0",
+    "cold677": "06d30ccf2eec0202c776f985babddc3ffcecb8717125c1f5fabeeca8bc866e59",
+    "chat677": "bf877d0da6951fbeac14a1e135d03409f9df699627980cf8cbb9c5816461f273",
+    "cold678": "e00bfea85b3ee972a51ff0d6d3955ca420595678a4780b2dd303c14fdd22fd12",
+    "revoked678": "a9b2f3327ff2205d8d177d789322d122a90826197f064ee7da47b98e506bc8dc",
+    "restored678": "f6e122fbcab87c68d2357fac927e86427c14ea5f5a9dfb9d334d8d5990072123",
+    "stale678": "dcf7698575fb3fe6a887e807a2e4a171a639bdf00519087cbbd0aab6de64f267"
+  }
+}
