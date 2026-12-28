@@ -22,3 +22,19 @@ class LiveEvidence(unittest.TestCase):
         self.assertNotEqual(minimum,9+9+1)
         self.assertIn('4+9+4 = '+str(minimum),final['report']['evidence'])
         self.assertIn('Bea=2, Cam=3, Ana=2',(root/'arithmetic.txt').read_text())
+
+    def test_delegation_receipts(self):
+        import hashlib
+        records=json.loads((root/'roles.json').read_text())
+        for item,receipt in zip(records,['usage.json','usage22.json']):
+            rows={n['request']:n for n in json.loads((root/receipt).read_text())}
+            self.assertIn('spawn_agent',rows[item['spawn']]['calls'])
+            self.assertIn('wait_agent',rows[item['wait']]['calls'])
+            self.assertFalse(item['waitReceipt']['timed_out'])
+            self.assertEqual(item['childRequests'],list(range(item['wait']+1,item['parentResumed'])))
+            for cmd in item['childCommands']:
+                self.assertIn('exec_command',rows[cmd['request']]['calls'])
+        for role,path in zip(records,[root.parents[1]/'tests/fixtures/first.html.txt',root/'arithmetic.txt']):
+            last=role['childCommands'][-1]
+            self.assertEqual(last['exit'],'0')
+            self.assertEqual(last['output_sha256'],hashlib.sha256(path.read_bytes()).hexdigest())

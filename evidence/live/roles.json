@@ -1,0 +1,68 @@
+[
+  {
+    "task": "/root/review_rota",
+    "spawn": 12,
+    "spawnAlias": "e182ca1d7c6b",
+    "wait": 13,
+    "waitAlias": "6b45460acf9e",
+    "parentResumed": 16,
+    "waitReceipt": {
+      "message": "Wait completed.",
+      "timed_out": false
+    },
+    "childRequests": [
+      14,
+      15
+    ],
+    "childCommands": [
+      {
+        "request": 14,
+        "callAlias": "57ada009e1ae",
+        "receiptRequest": 15,
+        "exit": "0",
+        "output_sha256": "753afc3c94e22d11f06336af6855608fe5e7b3f4d52e684d333979e64de62932"
+      }
+    ]
+  },
+  {
+    "task": "/root/rota_arithmetic",
+    "spawn": 6,
+    "spawnAlias": "13ecdfc4362b",
+    "wait": 7,
+    "waitAlias": "1fdfdcc5c2a3",
+    "parentResumed": 12,
+    "waitReceipt": {
+      "message": "Wait completed.",
+      "timed_out": false
+    },
+    "childRequests": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "childCommands": [
+      {
+        "request": 8,
+        "callAlias": "475f52ac1937",
+        "receiptRequest": 9,
+        "exit": "127",
+        "output_sha256": "614c08b6d903ed4130291aef02179667633519b485c1933954f71a1b091cfaf7"
+      },
+      {
+        "request": 9,
+        "callAlias": "cdcbf7882636",
+        "receiptRequest": 10,
+        "exit": "0",
+        "output_sha256": "0ac290ba3db4600b3f295b06fc7156cfdf790029b7c72c16d4b4a047db3d98d4"
+      },
+      {
+        "request": 10,
+        "callAlias": "ca78b1899cdc",
+        "receiptRequest": 11,
+        "exit": "0",
+        "output_sha256": "c2ed8ea393ae115d55aa2b8542b242b6da03e0d0a0ab695661e9d0f0395e7923"
+      }
+    ]
+  }
+]

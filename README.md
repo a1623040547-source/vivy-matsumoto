@@ -1,6 +1,6 @@
 # Matsumoto 松本 · 0.2.2
 
-[真实 Core 试验](evidence/live.md) · [私有 Git 子模块接入](integration/README.md) · [离线志愿排班成品](examples/rota/rota.html)
+[侧栏实测](evidence/room.md) · [真实 Core 试验](evidence/live.md) · [私有 Git 子模块接入](integration/README.md) · [离线志愿排班成品](examples/rota/rota.html)
 
 在 Vivy 应用中查看工程成果、比较三个方向、给出反馈。星空观测站协助检查交互负担，潮汐灯塔核对交付文件指纹。用户无需分派岗位。
 

@@ -1,8 +1,8 @@
-160000 commit a5d24486226c1161a71b314c7e44e4b3be7c50be	external/matsumoto
- .gitmodules                |  3 +++
+160000 commit 10b0cce91d8ebc40f4ef2c57cf391b43e9c92347	external/matsumoto
+ .gitmodules                |  4 ++++
  android/app/SessionMenu.kt |  9 +++++++++
- android/app/SideRoom.kt    | 33 +++++++++++++++++++++++++++++++++
+ android/app/SideRoom.kt    | 36 ++++++++++++++++++++++++++++++++++++
  external/matsumoto         |  1 +
- 4 files changed, 46 insertions(+)
-29f30f4d43e46a6e4c196a64790b267b1eecc914
--a5d24486226c1161a71b314c7e44e4b3be7c50be external/matsumoto
+ 4 files changed, 50 insertions(+)
+91ea3edc9d6d6c3e62d97c258aa80c4f10544d8c
+-10b0cce91d8ebc40f4ef2c57cf391b43e9c92347 external/matsumoto

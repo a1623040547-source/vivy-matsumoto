@@ -4,9 +4,9 @@
 
 ## 仓库边界
 
-- 宿主只枚举拥有应用入口且实现 SideRoom 的原生模块。RoomPort 将用户主动发送的文字交给现有 Core，检查当前屏幕、会话、工作目录、忙状态、附件、草稿和连接。只取对应输入之后相邻的公开答复。遇到状态变化不替用户重发。角色、调查、语音、卡片、反馈和本地数据均在松本侧。
-- 松本会话按工程与当前 Vivy 线程隔离。单独保存最近 32 个本页回合，每条回复显示最多 4000 字。清除本页保留 Core 会话与项目成果。不是全局独立的跨线程账号。复用当前会话意味着此前的 Core 上下文仍可能参与推理。用户反馈独立于发送，明确选择仍由工作台授权设置决定是否计入统计。心种不包含聊天全文。奖励只在用户点击认可后出现。
-- Git 子模块固定在 external/matsumoto，update = none 让未授权用户正常克隆。默认宿主源码扫描只读 android 与 application 等显式路径。私有构建从干净的临时克隆内执行一次 stage.py，按 gitlink 核对工作副本，仅复制三包代码、素材和私有页面到原生装配目录。禁止把装配结果提交宿主，禁止复用私有工作副本构建公开发行版。APK 内含源码，不得上传公开 Release、CI 公共缓存或测试日志。
+- 宿主只枚举拥有应用入口且实现 SideRoom 的原生模块。RoomPort 将用户主动发送的文字交给现有 Core，检查当前屏幕、会话、工作目录、忙状态、附件、草稿和连接。核对任务编号、会话、输入序号与内容，只取相邻公开答复。未完成时可选择结束等待，不自动重发。遇到状态变化不替用户重发。角色、调查、语音、卡片、反馈和本地数据均在松本侧。
+- 松本会话按工程与当前 Vivy 线程隔离。单独保存最近 32 个本页回合，每条回复显示最多 4000 字。清除本页保留 Core 会话与项目成果。不是全局独立的跨线程账号。复用当前会话意味着此前的 Core 上下文仍可能参与推理。表达预览仅改变本机阅读方式，项目报告单独标注为共享。用户反馈独立于发送，明确选择仍由工作台授权设置决定是否计入统计。心种不包含聊天全文。奖励只在用户点击认可后出现。
+- Git 子模块固定在 external/matsumoto，update = none 让未授权用户正常克隆。默认宿主源码扫描只读 android 与 application 等显式路径。私有构建从干净的临时克隆内执行一次 stage.py，按 gitlink 核对工作副本，限于三包代码、素材与私有页面，并在临时工作副本的 .skill/skills.json 绑定精确版本。已有禁用或冲突版本会拒绝，其他引用保留。禁止把装配结果提交宿主，禁止复用私有工作副本构建公开发行版。APK 内含源码，不得上传公开 Release、CI 公共缓存或测试日志。
 - 公开构建不带松本入口。允许私有源码的环境才显式检出。若需要公众也直接使用松本，需要另行确定可分发的源码授权或可独立加载的已签名模块机制。私有仓库不随 gitlink 公开，仓库路径与提交号会随宿主补丁可见。现有 Creator 包保留原生应用入口，单独导入不增加宿主侧栏。
 
 ## 主程复现
@@ -18,7 +18,7 @@ git apply --index "$MATSUMOTO/integration/host.patch"
 git commit -m 'Discover optional native rooms and pin private module'
 git ls-tree HEAD external/matsumoto
 git submodule update --init --checkout -- external/matsumoto
-test "$(git -C external/matsumoto rev-parse HEAD)" = a5d24486226c1161a71b314c7e44e4b3be7c50be
+test "$(git -C external/matsumoto rev-parse HEAD)" = 10b0cce91d8ebc40f4ef2c57cf391b43e9c92347
 python3 external/matsumoto/integration/stage.py --private-staging
 gradle --offline --max-workers=1 assembleRelease
 ```

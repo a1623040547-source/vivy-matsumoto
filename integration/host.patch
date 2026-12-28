@@ -30,10 +30,10 @@ index 9544ac0..ad7beca 100644
              if (directory.loaded && groups.isEmpty()) item {
 diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
 new file mode 100644
-index 0000000..0e21eb4
+index 0000000..95b1aa4
 --- /dev/null
 +++ b/android/app/SideRoom.kt
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,36 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -48,17 +48,20 @@ index 0000000..0e21eb4
 +    val thread=h.thread
 +    private val scope=h.space.observe()
 +    fun current()=s.current() && !s.trial && h.thread==thread && scope==h.space.observe()
++    fun job()=h.task.optString("taskId")
++    fun active(job:String)=current() && h.running && job==this.job()
 +    fun submit(text:String):Int {
 +        if(!current() || !h.pages.active || !h.skills.connectionConfigured || h.tasks.busyForMessage() ||
 +           s.draft.isNotBlank() || !s.checked || !h.agent.checked() || h.attachments.hasPending() ||
 +           h.attachments.awaitingRequest() || h.tasks.queue.entries().isNotEmpty() ||
 +           text.isBlank() || text.length>4000 || text.trimStart().startsWith("/")) return -1
 +        val start=h.sessions.count()
++        val previous=job()
 +        h.tasks.begin(text)
-+        return start
++        return if(job().isNotBlank() && previous!=job() && h.task.optString("requirement")==text) start else -1
 +    }
-+    fun reply(start:Int,text:String):String? {
-+        if(!current())return null
++    fun reply(start:Int,text:String,job:String):String? {
++        if(!current() || h.running || job.isBlank() || job!=this.job() || h.task.optInt("historyEnd",-1)!=start)return null
 +        val rows=h.conversation
 +        val offset=start-h.sessions.count()+rows.length()
 +        val u=rows.optJSONObject(offset)?:return null
@@ -69,8 +72,8 @@ index 0000000..0e21eb4
 +}
 diff --git a/external/matsumoto b/external/matsumoto
 new file mode 160000
-index 0000000..a5d2448
+index 0000000..10b0cce
 --- /dev/null
 +++ b/external/matsumoto
 @@ -0,0 +1 @@
-+Subproject commit a5d24486226c1161a71b314c7e44e4b3be7c50be
++Subproject commit 10b0cce91d8ebc40f4ef2c57cf391b43e9c92347
