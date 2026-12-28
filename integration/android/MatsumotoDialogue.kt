@@ -22,6 +22,7 @@ internal object MatsumotoDialogue {
         for(i in (rows.length()-4).coerceAtLeast(0) until rows.length()){
             val row=rows.getJSONObject(i)
             if(row.optBoolean("failed") || row.optBoolean("interrupted") || !row.has("reply"))continue
+            if(row.optString("reply").isBlank()) continue
             add("user",row.optString("input").take(240))
             add("assistant",(row.optJSONObject("work")?.optString("reply")?.takeIf{it.isNotBlank()}
                 ?:row.optString("reply")).take(360))

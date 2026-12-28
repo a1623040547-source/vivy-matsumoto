@@ -1,0 +1,84 @@
+diff --git a/android/app/RoomConversation.kt b/android/app/RoomConversation.kt
+new file mode 100644
+index 0000000..bc9c381
+--- /dev/null
++++ b/android/app/RoomConversation.kt
+@@ -0,0 +1,66 @@
++package app.vivy.android
++
++import org.json.JSONArray
++import org.json.JSONObject
++import java.util.UUID
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++
++/** A short foreground conversation, with no tools, separate from the borrowed project job. */
++internal class RoomConversation(private val host:Main,private val port:RoomPort) {
++    private var running:Gateway?=null
++    fun visible()=port.current() && host.visible() && host.pages.active
++    fun connected()=visible() && host.gateway.ready()
++    fun steer(job:String,text:String,done:(String)->Unit):Boolean {
++        if(!visible() || text.isBlank() || text.length>1600 || !port.active(job) || !host.requests.canSteer())return false
++        return host.requests.steer(UUID.randomUUID().toString(),text){status->
++            if(port.current() && port.job()==job)done(status)
++        }
++    }
++    fun progress(job:String)=if(port.active(job))host.live?.progress.orEmpty().take(100) else ""
++
++    fun cancel(){
++        val turn=running?:return
++        running=null
++        turn.cancelled=true
++        Thread({runCatching{turn.connection?.disconnect()}},"Room-cancel").start()
++    }
++    suspend fun text(instructions:String,rows:JSONArray,partial:(String)->Unit):String {
++        check(connected() && running==null)
++        require(instructions.length<=2000 && rows.length() in 1..9)
++        val input=JSONArray()
++        for(i in 0 until rows.length()){
++            val row=rows.getJSONObject(i)
++            val role=row.getString("role")
++            val text=row.getString("content")
++            require(role==if(i%2==0)"user" else "assistant")
++            require(text.isNotBlank() && text.length<=1600)
++            input.put(JSONObject().put("type","message").put("role",role).put("content",text))
++        }
++        require(input.length()%2==1)
++        val turn=host.gateway.transport()
++        turn.beginTurn()
++        val revision=turn.modelRevision()
++        running=turn
++        try {
++            val req=JSONObject().put("instructions",instructions).put("tools",JSONArray()).put("input",input)
++            val answer=withContext(Dispatchers.IO){
++                val buffer=StringBuilder()
++                val response=turn.responses(req,revision,ChatWire(),null,{ chunk->
++                    check(!turn.cancelled && buffer.length+chunk.length<=4000)
++                    val value=buffer.append(chunk).toString()
++                    host.runOnUiThread {
++                        if(running===turn && port.current() && revision==host.gateway.defaultRevision())partial(value)
++                    }
++                },{})
++                ChatWire.validate(response)
++            }
++            check(running===turn && port.current() && revision==host.gateway.defaultRevision() &&
++                revision==turn.modelRevision() && answer.isNotBlank() && answer.length<=4000)
++            return answer
++        } finally {
++            if(running===turn)running=null
++            turn.endTurn()
++        }
++    }
++}
+diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
+index f287be0..ca900e9 100644
+--- a/android/app/SideRoom.kt
++++ b/android/app/SideRoom.kt
+@@ -10,6 +10,7 @@ internal interface SideRoom {
+ /** Borrow the current Core turn without consuming another screen's draft or attachments. */
+ internal class RoomPort(private val screen: ChatScreen) {
+     private val host = screen.host
++    val conversation by lazy { RoomConversation(host,this) }
+     val thread = host.thread
+     private val target = host.space.observe()
+ 
