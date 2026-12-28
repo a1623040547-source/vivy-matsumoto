@@ -550,8 +550,11 @@ internal object MatsumotoRoom:SideRoom {
                         }) { Glyph("add",ink,Modifier.size(22.dp)) }
                         AnchoredMenu(expanded=menu,onDismissRequest={menu=false},paper=Color.White){
                             if(menu && !pending && !steering && input.isNotBlank() && canSaveNote())
-                                DropdownMenuItem(text={Text(t("Send to Vivy to create note","发给 Vivy 生成笔记"))},
-                                    supportingText={Text(t("Check times and quantities on device","在本机对照原要求检查时间和数量"))},
+                                DropdownMenuItem(text={Column(Modifier.padding(vertical=6.dp)){
+                                    Text(t("Send to Vivy to create note","发给 Vivy 生成笔记"))
+                                    Text(t("Check times and quantities on device","在本机对照原要求检查时间和数量"),
+                                        fontSize=13.sp,color=MatsuTone.muted)
+                                }},
                                     onClick={menu=false;saveNote()})
                             if(last?.has("elapsedMs")==true && last.optString("mode")!="[做]") DropdownMenuItem(
                                 leadingIcon={Glyph("schedule",ink,Modifier.size(20.dp))},text={Text(t("Response timing","回复用时"))},onClick={
