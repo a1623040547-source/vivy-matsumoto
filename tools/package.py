@@ -11,4 +11,4 @@ for name in sys.argv[1:] or ['matsu_proof','matsu_lens','matsumoto']:
         git('init','-q')
         git('add',folder)
         Path('dist').mkdir(exist_ok=True)
-        Path('dist',name+'.patch.txt').write_bytes(git('diff','--cached','--abbrev=12','--no-color','--no-ext-diff'))
+        Path('dist',name+'.patch.txt').write_bytes(git('diff','--cached','--binary','--full-index','--no-color','--no-ext-diff'))

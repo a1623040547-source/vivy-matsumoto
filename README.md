@@ -1,26 +1,26 @@
-# Matsumoto 松本 · 0.2
+# Matsumoto 松本 · 0.2.1
 
 在 Vivy 应用中查看工程成果、比较三个方向、给出反馈。星空观测站协助检查交互负担，潮汐灯塔核对交付文件指纹。用户无需分派岗位。
 
 [手机架构图](docs/architecture.html) · [静态预览](evidence/architecture.png) · [Android 实测](evidence/android.md) · [心种](docs/heartseed.md) · [离线出行清单](examples/fieldkit/index.html)
 
-<img src="evidence/android/rooms.png" width="260" alt="松本首页"> <img src="evidence/android/desk.png" width="260" alt="工作台"> <img src="evidence/android/seed.png" width="260" alt="心种">
+<img src="evidence/android/pngRooms.png" width="260" alt="松本首页"> <img src="evidence/android/result.png" width="260" alt="工作台"> <img src="evidence/android/pngSeed.png" width="260" alt="心种">
 
 ## 导入到 Vivy
 
-已在原版 632 的独立无账号环境实装。三个原生 Skill 各自有清单，使用同一套 Creator，无需其他安装器。当前版本每次只接受一个清单。按下列顺序在 Vivy 根目录空闲执行会话，使用技能空间 → Skill Creator → 已安装技能与来源 → 手动审查来源 → 选择文件，核对仓库与摘要后再构建更新。安装每个包可能需要系统确认。避免在已有同名试验包的工程上重复导入，当前不提供自动覆盖。
+本版面向原版 634，按 634.1 图标规范打包。[632 验证版](https://github.com/a1623040547-source/vivy-matsumoto/tree/d55c675/dist)保留旧图标契约。三个原生 Skill 各自有清单，使用同一套 Creator，无需其他安装器。当前版本每次只接受一个清单。按下列顺序在 Vivy 根目录空闲执行会话，使用技能空间 → Skill Creator → 已安装技能与来源 → 手动审查来源 → 选择文件，核对仓库与摘要后再构建更新。安装每个包可能需要系统确认。避免在已有同名试验包的工程上重复导入，当前不提供自动覆盖。
 
 1. [潮汐灯塔](dist/matsu_proof.patch.txt)
 2. [星空观测站](dist/matsu_lens.patch.txt)
 3. [松本](dist/matsumoto.patch.txt)
 
-在侧栏 **应用 → 松本 → 项目工作台** 打开，选择方向可跳过。点带入聊天草稿，补充目标并确认发送。当前工程须具备对应 Skill 绑定和可用模型连接。Core 决定可用工具及是否支持多 Agent。回报是 Agent 提交的证据摘要，需核对实际交付物。工程成员版本和文件摘要见 [验收输出](evidence/android-checks.txt)。
+在侧栏 **应用 → 松本 → 项目工作台** 打开，选择方向可跳过。点带入聊天草稿，补充目标并确认发送。当前工程须具备对应 Skill 绑定和可用模型连接。Core 决定可用工具及是否支持多 Agent。回报是 Agent 提交的证据摘要，需核对实际交付物。工程成员版本和文件摘要见 [验收输出](evidence/png-checks.txt)。
 
 偏好学习在工程内默认关闭。三种方向固定为简明、周全、省时，明确选择优先。只把本轮选择、反馈和授权后的倾向摘要提供给工程 Agent。开启小时跟进需另行发送请求并满足 Core 连接条件。它可能消耗模型额度。撤回后记得在会话定时任务内核实删除，页面上次登记编号不证明仍在运行。
 
 ## 验证与开发
 
-使用 Vivy 26d1949 的隔离副本、Git、Python 3.9+、JDK、org.json 20240303、Node 以及 Chrome 与 playwright-core。VIVY 指向宿主，APK 指向原版 632。已装源码来自隔离设备的 assets/source.json。浏览器测试只用临时配置和合成数据。
+使用 Vivy c4acc0d 的隔离副本、Git、Python 3.9+、JDK、org.json 20240303、Node 以及 Chrome 与 playwright-core。VIVY 指向宿主，APK 指向原版 634。已装源码来自隔离设备的 assets/source.json。浏览器测试只用临时配置和合成数据。
 
 ```sh
 python3 tools/package.py
@@ -31,7 +31,7 @@ node tests/fieldkit.mjs
 node tests/ordering.mjs
 ```
 
-Android 验收说明另列 JVM 和协议测试。原生图标使用 632 已支持的 SVG，artwork 保留 48、96、192 透明 PNG 供后续原生契约使用。未嵌入其他图标解码器。自绘图形和生成器随工程提供，未分发宿主、字体、浏览器或外部运行库。沿用 [Vivy 许可](LICENSE)。
+Android 验收说明另列 JVM 和协议测试。三个包均以原始 192 px 透明 PNG 和 nearest 采样交给宿主。artwork 保留 48、96、192 三种尺寸，心种为页面内附图。未嵌入其他图标解码器。自绘图形和生成器随工程提供，未分发宿主、字体、浏览器或外部运行库。沿用 [Vivy 许可](LICENSE)。
 
 ## 历史实验 · 0.1 邀请卡
 

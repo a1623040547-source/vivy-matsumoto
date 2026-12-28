@@ -1,13 +1,21 @@
 # 松本 0.2 · Android 验收
 
-## 隔离与入口
+## 0.2.1 · PNG 图标
+
+独立测试机重新安装团队发布件 634。核对主组 c4acc0d 的 ARCHITECTURE.md 和 634.1 清单，使用同目录 icon.png、nearest 采样和标准 Git binary literal。依次从 Creator 选择[潮汐灯塔](android/pngshow.png)、[星空观测站](android/pngLens.png)、[松本](android/pngRoot.png)。三个包均经发现、重复安装拒绝、清单不兼容拒绝、来源篡改拒绝测试。仅声明的图标作为 PNG 进入包，心种文件标识继续使用普通页面附图。无独立图片加载器。
+
+[逐次 APK 回读和测试](png-checks.txt)使用 tests/readback.py，首个参数为原版 634 APK，第二个为本地构建的 APK，第三个为累积安装包数。对比 assets/source.json 中所有源文件和图标，只有工程绑定文件按 JSON 语义比较。635 至 637 是本地更新号。独立复核与聊天、心种操作证据对应之前的 0.2.0。新版测试脚本已统一两次调用中的三条方案文字，未把旧协议记录算作新回放。
+
+[最终安装](android/pngInstalled.png)回读 330 项与一份绑定。[应用列表](android/pngApps.png)仅松本一个入口。[首页](android/pngRooms.png)可打开[星空](android/pngSky.png)与[灯塔](android/pngTide.png)。全新安装后经系统文件选择器选取 0.2.0 留下的 70 字节明文心种，核对[替换提示](android/pngConfirm.png)，[恢复成功](android/pngRecovered.png)后[工作台选中 C](android/pngChoice.png)。同一模拟器跨版本，尚未跨物理设备或在 Android 端实测加密文件。
+
+## 0.2.0 隔离与入口 · [d55c675](https://github.com/a1623040547-source/vivy-matsumoto/tree/d55c675)
 
 采用独立的 MatsumotoQA Android 15 ARM64 模拟器、独立 Vivy 26d1949 检出及团队发布的 632 APK。空账号，合成数据，禁用外部工程写入。Creator 逐个核对来源、信任选择与构建，按系统提示在测试机确认 Vivy 更新权限。633、634、635 是本机逐次更新的构建号，不是正式发布版。
 
 - [潮汐灯塔](android/proofInstalled.png)、[星空观测站](android/lensInstalled.png)、[松本](android/rootInstalled.png)构建成功。首次试作曾被宿主工程隔离检查拒绝。改为 SkillSpace.target 和既有 Worker 权限后重新构建。
 - [应用列表](android/applications.png)仅一个松本入口。[首页](android/rooms.png)里能打开[工作台](android/desk.png)、[观测站](android/sky.png)和[灯塔](proof-room.png)。伙伴可独立安装。完整组合需先安装两位伙伴，不能在缺成员时装根包。
 - [记录同意与选择](android/preference.png)从初始关闭开始。选择 C 后计入 1 票。[保存心种](android/saved.png)由 Android 选择下载目录，70 字节明文文件写后回读一致。[确认替换](android/restore.png)显示一票且提示来源未验证，[恢复](android/restored.png)后学习关闭，强停重启[选项仍为 C](android/after.png)。桌面 JVM 验证加密、损坏、过期、重复和错误口令。手机端未将口令送入聊天。
-- 原创像素熊与心种见[伙伴图](companions.png)。检查深浅底和缩放，不使用原作素材。当前宿主只认 SVG 清单，PNG 交付为透明设计资产。尚未验证 #034 新渲染器。
+- 原创像素熊与心种见[伙伴图](companions.png)。检查深浅底和缩放，不使用原作素材。632 宿主只认 SVG 清单。PNG 适配见 0.2.1。
 
 ## 真实工程与对照
 

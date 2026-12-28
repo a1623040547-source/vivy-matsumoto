@@ -1,8 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const root=process.argv[2]||'.lab/host'
 const kit=['environment','workspace','extensions','operations','toolkit','skills'].map(n=>fs.readFileSync(root+'/application/evolution/'+n+'.js','utf8')).join('\n')
+const readAsset=p=>p.endsWith('.png')?'base64:'+fs.readFileSync(p,'base64'):fs.readFileSync(p,'utf8')
 const path='application/skills/matsumoto/'
-const source=Object.fromEntries(fs.readdirSync(path,{recursive:true}).filter(f=>fs.statSync(path+f).isFile()).map(f=>[path+f,fs.readFileSync(path+f,'utf8')]))
+const source=Object.fromEntries(fs.readdirSync(path,{recursive:true}).filter(f=>fs.statSync(path+f).isFile()).map(f=>[path+f,readAsset(path+f)]))
 const skill=vm.runInNewContext(kit+'\nskillPackage(source,"matsumoto")',{source})
 skill.validate()
 assert.equal(skill.resource('workflow').entries.length,3)
@@ -35,7 +36,7 @@ const combined={...source}
 for(const id of ['matsu_lens','matsu_proof']){
   const dir=folder+id+'/'
   for(const f of fs.readdirSync(dir,{recursive:true})){
-    if(fs.statSync(dir+f).isFile())combined[dir+f]=fs.readFileSync(dir+f,'utf8')
+    if(fs.statSync(dir+f).isFile())combined[dir+f]=readAsset(dir+f)
   }
 }
 const graph=vm.runInNewContext(kit+'\n({validate:skillCatalog})')

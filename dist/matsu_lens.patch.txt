@@ -1,24 +1,56 @@
-diff --git a/application/skills/matsu_lens/icon.svg b/application/skills/matsu_lens/icon.svg
+diff --git a/application/skills/matsu_lens/icon.png b/application/skills/matsu_lens/icon.png
 new file mode 100644
-index 000000000000..5446633b836b
---- /dev/null
-+++ b/application/skills/matsu_lens/icon.svg
-@@ -0,0 +1,12 @@
-+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
-+  <path fill="#23244F" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
-+  <path fill="#4B478F" d="M1 16H3V15H6V17H11V16H19V14H22V13H24V21H23V23H21V24H3V23H1V21H0V17H1Z"/>
-+  <path fill="#FFE686" d="M12 1H13V3H15V4H13V6H12V4H10V3H12Z M3 3H4V4H3Z M20 2H21V3H20Z M1 13H2V14H1Z M21 18H22V19H21Z"/>
-+  <path fill="#F5A45E" d="M3 6H4V5H8V6H9V8H15V6H16V5H20V6H21V10H20V11H19V13H20V19H18V21H16V22H8V21H6V19H4V13H5V11H4V10H3Z"/>
-+  <path fill="#AC4B49" d="M5 7H7V9H5Z M17 7H19V9H17Z"/>
-+  <path fill="#FFF0BE" d="M10 15H14V16H16V20H8V16H10Z"/>
-+  <path fill="#28234B" d="M7 12H9V15H7Z M10 16H14V18H13V19H11V18H10Z M14 10H18V11H20V16H19V17H14V16H13V11H14Z"/>
-+  <path fill="#8DDAE5" d="M15 11H18V12H19V15H18V16H15V15H14V12H15Z"/>
-+  <path fill="#28234B" d="M15 12H17V15H15Z M18 16H20V18H22V20H20V19H19V18H18Z"/>
-+  <path fill="#FFFFFF" d="M17 12H18V13H17Z"/>
-+</svg>
+index 0000000000000000000000000000000000000000..12243e399e408b614a86926ceb5553ee3ee6e402
+GIT binary patch
+literal 2142
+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
+H$h`JH9dv(A
+
+literal 0
+HcmV?d00001
+
 diff --git a/application/skills/matsu_lens/native/LensModule.kt b/application/skills/matsu_lens/native/LensModule.kt
 new file mode 100644
-index 000000000000..d85f0d8aeb92
+index 0000000000000000000000000000000000000000..d85f0d8aeb9206be3d092920c2c2fae03608b87a
 --- /dev/null
 +++ b/application/skills/matsu_lens/native/LensModule.kt
 @@ -0,0 +1,85 @@
@@ -109,13 +141,13 @@ index 000000000000..d85f0d8aeb92
 +}
 diff --git a/application/skills/matsu_lens/skill.json b/application/skills/matsu_lens/skill.json
 new file mode 100644
-index 000000000000..dfd7ae8eff86
+index 0000000000000000000000000000000000000000..af92f1509df7230fd0aca3923563c034980c9bb1
 --- /dev/null
 +++ b/application/skills/matsu_lens/skill.json
 @@ -0,0 +1,10 @@
 +{
-+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"LensModule","version":"0.2.0",
-+ "id":"matsu_lens","name":"Sky observatory","nameZh":"星空观测站","icon":"icon.svg",
++ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"LensModule","version":"0.2.1",
++ "id":"matsu_lens","name":"Sky observatory","nameZh":"星空观测站","icon":"icon.png", "iconSampling":"nearest",
 + "description":"Check whether a comparison is optional, reversible and easy to understand.",
 + "descriptionZh":"检查方案比较能否跳过、能否纠错、是否会阻塞工作。",
 + "ui":{"home":"sky","pages":["sky"]},

@@ -3,3 +3,7 @@ __pycache__/
 *.sqlite*
 .DS_Store
 node_modules/
+
+# Private portable state
+*.heartseed
+*.heartseed.*

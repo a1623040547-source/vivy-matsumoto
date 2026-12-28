@@ -1,0 +1,39 @@
+PASS package validation, workflow, next_step, missing checkpoint field
+PASS active skillAction list, resource, run, version mismatch and removal with fixture asset bridge
+PASS three-Skill composition, missing child rejection, Worker Boolean serialization
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.240s
+
+OK
+Creator accepted matsu_proof 0.2.1 bf35fce999d8a4067c28358240ee084177664487a85d100009fc444ae3de1113 dataOnly=false hostChanges=false files=4
+Rejected incompatible hostApi 2
+Rejected duplicate ID
+Rejected changed HTTP response /skill-spec/634.1.json
+Rejected changed HTTP response /ARCHITECTURE.md
+HTTP discovery 634.1 3e8581387c3f0235733362dd07b162dd85244cee111efb315908c77d108735a2 8 resources
+Creator accepted matsu_lens 0.2.1 74f36f5245a3b17075d635709197463c95f2604423a823ce40ebe20849bf7ff3 dataOnly=false hostChanges=false files=4
+Rejected incompatible hostApi 2
+Rejected duplicate ID
+Rejected changed HTTP response /skill-spec/634.1.json
+Rejected changed HTTP response /ARCHITECTURE.md
+HTTP discovery 634.1 3e8581387c3f0235733362dd07b162dd85244cee111efb315908c77d108735a2 8 resources
+Creator accepted matsumoto 0.2.1 487a1ad544e81cf0cc738b7bac781dafdc6e763c449869e47bdaaeb1d85ec26c dataOnly=false hostChanges=false files=12
+Rejected incompatible hostApi 2
+Rejected duplicate ID
+Rejected changed HTTP response /skill-spec/634.1.json
+Rejected changed HTTP response /ARCHITECTURE.md
+HTTP discovery 634.1 3e8581387c3f0235733362dd07b162dd85244cee111efb315908c77d108735a2 8 resources
+9888af99b4acf635dddb9900b1983f3b886d46758f657af92afb0a9f8ba92c72
+634 + 1
+matsu_proof bf35fce999d8a4067c28358240ee084177664487a85d100009fc444ae3de1113
+PASS 316 exact source entries and 1 semantically identical project pin map
+634 + 2
+matsu_proof bf35fce999d8a4067c28358240ee084177664487a85d100009fc444ae3de1113
+matsu_lens 74f36f5245a3b17075d635709197463c95f2604423a823ce40ebe20849bf7ff3
+PASS 319 exact source entries and 1 semantically identical project pin map
+634 + 3
+matsu_proof bf35fce999d8a4067c28358240ee084177664487a85d100009fc444ae3de1113
+matsu_lens 74f36f5245a3b17075d635709197463c95f2604423a823ce40ebe20849bf7ff3
+matsumoto 487a1ad544e81cf0cc738b7bac781dafdc6e763c449869e47bdaaeb1d85ec26c
+PASS 330 exact source entries and 1 semantically identical project pin map

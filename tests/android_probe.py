@@ -45,7 +45,7 @@ def decide(req):
         data=row['data']
         if i==3:
             print('choice',data.get('choice'),'revision',data['revision'],flush=True)
-            return call('matsu_lens','compare',a='By weight',b='By category',c='Unpacked first',skip=True,undo=True,continues=True)
+            return call('matsu_lens','compare',a='Keep only essentials',b='Group by use',c='Show unpacked first',skip=True,undo=True,continues=True)
         if i==4:
             assert data['issues']==[]
             return call('matsu_proof','fingerprint_file',path='application/skills/matsumoto/skill.json')
