@@ -5,7 +5,7 @@ root = Path(__file__).resolve().parents[1]
 team = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root.parent/'dev-team'
 sys.path[:0] = [str(root),str(team)]
 import cards
-from studio import Studio
+from matsumoto import Matsumoto
 
 goals = ['河畔读书','太空 & 月亮','<夏>','画展 🎨','茶话会','Atelier','山'*100,
          '晚餐','新年','雕版','音乐沙龙','春日']
@@ -15,7 +15,7 @@ votes = 'CCCCBBBBCAAA'
 def exercise(mode):
     start = time.perf_counter()
     with tempfile.TemporaryDirectory() as tmp:
-        s=Studio(tmp+'/data',False)
+        s=Matsumoto(tmp+'/data',False)
         if mode=='adaptive':
             s.action(dict(action='remember',enabled=True))
         renders=errors=hits=passed=switches=0

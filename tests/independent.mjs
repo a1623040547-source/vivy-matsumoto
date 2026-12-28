@@ -1,11 +1,11 @@
-// Run only on a disposable, empty local Studio database. Creates projects and clears test preferences.
+// Run only on a disposable, empty local Matsumoto database. Creates projects and clears test preferences.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
 const [base, confirmation] = process.argv.slice(2)
-assert.equal(confirmation, '--isolated', 'Use a fresh, disposable Studio instance on loopback')
+assert.equal(confirmation, '--isolated', 'Use a fresh, disposable Matsumoto instance on loopback')
 const url = new URL(base)
 assert.ok(url.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname))
 const require = createRequire(import.meta.url)
@@ -109,6 +109,14 @@ const note=async text=>{
 try {
   await p.goto(url.href)
   await el('connected').waitFor({state:'hidden'})
+  await status('review')
+  await ready()
+  assert.match(await p.title(), /Matsumoto 松本/)
+  await p.locator('.brand img').evaluate(img=>img.decode())
+  await p.setViewportSize({width:1440,height:940})
+  await p.waitForTimeout(500)
+  await p.screenshot({path:new URL('../evidence/home.png',import.meta.url).pathname})
+  await p.setViewportSize(viewport)
   await click('prefsBtn')
   assert.equal(await el('remember').isChecked(),false,'Expected fresh opt-in state')
   assert.ok(await el('clear').isHidden(),'This test needs empty preferences')

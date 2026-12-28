@@ -1,9 +1,9 @@
-Creator accepted product_studio 0.1.0 e805053c7fa7aaa940a09874a14d8f4a910170a44d033385fbc5456d5c03f382 dataOnly=true hostChanges=false files=3
+Creator accepted matsumoto 0.1.0 b11c9c925ae434351d7286dd1b26dec31ad1a5a59210c07b49999104cf6073fe dataOnly=true hostChanges=false files=4
 Rejected incompatible hostApi 2
 Rejected changed HTTP response /skill-spec/632.1.json
 Rejected changed HTTP response /ARCHITECTURE.md
 HTTP discovery 632.1 a2440da9bae67e51e565185a66d484775187db8854c46deb434cb99ace91a271 8 resources
-e805053c7fa7aaa940a09874a14d8f4a910170a44d033385fbc5456d5c03f382  dist/product_studio.patch.txt
+b11c9c925ae434351d7286dd1b26dec31ad1a5a59210c07b49999104cf6073fe  dist/matsumoto.patch.txt
 PASS package validation, workflow, next_step, missing checkpoint field
 PASS active skillAction list, resource, run, version mismatch and removal with fixture asset bridge
 test_content_and_bounds (test_cards.CardTests) ... ok
@@ -18,7 +18,7 @@ test_silence_and_retry (test_loop.Loop) ... ok
 test_suspend_while_running (test_loop.Loop) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.174s
+Ran 10 tests in 0.189s
 
 OK
 PASS renderer failure x3 → blocked → manual retry → verified three candidates

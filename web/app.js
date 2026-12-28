@@ -131,11 +131,11 @@ async function request(body){
   if(body)versionTag='';
   const res=await fetch(body?'/api/action':'/api/state',body?{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
-  }:{cache:'no-store',headers:{'X-Studio-Version':versionTag}});
+  }:{cache:'no-store',headers:{'X-Matsumoto-Version':versionTag}});
   if(res.status===204)return state;
   const result=await res.json();
   if(!res.ok||!Array.isArray(result.projects)) throw Error(result.error||'操作未完成，请刷新后再试。');
-  if(!body)versionTag=res.headers.get('X-Studio-Version')||'';
+  if(!body)versionTag=res.headers.get('X-Matsumoto-Version')||'';
   return result;
 }
 async function poll(){
@@ -189,7 +189,7 @@ $('workspace').addEventListener('click',e=>{
 $('download').onclick=()=>{
   const p=project(),v=imageOf(p);if(!v)return;
   const url=URL.createObjectURL(new Blob([v.svg],{type:'image/svg+xml;charset=utf-8'}));
-  const a=el('a');a.href=url;a.download='Product-Studio-'+p.round+'-'+v.key+'.svg';
+  const a=el('a');a.href=url;a.download='Matsumoto-'+p.round+'-'+v.key+'.svg';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 };

@@ -45,7 +45,7 @@ def render(goal, turn):
     return variants
 
 
-class Studio:
+class Matsumoto:
     def __init__(self, path, seed=True):
         self.path = path
         with self.tx() as db:
@@ -221,7 +221,7 @@ class Web(SimpleHTTPRequestHandler):
             if not write:
                 with self.server.store.tx() as db:
                     version=str(db.execute('pragma schema_version').fetchone()[0])+'-'+str(os.stat(self.server.store.path).st_mtime_ns)
-                if self.headers.get('X-Studio-Version')==version:
+                if self.headers.get('X-Matsumoto-Version')==version:
                     self.send_response(204)
                     self.end_headers()
                     return
@@ -233,7 +233,7 @@ class Web(SimpleHTTPRequestHandler):
         b=json.dumps(result,ensure_ascii=False).encode()
         self.send_response(code)
         if not write and code==200:
-            self.send_header('X-Studio-Version',version)
+            self.send_header('X-Matsumoto-Version',version)
         self.send_header('Content-Type','application/json; charset=utf-8')
         self.send_header('Content-Length',str(len(b)))
         self.end_headers()
@@ -258,7 +258,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     os.umask(0o077)
     server=ThreadingHTTPServer(('127.0.0.1',args.port),partial(Web,directory=str(ROOT/'web')))
-    server.store=Studio(args.db)
+    server.store=Matsumoto(args.db)
     threading.Thread(target=server.store.run,daemon=True).start()
     url=f'http://127.0.0.1:{server.server_port}'
     print(url,flush=True)

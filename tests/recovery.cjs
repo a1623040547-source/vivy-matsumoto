@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_CORE||'playwright-core')
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {spawn}=require('node:child_process')
 const assert=require('node:assert/strict')
-const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'studio-recovery-'))
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'matsumoto-recovery-'))
 const server=spawn('python3',['-B','-c',`
 import sys,runpy,cards
 real=cards.render
@@ -12,7 +12,7 @@ def flaky(*args):
         raise RuntimeError('intentional fault')
     return real(*args)
 cards.render=flaky
-runpy.run_path('studio.py',run_name='__main__')
+runpy.run_path('matsumoto.py',run_name='__main__')
 `,'--port','0','--db',path.join(tmp,'test.sqlite')],{stdio:['ignore','pipe','inherit']})
 ;(async()=>{
   let browser

@@ -14,7 +14,7 @@
 仅在可丢弃的本地库执行，会创建若干测试项目、保存并清空偏好。设置 CHROME 指向 Chrome 可执行文件，PLAYWRIGHT_CORE 指向可信的 playwright-core 目录。用独立终端启动服务及测试。
 
 ```sh
-python3 -B studio.py --db "$(mktemp -d)/review.sqlite" --port 39751
+python3 -B matsumoto.py --db "$(mktemp -d)/review.sqlite" --port 39751
 node tests/independent.mjs http://127.0.0.1:39751 --isolated
 ```
 

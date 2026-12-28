@@ -2,14 +2,14 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import personal
-from studio import Studio, render
+from matsumoto import Matsumoto, render
 
 
 class Loop(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.s = Studio(temp.name+'/data', False)
+        self.s = Matsumoto(temp.name+'/data', False)
 
     def now(self):
         return self.s.state()['projects'][0]
@@ -58,7 +58,7 @@ class Loop(unittest.TestCase):
     def test_process_loss_and_failed_qa(self):
         self.s.action(dict(action='create',goal='雨'))
         self.s.claim()
-        s=Studio(self.s.path,False)
+        s=Matsumoto(self.s.path,False)
         self.assertFalse(s.work())
         for _ in range(2):
             with s.tx() as db:
