@@ -105,7 +105,7 @@ private class PreviewReader {
 }
 
 @Composable
-internal fun MatsumotoPreview(zh: Boolean, options: List<String>, onChoose: (Int) -> Unit) {
+internal fun MatsumotoPreview(zh: Boolean, options: List<String>, preference:String, onChoose: (Int) -> Unit) {
     fun t(en: String, cn: String) = if (zh) cn else en
     val context = LocalContext.current
     val view = LocalView.current
@@ -114,7 +114,7 @@ internal fun MatsumotoPreview(zh: Boolean, options: List<String>, onChoose: (Int
     val names = if (zh) listOf("简明", "周全", "省时") else listOf("Simple", "Detailed", "Quick")
     val copy = List(3) { options.getOrNull(it).orEmpty() }
     var open by remember { mutableStateOf(false) }
-    var index by remember(copy) { mutableIntStateOf(copy.indexOfFirst { it.isNotBlank() }.coerceAtLeast(0)) }
+    var index by remember(copy,preference) { mutableIntStateOf(listOf("A","B","C").indexOf(preference).coerceAtLeast(0)) }
     val reader = remember(copy, zh) { PreviewReader() }
     DisposableEffect(view, reader) {
         val observer = view.viewTreeObserver

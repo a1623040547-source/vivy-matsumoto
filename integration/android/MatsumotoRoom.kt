@@ -26,12 +26,14 @@ internal object MatsumotoRoom:SideRoom {
         val project=remember { host.skills.target().getString("id") }
         val store=remember { MatsuStore(host) }
         val prefs=remember { SkillUserSpace(host,id).data }
+        var wording by remember { mutableStateOf(prefs.getString("wording."+project,"").orEmpty()) }
         val key="room."+project+"."+port.thread
         var messages by remember { mutableStateOf(JSONArray(prefs.getString(key,"[]")!!)) }
         var state by remember { mutableStateOf(store.read()) }
         var input by remember { mutableStateOf("") }
         var note by remember { mutableStateOf("") }
         var confirm by remember { mutableStateOf(false) }
+        var working by remember { mutableStateOf(false) }
         var evidence by remember { mutableStateOf(false) }
         val scroll=rememberScrollState()
         fun persist(list:JSONArray) {
@@ -51,7 +53,8 @@ internal object MatsumotoRoom:SideRoom {
                 if(pending()){
                     val list=JSONArray(messages.toString())
                     val m=list.getJSONObject(list.length()-1)
-                    val reply=port.reply(m.getInt("start"),m.getString("request"))
+                    working=port.active(m.optString("job"))
+                    val reply=port.reply(m.getInt("start"),m.getString("request"),m.optString("job"))
                     if(reply!=null){
                         m.put("reply",reply.take(4000))
                         persist(list)
@@ -60,7 +63,7 @@ internal object MatsumotoRoom:SideRoom {
                 delay(900)
             }
         }
-        LaunchedEffect(messages){delay(100);scroll.scrollTo(scroll.maxValue)}
+        LaunchedEffect(messages){delay(120);scroll.scrollTo((scroll.maxValue-480).coerceAtLeast(0))}
         val report=state.optJSONObject("report")
         val feedback=state.optString("feedback")
         Column(Modifier.fillMaxSize().imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -77,8 +80,19 @@ internal object MatsumotoRoom:SideRoom {
                     Text(m.getString("input"),Modifier.align(Alignment.End).fillMaxWidth(.88f)
                         .background(Color(0xffe6f0eb),RoundedCornerShape(18.dp)).padding(14.dp),color=ink)
                     if(m.has("reply"))Text(m.getString("reply"),lineHeight=23.sp)
-                    else SkillNote(if(host.skills.sessionInfo().optBoolean("running"))t("Working in Vivy…","Vivy 正在处理…")
+                    else SkillNote(if(working)t("Working in Vivy…","Vivy 正在处理…")
                         else t("No reply yet. Check the chat before retrying.","尚未收到回复，请先查看会话状态。"))
+                }
+                if(pending() && !working) {
+                    TextButton(onClick={
+                        val list=JSONArray(messages.toString())
+                        val m=list.getJSONObject(list.length()-1)
+                        if(!port.active(m.optString("job"))){
+                            if(input.isEmpty())input=m.optString("input")
+                            m.put("reply",t("Stopped waiting. Check Vivy before resending.","已停止等待，请核对 Vivy 后再决定是否重发。"))
+                            persist(list)
+                        }
+                    }){Text(t("Stop waiting · keep draft","结束等待，保留草稿"))}
                 }
                 if(report!=null){
                     Column(Modifier.fillMaxWidth().background(ink,RoundedCornerShape(20.dp)).padding(18.dp),
@@ -88,6 +102,7 @@ internal object MatsumotoRoom:SideRoom {
                         Text(report.getString("result"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=19.sp)
                         Text(t("Next · ","接下来 · ")+report.getString("next"),color=Color.White)
                     }
+                    SkillNote(t("Shared project report · ","项目共享报告 · ")+report.getString("goal"))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                         listOf("good","revise").forEachIndexed{i,value->
                             OutlinedButton(onClick={change {it.put("feedback",if(feedback==value)"" else value)}}){
@@ -98,14 +113,21 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     if(evidence)SkillNote(report.getString("evidence"))
                 }
-                val options=if(report!=null)listOf("a","b","c").map{report.getString(it)} else listOf(
+                val options=if(report!=null)listOf(report.getString("result"),
+                    report.getString("result")+"\n"+report.getString("evidence"),
+                    t("Next · ","下一步 · ")+report.getString("next")) else listOf(
                     t("Show me the simplest useful version.","先看看最简单的可用版本。"),
                     t("Show me how it works, including one difficult case.","带我看看它如何应对一个难题。"),
                     t("Give me the shortest path to a result.","让我用最少的步骤得到结果。"))
                 key(state.optInt("round")){
-                    MatsumotoPreview(zh,options){i->change{MatsuModel.vote(it,if(it.optString("choice")=="ABC"[i].toString())"" else "ABC"[i].toString(),System.currentTimeMillis())}}
+                    MatsumotoPreview(zh,options,wording){i->
+                        val value="ABC"[i].toString()
+                        val k="wording."+project
+                        val choice=if(prefs.getString(k,"")==value)"" else value
+                        if(prefs.edit().putString(k,choice).commit())wording=choice
+                    }
                 }
-                if(state.optString("choice").isNotEmpty())SkillNote(t("Selected · ","已选 · ")+state.optString("choice")+t(" · Choose again to undo"," · 再选一次即可撤回"))
+                if(wording.isNotEmpty())SkillNote(t("Reading style · ","表达方式 · ")+wording+t(" · Choose again to undo"," · 再选一次即可撤回"))
                 Row {
                     TextButton(onClick={host.pages.open(t("Project desk","工作台")){MatsumotoDesk(host,zh)}}){Text(t("Desk","工作台"))}
                     TextButton(onClick={host.pages.open(t("Heartseed","心种")){SeedPage(host,zh)}}){Text(t("Heartseed","心种"))}
@@ -125,7 +147,7 @@ internal object MatsumotoRoom:SideRoom {
                     val start=port.submit(request)
                     if(start<0)note=t("Check connection, pending work and drafts in Vivy.","请先检查连接、会话任务或草稿。")
                     else{
-                        persist(JSONArray(messages.toString()).put(JSONObject().put("input",body).put("request",request).put("start",start)))
+                        persist(JSONArray(messages.toString()).put(JSONObject().put("input",body).put("request",request).put("start",start).put("job",port.job())))
                         input="";note="";confirm=false
                     }
                 },colors=ButtonDefaults.buttonColors(containerColor=ink)){Text(t("Send","发送"))}
