@@ -1,6 +1,6 @@
 # Matsumoto 1.0.0
 
-Matsumoto, Lens and Proof share product version 1.0.0 during initial development. Git revisions and internal build numbers identify test artifacts. Protocol and Heartseed versions evolve separately.
+Matsumoto, Lens and Proof are compiled Vivy Skills. The optional sidebar conversation is a separate host integration.
 
 Matsumoto is a project companion for Vivy on Android. Describe what you want, compare directions, and review the work in your project. You can change course without assigning jobs to individual agents.
 
@@ -18,7 +18,11 @@ Preference learning is off by default. An explicit choice takes precedence over 
 
 ## Development
 
-The Android packages live in [application/skills](application/skills). Lens and Proof are dependencies of Matsumoto. Each package uses the host's native Skill assembly and PNG renderer. The private conversation module requires an authorized checkout. The standalone packages do not register that sidebar entry.
+In a [Vivy](https://github.com/a1623040547-source/Vivy) source project, send this request in chat. Review the changes before installing the updated host. Native Skills run with Vivy’s permissions.
+
+> Add Matsumoto with its members matsu_lens and matsu_proof from https://github.com/a1623040547-source/vivy-matsumoto
+
+The [three packages](application/skills/) belong in the same build. A parent-only import omits the two members. Installing the Skills does not add the sidebar. See the [host integration](integration/README.md) for that separate build. Keep the [license](LICENSE) with any redistributed source patches.
 
 Use Python 3.9+, Node.js, a JDK, and a separate Vivy checkout. Browser checks use Chrome and playwright-core. For the package comparison, point APK at the original host build and INSTALLED_JSON at the installed source snapshot from an isolated device.
 
@@ -42,4 +46,4 @@ done
 
 ## License
 
-See [LICENSE](LICENSE). This repository does not distribute Vivy, browser binaries, or system fonts.
+Original work is available under [MITNC-1.0](LICENSE). It excludes certain parties and is not OSI-approved. Third-party terms still apply. This repository does not distribute Vivy, browser binaries, or system fonts.
