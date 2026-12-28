@@ -1,0 +1,10 @@
+{
+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"0.2.0",
+ "id":"matsu_proof","name":"Tide lighthouse","nameZh":"潮汐灯塔","icon":"icon.svg",
+ "description":"Bind a verification to a project file digest and test the entry path independently.",
+ "descriptionZh":"独立验收工程入口，核对交付文件指纹与版本。",
+ "ui":{"home":"harbor","pages":["harbor"]},
+ "actions":["fingerprint_file"],
+ "actionSpecs":{"fingerprint_file":{"description":"Hash a known project-relative deliverable. Saves its current SHA-256 and change count locally. Never hash sensitive files.","effect":"localWrite","fields":["path"],"required":["path"],"outputs":{"data":"data"}}},
+ "agentGuide":"For independent acceptance, obtain a known non-sensitive artifact path via project_list. Use fingerprint_file on that path only. Reproduce the user journey, test one failure, compare preview and export, check the revision again. Keep changed or untested results open. A digest is never a functional verdict. Record actual version, reproducible actions and unresolved issues. Do not access credentials or send artifacts."
+}

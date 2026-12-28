@@ -1,0 +1,75 @@
+{
+  "browser": "159.0.8154.113",
+  "checks": [
+    {
+      "label": "add, delete, check and undo",
+      "details": 9
+    },
+    {
+      "label": "group, light and todo",
+      "details": [
+        "随身必备3 件待装",
+        "衣物3 件待装",
+        "洗护2 件待装",
+        "电子1 件待装",
+        "其他1 件待装"
+      ]
+    },
+    {
+      "label": "filtered export includes hidden checked item, status, order and UTF-8",
+      "details": {
+        "digest": "7117541a21cfee6f6fca49720db62df262b92a2fc3a79c8889a0f37c77079fbf",
+        "lines": 11
+      }
+    },
+    {
+      "label": "reload and reopen in same profile",
+      "details": true
+    },
+    {
+      "label": "320-768px; invalid name, negative weight and cancel",
+      "details": [
+        {
+          "viewport": 320,
+          "width": 320,
+          "clipped": []
+        },
+        {
+          "viewport": 360,
+          "width": 360,
+          "clipped": []
+        },
+        {
+          "viewport": 390,
+          "width": 390,
+          "clipped": []
+        },
+        {
+          "viewport": 768,
+          "width": 768,
+          "clipped": []
+        },
+        {
+          "viewport": 320,
+          "width": 320,
+          "clipped": []
+        }
+      ]
+    },
+    {
+      "label": "empty list persists, then add",
+      "details": true
+    },
+    {
+      "label": "simulated storage refusal warns and still exports",
+      "details": true
+    },
+    {
+      "label": "offline with no remote requests",
+      "details": true
+    }
+  ],
+  "external": [],
+  "errors": [],
+  "html": "f0f5dfc5f28013b9725ef7e120c7351ddf0bdc5f337164c34e66b578f2462e50"
+}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f6ef">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>随身包 · 周末装包清单</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#193731;--soft:#576b62;--line:#dfe4d9;--paper:#f7f6ef;--accent:#d95b2e}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(100%,630px);margin:auto;padding:12px clamp(12px,4vw,24px) max(28px,env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button,select,label{cursor:pointer}
+button{background:none;border:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 8px;white-space:nowrap}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c15a29;outline-offset:2px}
+button:active:not(:disabled){transform:translateY(1px)}
+svg{display:block}
+header,.tools,.row,.flex,.brand,.count,.filters{display:flex;align-items:center}
+header,.filters{justify-content:space-between}
+header{margin-bottom:10px;font-size:14px;position:sticky;top:0;z-index:1;background:var(--paper)}
+.brand{gap:7px;letter-spacing:1px}
+.tools{gap:2px;font-size:14px;font-weight:550}
+.hero{background:#153e36;color:#fcfaed;position:relative;border-radius:22px;overflow:hidden;isolation:isolate;padding:23px 21px 20px}
+.hero>svg{width:49%;height:100%;position:absolute;right:0;top:0;z-index:-1}
+h1{font-size:clamp(21px,5.7vw,29px);margin:0 0 15px;letter-spacing:.02em;line-height:1.2}
+.count{gap:6px;align-items:baseline;font-size:14px;color:#dae7cf}
+#left{font:600 44px/1 Georgia,serif;color:#fff9df}
+#progress{font-size:13px;color:#e0e9d7;margin:5px 0 16px;font-variant-numeric:tabular-nums}
+.track{height:6px;overflow:hidden;border-radius:8px;background:#ffffff35}
+#bar{height:100%;background:#ffc178;border-radius:inherit}
+nav{display:flex;border-radius:15px;background:#e7ebdf;padding:4px;margin-top:18px}
+nav button{flex:1;min-height:42px;padding:0 3px;border-radius:11px;font-size:14px;font-weight:550}
+nav [aria-pressed=true]{background:#fff;color:#194838;box-shadow:0 2px 4px #203f3415}
+#hint,footer,#flash,#error{font-size:13px;color:var(--soft);margin:8px 3px}
+.filters{margin:14px 0 9px;gap:5px}
+.filters button{font-size:14px;font-weight:550}
+#remaining{padding:0 3px;gap:8px}
+#remaining:before{content:"";display:block;width:34px;height:20px;border-radius:15px;background:radial-gradient(circle at 10px center,#fff 7px,transparent 7.5px),#87958c}
+#remaining[aria-pressed=true]:before{background:radial-gradient(circle at 24px center,#fff 7px,transparent 7.5px),#1d614d}
+.primary{background:#1b5143;color:white;border-radius:13px;padding:0 16px;font-weight:600}
+form{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px}
+form label{display:block;font-size:13px;min-width:0;flex:1;color:var(--soft)}
+input:not([type=checkbox]),select{display:block;width:100%;height:44px;padding:8px;font-size:16px;border-radius:9px;border:1px solid #bacaba;background:#fff;color:var(--ink);margin:4px 0 12px}
+.flex{gap:10px}
+.actions{justify-content:flex-end}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
+h2{display:flex;justify-content:space-between;margin:0;padding:10px 16px;color:#426058;background:#e9ede2;font-size:14px}
+.row{padding:0 4px 0 14px}
+.row+.row{border-top:1px solid #ecefe9}
+.row label{display:flex;align-items:center;gap:12px;flex:1;padding:13px 0;min-width:0}
+.row label span{overflow-wrap:anywhere;min-width:0;flex:1;font-weight:530}
+.row small{font-size:12px;color:var(--soft);font-weight:400;display:block;margin-top:1px}
+.row b{font-weight:inherit}
+.row button{width:44px;color:#67786f;flex:none}
+.row input{appearance:none;width:23px;height:23px;flex:none;border:1.6px solid #93a89b;border-radius:8px;margin:0;background:#fff;cursor:pointer}
+.row input:checked{border-color:#296450;background:#296450}
+.row input:checked:after{content:"";display:block;width:5px;height:10px;transform:rotate(45deg);border:solid #fff;border-width:0 2px 2px 0;margin:3px 7px}
+.row input:checked+span b{text-decoration:line-through;color:#67786f}
+.empty{text-align:center;color:var(--soft);padding:26px 8px}
+footer{text-align:center}#storage.warning{position:sticky;bottom:0;background:#fbe4bc;color:#68371d;border-radius:12px;padding:8px;z-index:1}
+#flash{overflow-wrap:anywhere;background:#f8e5cf;color:#753c1e;padding:10px 12px;border-radius:10px}
+#flash:empty,#error:empty{display:none}
+#error{color:#9d321c}
+@media(max-width:360px){.tools button{padding:0 4px}.hero{padding:18px 15px}.hero>svg{width:45%}.row label{gap:9px}}
+</style>
+<main>
+<header>
+<strong class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#183e34"/><circle cx="21" cy="10" r="4" fill="#ffb464"/><path d="M4 24L13 9L19 19L23 14L29 24Z" fill="#d6e3bb"/><path d="M9 24L13 17L17 24Z" fill="#426752"/></svg>随身包</strong>
+<div class="tools">
+<button id="undo" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4L3 10L9 16M4 10H15A5 5 0 0 1 15 20H11"/></svg>撤销</button>
+<button id="export"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3V15M6 9L12 15L18 9M3 15V21H21V15"/></svg>导出</button>
+</div></header>
+<div class="hero">
+<svg viewBox="0 0 200 196" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<circle cx="122" cy="78" r="61" fill="#ffcf86"/>
+<path d="M6 130L51 76L71 91L111 41L143 77L162 61L201 100V150Z" fill="#87a888"/>
+<path d="M92 64L111 41L128 60L114 57L109 64L103 59Z" fill="#fff7d5"/>
+<path d="M0 130L32 95L54 116L85 97L135 126L181 85L201 103V154H0Z" fill="#477965"/>
+<path fill="#265244" d="M0 155Q48 106 117 137Q177 110 201 120V166H0Z"/>
+<ellipse cx="107" cy="160" rx="67" ry="8" fill="#11382f"/>
+<g stroke="#143d32" stroke-width="3" stroke-linejoin="round">
+<path d="M85 72V57Q85 44 99 44H110Q123 44 123 57V69" fill="none" stroke-width="7"/>
+<rect x="46" y="90" width="33" height="62" rx="10" fill="#eca95a"/>
+<rect x="130" y="84" width="25" height="67" rx="8" fill="#cbe3cb"/>
+<rect x="136" y="76" width="13" height="9" rx="2" fill="#ede3b7"/>
+<rect x="126" y="110" width="32" height="42" rx="8" fill="#d97f45"/>
+<rect x="60" y="55" width="82" height="106" rx="21" fill="#da663b"/>
+<path d="M71 61Q65 69 65 94V139Q65 155 82 159" stroke="#ffd68d" fill="none"/>
+<path d="M61 69Q61 53 81 53H124Q143 53 143 69V85Q102 108 61 85Z" fill="#f49c4f"/>
+<path d="M80 113H124Q132 113 132 123V146Q132 152 124 152H80Q72 152 72 144V123Q72 113 80 113Z" fill="#f2a650"/>
+<path d="M79 125H125M119 125V132" stroke-linecap="round"/>
+<rect x="95" y="82" width="14" height="23" rx="3" fill="#fff0be"/>
+<path d="M99 95H105"/>
+</g>
+<path d="M37 59l7 5 7-7M52 42l5 3 4-5" fill="none" stroke="#f4eaca" stroke-width="2" stroke-linecap="round"/>
+</svg>
+<h1>周末短途清单</h1>
+<div aria-live="polite"><div class="count">还剩 <strong id="left">0</strong> 件</div><p id="progress"></p></div>
+<div class="track"><div id="bar"></div></div>
+</div>
+<nav aria-label="清单排序"><button data-sort="light">轻量优先</button><button data-sort="group">按用途</button><button data-sort="todo">遗漏优先</button></nav>
+<p id="hint"></p>
+<div class="filters">
+<button id="remaining" aria-pressed="false">只看剩余</button>
+<button id="new" class="primary" aria-controls="entry" aria-expanded="false">＋ 添加物品</button>
+</div>
+<form id="entry" hidden>
+<label>物品名称<input name="item" id="item" autocomplete="off" placeholder="例如：折叠伞" maxlength="60" required></label>
+<div class="flex">
+<label>用途<select id="category"></select></label>
+<label>克数（选填）<input id="grams" inputmode="numeric" type="number" min="1" max="99999" step="1" placeholder="未称重"></label>
+</div>
+<p id="error" role="alert"></p>
+<div class="flex actions"><button type="button" id="cancel">取消</button><button type="submit" class="primary">添加</button></div>
+</form>
+<div id="flash" role="status"></div>
+<div id="list"></div>
+<footer id="storage" role="status"></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const groups = ['随身必备','衣物','洗护','电子','其他'];
+const hints = {light:'按单件克数从小到大，未称重排最后。',group:'按使用场景分组，逐类核对。',todo:'未装的排在前面，已装的移到最后。'};
+const starter = [
+ ['身份证件',0,5],['钥匙',0,45],['手机',0,185],['换洗内衣',1,90],['袜子',1,35],['轻薄上衣',1,150],
+ ['牙刷和旅行装牙膏',2,55],['纸巾',2,25],['充电器和数据线',3,105]
+].map(([name,cat,g])=>({name,cat,g,done:false}));
+const key = 'fieldkit.weekend.v1';
+let rows=starter, sort='group', pending=false, historyStack=[], writable=true, damaged=false;
+const valid = list => Array.isArray(list) && list.length<=500 && list.every(r=>r && typeof r.name==='string' &&
+ r.name.trim() && r.name.length<=60 && Number.isInteger(r.cat) && groups[r.cat] &&
+ typeof r.done==='boolean' && (r.g===null || (Number.isInteger(r.g) && r.g>=1 && r.g<=99999)));
+try {
+ const raw=localStorage.getItem(key);
+ if(raw!==null){
+  damaged=true;
+  const data=JSON.parse(raw);
+  if(!valid(data.rows) || !Object.prototype.hasOwnProperty.call(hints,data.sort) || typeof data.pending!=='boolean') throw Error();
+  ({rows,sort,pending}=data);
+  damaged=false;
+ }
+} catch {writable=false;}
+function save(){
+ if(writable) try{localStorage.setItem(key,JSON.stringify({rows,sort,pending}));}catch{writable=false;}
+ $('storage').classList.toggle('warning',!writable);
+ $('storage').textContent=writable?'已保存在此浏览器 · 预置重量为估算值':(damaged?'旧记录异常，未覆盖。请导出当前清单。':'本次无法保存，离开前请先导出。');
+}
+function snapshot(){
+ historyStack.push(rows.map(r=>({...r})));
+ if(historyStack.length>30) historyStack.shift();
+}
+function ordered(){
+ const list=rows.map((r,i)=>({...r,i}));
+ if(sort==='light') list.sort((a,b)=>(a.g??Infinity)-(b.g??Infinity));
+ if(sort==='group') list.sort((a,b)=>a.cat-b.cat);
+ if(sort==='todo') list.sort((a,b)=>Number(a.done)-Number(b.done));
+ return list;
+}
+function node(tag, label, cls){
+ const n=document.createElement(tag);
+ if(label!==undefined) n.textContent=label;
+ if(cls) n.className=cls;
+ return n;
+}
+function row(r){
+ const wrap=node('div',undefined,'row');
+ const label=node('label'), toggle=node('input');
+ toggle.type='checkbox'; toggle.checked=r.done; toggle.setAttribute('aria-label',r.name);
+ toggle.onchange=()=>{
+  snapshot(); rows[r.i].done=toggle.checked; draw();
+  const focus=$('list').querySelector('[data-id="'+r.i+'"]');
+  if(focus) focus.focus({preventScroll:true});
+ };
+ toggle.dataset.id=r.i;
+ const title=node('span');
+ title.append(node('b',r.name),node('small',(sort==='group'?'':groups[r.cat]+' · ')+(r.g===null?'未称重':r.g+' g')));
+ label.append(toggle,title);
+ const remove=node('button');
+ remove.setAttribute('aria-label','删除 '+r.name); remove.title='删除';
+ remove.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17"/></svg>';
+ remove.onclick=()=>{snapshot();rows.splice(r.i,1);draw('已删除「'+r.name+'」，可撤销。');};
+ wrap.append(label,remove);
+ return wrap;
+}
+function draw(message=''){
+ const left=rows.filter(r=>!r.done).length;
+ $('left').textContent=left;
+ $('progress').textContent=rows.length?'已装 '+(rows.length-left)+' / '+rows.length+' 件':'清单为空';
+ $('bar').style.width=(rows.length?100*(rows.length-left)/rows.length:0)+'%';
+ $('hint').textContent=hints[sort];
+ $('undo').disabled=!historyStack.length;
+ $('remaining').setAttribute('aria-pressed',pending);
+ document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',sort===b.dataset.sort));
+ $('flash').textContent=message;
+ const list=$('list');list.replaceChildren();
+ save();
+ const visible=ordered().filter(r=>!pending||!r.done);
+ if(!visible.length){list.append(node('div',rows.length?'全部装好，轻松出发！':'清单为空，添加第一件物品吧。','empty'));return;}
+ let section, previous=-1;
+ for(const r of visible){
+  if(!section || (sort==='group' && previous!==r.cat)){
+   section=node('section'); list.append(section); previous=r.cat;
+   if(sort==='group'){
+    const subset=visible.filter(item=>item.cat===r.cat);
+    const header=node('h2',groups[r.cat]);
+    header.append(node('span',subset.filter(item=>!item.done).length+' 件待装'));
+    section.append(header);
+   }
+  }
+  section.append(row(r));
+ }
+}
+for(const [i,name] of groups.entries()){
+ const opt=node('option',name);opt.value=i;$('category').append(opt);
+}
+$('category').value=4;
+function openForm(open){
+ $('entry').hidden=!open; $('new').setAttribute('aria-expanded',open); $('error').textContent='';
+ if(open) $('item').focus();
+ else $('new').focus({preventScroll:true});
+}
+$('new').onclick=()=>openForm($('entry').hidden);
+$('cancel').onclick=()=>openForm(false);
+$('item').oninput=()=>{$('error').textContent='';};
+$('entry').onsubmit=e=>{
+ e.preventDefault();
+ const name=$('item').value.trim();
+ if(!name || rows.length>=500){$('error').textContent=name?'已达 500 件，请先整理清单。':'请先填写物品名称。';return;}
+ snapshot();
+ rows.push({name,cat:Number($('category').value),g:$('grams').value===''?null:Number($('grams').value),done:false});
+ $('item').value=''; $('grams').value=''; openForm(false); draw('已添加「'+name+'」。');
+};
+$('undo').onclick=()=>{
+ if(!historyStack.length)return;
+ rows=historyStack.pop();draw('已撤销上一步。');
+};
+$('remaining').onclick=()=>{pending=!pending;draw();};
+for(const b of document.querySelectorAll('[data-sort]')) b.onclick=()=>{sort=b.dataset.sort;draw();};
+$('export').onclick=()=>{
+ const left=rows.filter(r=>!r.done).length;
+ const lines=['周末短途清单','还剩 '+left+' 件 · 共 '+rows.length+' 件','预置重量为估算值',''];
+ for(const r of ordered()) lines.push((r.done?'[x] ':'[ ] ')+r.name+' · '+groups[r.cat]+' · '+(r.g===null?'未称重':r.g+' g'));
+ const url=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')+'\r\n'],{type:'text/plain;charset=utf-8'}));
+ const link=node('a');link.href=url;link.download='周末短途清单.txt';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+draw();
+</script>
+</html>

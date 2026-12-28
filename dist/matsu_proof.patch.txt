@@ -1,0 +1,133 @@
+diff --git a/application/skills/matsu_proof/icon.svg b/application/skills/matsu_proof/icon.svg
+new file mode 100644
+index 000000000000..0698234cd09d
+--- /dev/null
++++ b/application/skills/matsu_proof/icon.svg
+@@ -0,0 +1,14 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
++  <path fill="#3CA7AD" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
++  <path fill="#154D64" d="M0 15H4V14H8V16H18V14H21V15H24V21H23V23H21V24H3V23H1V21H0Z"/>
++  <path fill="#FFE881" d="M7 2H13V3H16V4H13V5H7Z"/>
++  <path fill="#FFF8DC" d="M16 3H20V6H21V9H22V12H14V9H15V6H16Z"/>
++  <path fill="#DF5035" d="M17 1H19V2H21V3H15V2H17Z M15 5H21V7H15Z M14 9H22V11H14Z"/>
++  <path fill="#154D64" d="M17 3H19V5H17Z M13 11H23V13H13Z"/>
++  <path fill="#FFE881" d="M17 3H19V4H17Z"/>
++  <path fill="#FCE9BB" d="M2 7H3V6H7V7H8V9H12V7H13V6H17V7H18V11H17V12H16V13H18V19H16V21H14V22H6V21H4V19H2V13H4V12H3V11H2Z"/>
++  <path fill="#D96A45" d="M4 8H6V10H4Z M14 8H16V10H14Z"/>
++  <path fill="#F7B269" d="M8 15H12V16H14V20H6V16H8Z"/>
++  <path fill="#143D48" d="M5 13H7V16H5Z M13 13H15V16H13Z M8 16H12V18H11V19H9V18H8Z"/>
++  <path fill="#9FEEDE" d="M19 16H23V17H19Z M18 20H21V21H18Z M1 4H4V5H1Z"/>
++</svg>
+diff --git a/application/skills/matsu_proof/native/ProofModule.kt b/application/skills/matsu_proof/native/ProofModule.kt
+new file mode 100644
+index 000000000000..273b72edb087
+--- /dev/null
++++ b/application/skills/matsu_proof/native/ProofModule.kt
+@@ -0,0 +1,91 @@
++package app.vivy.android
++
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.*
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.*
++import androidx.compose.runtime.*
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.unit.dp
++import org.json.JSONObject
++import java.security.MessageDigest
++
++internal class ProofModule:SkillModule,SkillPages {
++    override val id="matsu_proof"
++    override val routes=setOf("harbor")
++    override val actions=setOf("fingerprint_file")
++    private fun key(host:Main)=host.skills.target().getString("id")
++    override fun execute(guide:SkillGuide,request:JSONObject) {
++        if(!guide.current())return
++        val host=guide.host
++        val path=request.optString("path")
++        if(request.optString("action")!="fingerprint_file" || path.isBlank() || path.length>240 ||
++            path.startsWith("/") || ".." in path) return guide.fail("invalid")
++        val snapshot=runCatching{host.skills.workspace.pin()}.getOrNull() ?: return guide.fail("unavailable")
++        kotlin.concurrent.thread(name="Proof") {
++            val digest=runCatching {
++                val bytes=requireNotNull(snapshot.files()[path])
++                val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
++                JSONObject().put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
++            }.getOrNull()
++            host.runOnUiThread {
++                if(guide.current()) {
++                    if(!snapshot.current()) guide.fail("stale")
++                    else if(digest==null) guide.fail("missing")
++                    else runCatching {
++                        val p=SkillUserSpace(host,id).data
++                        val k=key(host)
++                        val state=JSONObject(p.getString(k,"{}") ?: "{}")
++                        val h=digest.getString("sha256")
++                        if(state.optString("last")!=h) {
++                            state.put("last",h).put("count",state.optInt("count")+1)
++                            check(p.edit().putString(k,state.toString()).commit())
++                        }
++                        guide.finish(JSONObject().put("ok",true).put("data",digest))
++                    }.onFailure { guide.fail("unavailable") }
++                }
++            }
++        }
++    }
++    @Composable override fun Page(host:Main,route:String,zh:Boolean,open:(String)->Unit) {
++        val p=SkillUserSpace(host,id).data
++        val k=key(host)
++        var state by remember(k){mutableStateOf(JSONObject(p.getString(k,"{}") ?: "{}"))}
++        val n=state.optInt("count")
++        val draft=remember{host.skills.workspace.chatDraft()}
++        Column(verticalArrangement=Arrangement.spacedBy(16.dp)) {
++            Box(Modifier.fillMaxWidth().height(164.dp).background(Color(0xFF153849),RoundedCornerShape(20.dp))) {
++                Canvas(Modifier.fillMaxSize().padding(12.dp)) {
++                    val u=size.height/32
++                    fun block(x:Int,y:Int,w:Int,h:Int,c:Long) {
++                        drawRect(Color(c),Offset(x*u,y*u),Size(w*u,h*u))
++                    }
++                    block(7,13,8,15,0xFFFFEDC5)
++                    block(7,18,8,4,0xFFF88764)
++                    block(6,11,10,2,0xFFF88764)
++                    block(8,7,6,4,if(n>0)0xFFFFD679 else 0xFF7296A8)
++                    block(7,6,8,1,0xFFF88764)
++                    block(9,4,4,2,0xFFF88764)
++                    block(5,27,13,2,0xFF68ACB8)
++                    for(i in 0 until minOf(12,n))block(17+i*2,8+i%3,1,1,0xFFFFD679)
++                    for(i in 0..6)block(i*7,30-i%2,5,1,0xFF68ACB8)
++                }
++                SkillIcon(host.skills.artwork(id,"icon"),"P",Modifier.align(Alignment.BottomEnd).padding(20.dp).size(74.dp))
++            }
++            SkillTitle(if(zh)"潮汐灯塔" else "Tide lighthouse")
++            SkillNote(if(zh)"每次文件指纹变化，灯塔会多一束光。指纹只确认内容，不代表测试通过。" else "A changed fingerprint adds light. A hash identifies bytes, never a passing test.")
++            if(n>0) {
++                Text("SHA-256  ·  "+state.optString("last").take(16)+"…")
++                TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
++            }
++            Button(onClick={draft(if(zh)"请用 matsu_proof 核对本工程交付文件，记下摘要，独立重走使用入口并检查失败路径。" else "Use matsu_proof on the project deliverable. Save its digest and independently test the entry point and a failure case.")}) {
++                Text(if(zh)"拟好复验请求" else "Draft a verification request")
++            }
++        }
++    }
++}
+diff --git a/application/skills/matsu_proof/skill.json b/application/skills/matsu_proof/skill.json
+new file mode 100644
+index 000000000000..b0b27bbb7683
+--- /dev/null
++++ b/application/skills/matsu_proof/skill.json
+@@ -0,0 +1,10 @@
++{
++ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"0.2.0",
++ "id":"matsu_proof","name":"Tide lighthouse","nameZh":"潮汐灯塔","icon":"icon.svg",
++ "description":"Bind a verification to a project file digest and test the entry path independently.",
++ "descriptionZh":"独立验收工程入口，核对交付文件指纹与版本。",
++ "ui":{"home":"harbor","pages":["harbor"]},
++ "actions":["fingerprint_file"],
++ "actionSpecs":{"fingerprint_file":{"description":"Hash a known project-relative deliverable. Saves its current SHA-256 and change count locally. Never hash sensitive files.","effect":"localWrite","fields":["path"],"required":["path"],"outputs":{"data":"data"}}},
++ "agentGuide":"For independent acceptance, obtain a known non-sensitive artifact path via project_list. Use fingerprint_file on that path only. Reproduce the user journey, test one failure, compare preview and export, check the revision again. Keep changed or untested results open. A digest is never a functional verdict. Record actual version, reproducible actions and unresolved issues. Do not access credentials or send artifacts."
++}

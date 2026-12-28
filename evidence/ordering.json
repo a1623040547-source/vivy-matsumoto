@@ -1,0 +1,23 @@
+{
+  "group": {
+    "outstanding": "充电器和数据线",
+    "rank": 9,
+    "top": 1182.1875,
+    "scrolls400px": 2,
+    "completed": true
+  },
+  "light": {
+    "outstanding": "充电器和数据线",
+    "rank": 7,
+    "top": 839.1875,
+    "scrolls400px": 1,
+    "completed": true
+  },
+  "todo": {
+    "outstanding": "充电器和数据线",
+    "rank": 1,
+    "top": 419.1875,
+    "scrolls400px": 0,
+    "completed": true
+  }
+}

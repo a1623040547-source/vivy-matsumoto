@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root=process.argv[2]||'.lab/host'
 const kit=['environment','workspace','extensions','operations','toolkit','skills'].map(n=>fs.readFileSync(root+'/application/evolution/'+n+'.js','utf8')).join('\n')
 const path='application/skills/matsumoto/'
-const source=Object.fromEntries(fs.readdirSync(path).map(f=>[path+f,fs.readFileSync(path+f,'utf8')]))
+const source=Object.fromEntries(fs.readdirSync(path,{recursive:true}).filter(f=>fs.statSync(path+f).isFile()).map(f=>[path+f,fs.readFileSync(path+f,'utf8')]))
 const skill=vm.runInNewContext(kit+'\nskillPackage(source,"matsumoto")',{source})
 skill.validate()
 assert.equal(skill.resource('workflow').entries.length,3)
@@ -30,3 +30,20 @@ assert.throws(()=>invoke(request),/version changed/)
 agent.session.state.skills=[]
 assert.throws(()=>invoke(request),/No installed/)
 console.log('PASS active skillAction list, resource, run, version mismatch and removal with fixture asset bridge')
+const folder='application/skills/'
+const combined={...source}
+for(const id of ['matsu_lens','matsu_proof']){
+  const dir=folder+id+'/'
+  for(const f of fs.readdirSync(dir,{recursive:true})){
+    if(fs.statSync(dir+f).isFile())combined[dir+f]=fs.readFileSync(dir+f,'utf8')
+  }
+}
+const graph=vm.runInNewContext(kit+'\n({validate:skillCatalog})')
+assert.equal(graph.validate(combined).length,3)
+assert.throws(()=>graph.validate(source),/Missing Skill member/)
+const convert=vm.runInNewContext(kit+'\n'+intelligence+'\nskillRequest')
+const lens=JSON.parse(combined[folder+'matsu_lens/skill.json'])
+const normalized=convert(lens.id,'compare',lens.actionSpecs.compare,{a:'A',b:'B',c:'C',skip:true,undo:false,continues:true})
+assert.equal(normalized.undo,'false')
+assert.equal(normalized.skip,'true')
+console.log('PASS three-Skill composition, missing child rejection, Worker Boolean serialization')

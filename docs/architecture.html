@@ -26,7 +26,7 @@ header{border-bottom:1px solid var(--hair);padding-bottom:18px}.brand{font:bold 
 .thumb svg{display:block;width:100%;height:100%}
 .branch{gap:14px;padding:15px 0 0;align-items:flex-start}.branch>span{font:26px/1 Georgia;color:var(--orange)}
 .choices{display:flex;gap:8px;margin-bottom:4px;flex-wrap:wrap}.choices b{font-size:13px;padding:3px 11px;border-radius:40px;border:1px solid var(--hair);font-weight:550}.choices b:first-child{background:var(--ink);border-color:var(--ink);color:white}
-.memory{background:var(--tan);border-color:#be9872;grid-row:span 2;display:flex;flex-direction:column}
+.memory{background:var(--tan);border-color:#be9872;grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column}
 .memory .head{margin-bottom:14px}.opt{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;padding:11px 14px;background:#fffaf1;border-radius:11px}
 .switch{width:31px;height:18px;border-radius:10px;flex:none;background:#b3b4a9;padding:3px}
 .switch:after{content:"";display:block;background:white;border-radius:50%;width:12px;height:12px}
@@ -38,19 +38,31 @@ header{border-bottom:1px solid var(--hair);padding-bottom:18px}.brand{font:bold 
 .result{flex:1;background:#fffefa;border:1px solid var(--hair);border-radius:15px;padding:16px 20px}.result h3{margin-bottom:6px;display:flex;gap:10px;align-items:center}.result h3:before{content:"✓";color:var(--green)}.result.later h3:before{content:"○";color:var(--orange)}.result p{font-size:14px}
 .foot{border-top:1px solid var(--hair);padding-top:14px;margin-top:22px;display:flex;justify-content:space-between;gap:12px;color:var(--soft)}
 @media(max-width:980px){.map{grid-template-columns:1fr 0.66fr;gap:14px}.box{padding:20px}.step h3{font-size:14px}.flow{gap:20px}.step:not(:last-child):after{width:20px}.head h2{font-size:17px}.head{gap:5px}.plans{gap:5px}.plans b{font-size:13px}.readout{flex-direction:column}.thumbs{gap:2px}.tag{font-size:12px}}
-@media(max-width:820px){.map{grid-template-columns:1fr}.memory{grid-row:auto;order:2}.core{order:1}.path{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.rail:not(:last-child):after{display:none}.index{display:none}.head h2{font-size:19px}.foot{flex-wrap:wrap}.plans b{font-size:15px}}
+@media(max-width:820px){.map{grid-template-columns:1fr}.memory{grid-column:auto;grid-row:auto;order:2}.core{order:1}.path{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.rail:not(:last-child):after{display:none}.index{display:none}.head h2{font-size:19px}.foot{flex-wrap:wrap}.plans b{font-size:15px}}
 @media(max-width:600px){
 main{width:92%;padding:17px 0 28px}header{padding-bottom:13px}.brand{font-size:20px;gap:7px}.brand svg{width:33px;height:33px}.legend{gap:10px}.tag{font-size:12px;gap:5px}.tag:before{width:8px;height:8px}.legend .wait{display:none}
 .top{margin:22px 0 18px}.top p{font-size:14px;line-height:1.7}.box{padding:17px 16px;border-radius:16px}.head{margin-bottom:13px}.head h2{font-size:17px;gap:6px}.num{font-size:16px}
 .flow{grid-template-columns:1fr;gap:14px}
 .step{display:grid;grid-template-columns:35% 1fr;gap:0 10px;align-items:center;text-align:start;padding:11px 10px}.step h3{font-size:15px;align-self:end}.step p{align-self:start}
-.graphic,.thumbs{grid-row:span 2;width:100%;height:43px;margin:0;align-self:center}.thumbs{padding:0;gap:2px}.thumb{border-radius:3px;aspect-ratio:.8}
+.graphic,.thumbs{grid-column:1;grid-row:1 / span 2;width:100%;height:43px;margin:0;align-self:center}.thumbs{padding:0;gap:2px}.thumb{border-radius:3px;aspect-ratio:.8}
 .step:not(:last-child):after{content:"↓";font-size:16px;left:calc(17.5% + 6px);top:100%;width:auto;height:14px;line-height:14px;transform:translateX(-50%)}.branch{gap:6px}.choices{gap:5px}.choices b{padding:3px 8px}.branch>span{font-size:20px}
 .plans{display:grid;grid-template-columns:1fr;gap:0}.plans>div{display:grid;grid-template-columns:91px 1fr;gap:8px;padding:9px 0}.plans p{margin-top:0}.plans>i{display:none}.plans b{font-size:13px}.callout{margin-top:5px}
 .path{display:block}.rail:not(:last-child):after{display:block}.proof{margin-top:22px}.readout{gap:10px}.result{padding:14px 16px}.foot{font-size:12px;gap:5px}
 }
 @media(max-width:369px){.brand{font-size:18px}.legend{gap:6px}.legend .tag{font-size:11px}.head h2{font-size:16px}.box{padding:15px 13px}.choices b{font-size:12px}h1{font-size:27px}}
 @media print{main{width:100%}body{print-color-adjust:exact}.box,.result{break-inside:avoid}}
+.world{border:1px dashed #8eaa9b;background:#fffefa;margin-bottom:20px;padding:20px 26px;border-radius:21px}
+.atlas{display:grid;grid-template-columns:minmax(0,1fr) 55px minmax(0,.83fr) 55px minmax(0,1fr);align-items:center}
+.island{min-width:0;display:grid;grid-template-columns:72px 1fr;align-items:center;gap:14px;position:relative;padding:18px;isolation:isolate;overflow:hidden;min-height:138px;border-radius:14px}
+.island h3{font-size:17px}.island p{font-size:13px;color:inherit;margin-top:6px;line-height:1.55}
+.island svg{width:72px;height:auto}.island code{display:block;font-size:12px;color:inherit;opacity:.9;line-height:1.4;margin-top:4px}
+.sky{background:#26254d;color:#ffefca}.sea{background:#d4f3ec;color:#153f48}.studio{background:#f8ead4;color:#163f37;grid-template-columns:52px 1fr}
+.studio svg{width:52px}.island .land{width:100%;position:absolute;bottom:0;inset-inline-start:0;z-index:-1;height:100%}.road{color:#357561;font:22px/1 monospace;text-align:center}
+.world .small{margin-top:14px}.island .bear{image-rendering:pixelated}
+@media(max-width:1100px){.island{display:flex;flex-direction:column;text-align:center;gap:8px;min-height:100%;padding:18px 12px 24px}.island svg:not(.land){width:48px}.atlas{grid-template-columns:1fr 36px 1fr 36px 1fr}}
+@media(max-width:680px){.world{padding:16px;margin-bottom:14px}.atlas{grid-template-columns:1fr}.island{display:grid;grid-template-columns:48px 1fr;gap:13px;text-align:start;padding:16px 14px 21px;min-height:0}.road{font-size:0;order:2}.road:before{content:"↕";font-size:19px;line-height:1.1}.sky{order:1}.studio{order:3}.road:last-of-type{order:4}.sea{order:5}.island h3{font-size:16px}.island p{font-size:13px}.world .head{gap:4px}}
+.seed{background:#f1f1e1;margin-top:20px}.seed .head{margin-bottom:8px}.seed .head h2{flex-wrap:wrap}.seed svg{width:48px;height:48px;flex:none}.seed .chain{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.seed p{font-size:14px}.seed b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+@media(max-width:700px){.seed .chain{grid-template-columns:1fr;gap:9px}.seed .head h2{font-size:16px}.seed .head{margin-bottom:15px}.seed svg{width:36px;height:36px}}
 </style>
 </head>
 <body><main>
@@ -73,55 +85,128 @@ main{width:92%;padding:17px 0 28px}header{padding-bottom:13px}.brand{font-size:2
 </svg>
  Matsumoto</div>
 <div class="legend" aria-label="图例"><span class="tag">设计</span><span class="tag ok">实测</span><span class="tag wait">待验证</span></div></header>
-<div class="top"><div><h1>松本如何推进一个目标</h1><p>先交付能用的版本。你可以挑选、要求改版，也可以不回答。</p></div><span class="index">Architecture &nbsp; / &nbsp; 01</span></div>
+<div class="top"><div><h1>松本如何推进一个目标</h1><p>先看成果，再决定采用、改版或跳过。</p></div><span class="index">Architecture &nbsp; / &nbsp; 01</span></div>
+<section class="world" aria-label="伙伴空间">
+<div class="head"><h2>松本与伙伴</h2><span class="tag ok">原生组合</span></div>
+<div class="atlas">
+<div class="island sky">
+<svg class="land" viewBox="0 0 330 144" preserveAspectRatio="none" aria-hidden="true"><path fill="#454182" d="M0 114H18V103H36V111H52V124H82V129H145V136H220V124H255V115H281V120H312V104H330V144H0Z"/><path fill="#6159A0" d="M0 127H33V134H75V140H221V134H269V128H298V118H330V144H0Z"/><path fill="#ffe98f" d="M16 15H19V18H16ZM286 11H290V15H286ZM311 26H314V29H311ZM64 7H66V9H64Z"/></svg>
+<svg class="bear" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
+  <path fill="#23244F" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
+  <path fill="#4B478F" d="M1 16H3V15H6V17H11V16H19V14H22V13H24V21H23V23H21V24H3V23H1V21H0V17H1Z"/>
+  <path fill="#FFE686" d="M12 1H13V3H15V4H13V6H12V4H10V3H12Z M3 3H4V4H3Z M20 2H21V3H20Z M1 13H2V14H1Z M21 18H22V19H21Z"/>
+  <path fill="#F5A45E" d="M3 6H4V5H8V6H9V8H15V6H16V5H20V6H21V10H20V11H19V13H20V19H18V21H16V22H8V21H6V19H4V13H5V11H4V10H3Z"/>
+  <path fill="#AC4B49" d="M5 7H7V9H5Z M17 7H19V9H17Z"/>
+  <path fill="#FFF0BE" d="M10 15H14V16H16V20H8V16H10Z"/>
+  <path fill="#28234B" d="M7 12H9V15H7Z M10 16H14V18H13V19H11V18H10Z M14 10H18V11H20V16H19V17H14V16H13V11H14Z"/>
+  <path fill="#8DDAE5" d="M15 11H18V12H19V15H18V16H15V15H14V12H15Z"/>
+  <path fill="#28234B" d="M15 12H17V15H15Z M18 16H20V18H22V20H20V19H19V18H18Z"/>
+  <path fill="#FFFFFF" d="M17 12H18V13H17Z"/>
+</svg>
+<div><h3>星空观测站</h3><code>matsu_lens</code><p>体验有疑问时，找出犹豫点，设计能推翻猜想的对照。</p></div>
+</div>
+<span class="road" aria-hidden="true">↔</span>
+<div class="island studio"><svg class="bear" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <g fill="#FFDBA5">
+    <circle cx="10" cy="12" r="10"/>
+    <circle cx="38" cy="12" r="10"/>
+    <path d="M24 6C37 6 47 17 47 30C47 42 36 46 24 46C12 46 1 42 1 30C1 17 11 6 24 6Z"/>
+  </g>
+  <circle cx="10" cy="12" r="9" fill="#12463E"/>
+  <circle cx="38" cy="12" r="9" fill="#12463E"/>
+  <circle cx="10" cy="12" r="4.8" fill="#FF8555"/>
+  <circle cx="38" cy="12" r="4.8" fill="#FF8555"/>
+  <path fill="#12463E" d="M24 7C36 7 46 18 46 30C46 41 36 45 24 45C12 45 2 41 2 30C2 18 12 7 24 7Z"/>
+  <circle cx="12.6" cy="23" r="2.5" fill="#FFF3CF"/>
+  <circle cx="35.4" cy="23" r="2.5" fill="#FFF3CF"/>
+  <path fill="#FFF3CF" d="M20 22Q24 17 28 22L35 32C39 38 30 40 24 40C18 40 9 38 13 32Z"/>
+  <path fill="#12463E" d="M18.5 27Q18.5 25 24 25Q29.5 25 29.5 27C29.5 30 25.5 32 24 32C22.5 32 18.5 30 18.5 27Z"/>
+  <path fill="none" stroke="#12463E" stroke-width="2.3" stroke-linecap="round" d="M24 31V36"/>
+</svg>
+<div><h3>松本工作室</h3><code>matsumoto</code><p>接收目标，按需找伙伴，汇总结果与未测项。</p></div></div>
+<span class="road" aria-hidden="true">↔</span>
+<div class="island sea">
+<svg class="land" viewBox="0 0 330 144" preserveAspectRatio="none" aria-hidden="true"><path fill="#95d8c7" d="M0 119H26V123H56V125H88V121H119V128H151V129H210V124H248V132H287V122H310V116H330V144H0Z"/><path fill="#5fb4b1" d="M0 128H37V133H103V136H163V130H196V133H229V138H269V135H309V126H330V144H0Z"/><path fill="#fff" d="M22 130H49V132H22ZM237 139H253V141H237ZM271 13H285V9H304V15H315V18H271Z"/></svg>
+<svg class="bear" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
+  <path fill="#3CA7AD" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
+  <path fill="#154D64" d="M0 15H4V14H8V16H18V14H21V15H24V21H23V23H21V24H3V23H1V21H0Z"/>
+  <path fill="#FFE881" d="M7 2H13V3H16V4H13V5H7Z"/>
+  <path fill="#FFF8DC" d="M16 3H20V6H21V9H22V12H14V9H15V6H16Z"/>
+  <path fill="#DF5035" d="M17 1H19V2H21V3H15V2H17Z M15 5H21V7H15Z M14 9H22V11H14Z"/>
+  <path fill="#154D64" d="M17 3H19V5H17Z M13 11H23V13H13Z"/>
+  <path fill="#FFE881" d="M17 3H19V4H17Z"/>
+  <path fill="#FCE9BB" d="M2 7H3V6H7V7H8V9H12V7H13V6H17V7H18V11H17V12H16V13H18V19H16V21H14V22H6V21H4V19H2V13H4V12H3V11H2Z"/>
+  <path fill="#D96A45" d="M4 8H6V10H4Z M14 8H16V10H14Z"/>
+  <path fill="#F7B269" d="M8 15H12V16H14V20H6V16H8Z"/>
+  <path fill="#143D48" d="M5 13H7V16H5Z M13 13H15V16H13Z M8 16H12V18H11V19H9V18H8Z"/>
+  <path fill="#9FEEDE" d="M19 16H23V17H19Z M18 20H21V21H18Z M1 4H4V5H1Z"/>
+</svg>
+<div><h3>潮汐灯塔</h3><code>matsu_proof</code><p>交付前核对文件指纹，独立走一遍用户入口和失败路径。</p></div></div>
+</div>
+<p class="small">每轮先通过 core_info 核对伙伴是否可用。简单任务直接推进。缺少独立复核时，注明缺口，不把文件一致当作功能通过。</p>
+</section>
 <div class="map">
 <section class="box">
-<div class="head"><h2><span class="num">01</span>手机上的工作室</h2><span class="tag">原生 Skill 设计</span></div>
+<div class="head"><h2><span class="num">01</span>手机上的工作室</h2><span class="tag">Android 工作台</span></div>
 <div class="flow">
 <div class="step">
 <svg class="graphic" viewBox="0 0 90 56" aria-hidden="true"><path d="M10 8H78Q84 8 84 14V38Q84 44 78 44H30L18 52V44H10Q4 44 4 38V14Q4 8 10 8" fill="#164e42"/><path d="M18 21H53M18 31H40" stroke="#fff5d6" stroke-width="4" stroke-linecap="round"/><path d="M67 15L70 23L78 26L70 29L67 37L64 29L56 26L64 23Z" fill="#ff986c"/></svg>
-<h3>说出目标</h3><p>例如，办场河畔读书会</p></div>
+<h3>说出目标</h3><p>在当前工程带入聊天</p></div>
 <div class="step">
 <div class="thumbs" aria-hidden="true">
 <div class="thumb"><svg viewBox="0 0 50 44" preserveAspectRatio="xMidYMid slice"><path fill="#ffe6c8" d="M0 0H50V44H0Z"/><circle cx="34" cy="14" r="8" fill="#dd6042"/><path fill="#58978c" d="M0 23L13 15L35 30L50 16V44H0"/><path fill="#15483f" d="M0 20L24 37L50 24V44H0"/><path stroke="#ffefcb" d="M17 29H31M20 32H29"/></svg></div>
 <div class="thumb"><svg viewBox="0 0 50 44" preserveAspectRatio="xMidYMid slice"><path fill="#edeea6" d="M0 0H50V44H0Z"/><circle cx="34" cy="12" r="15" fill="#174393"/><circle cx="34" cy="12" r="8" fill="#f9774d"/><path fill="#174393" d="M5 25H17V37H5ZM20 27L31 38H20Z"/></svg></div>
 <div class="thumb"><svg viewBox="0 0 50 44" preserveAspectRatio="xMidYMid slice"><path fill="#fff9ec" d="M0 0H50V44H0Z"/><path stroke="#263a34" stroke-width="2" d="M12 21H38M17 25H33"/><path fill="#bf5237" d="M22 32H28V36H22Z"/></svg></div>
 </div>
-<h3>A / B / C 方案</h3><p>先看成品，选款可跳过</p></div>
+<h3>A / B / C 方案</h3><p>简明、周全、省时</p></div>
 <div class="step">
 <svg class="graphic" viewBox="0 0 90 56" aria-hidden="true"><rect x="18" y="2" width="42" height="51" rx="5" fill="#fffdf4" stroke="#28594b" stroke-width="2"/><path d="M27 14H49M27 23H43M27 32H38" stroke="#28594b" stroke-width="3" stroke-linecap="round"/><circle cx="58" cy="37" r="16" fill="#17634d"/><path d="M50 37L56 43L66 31" stroke="#fffdf4" fill="none" stroke-width="3" stroke-linecap="round"/></svg>
 <h3>打开证据</h3><p>看版本、检查项与缺口</p></div>
 </div>
-<div class="branch"><span>↳</span><div><div class="choices"><b>好，采用</b><b>不好，改一版</b><b>暂不选</b></div><p>保留上一份可用成果。用户可暂停、继续，或改选其他方案。</p></div></div>
-</section>
-<section class="box memory">
-<div class="head"><h2><span class="num">03</span>当前工程的个人模型</h2><span class="tag">设计</span></div>
-<div class="opt"><span class="switch" aria-hidden="true"></span>默认关闭 · 由本人开启</div>
-<div class="path">
-<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><div><h3>只取授权选择</h3><p>改选替换旧票。跳过、沉默和笔记不计票。</p></div></div>
-<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><div><h3>优先本地汇总</h3><p>按来源去重，定期复核变更与过期记录。证据不足时不预测。</p></div></div>
-<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 2 7-9M15 5h5v5M4 5v2"/></svg><div><h3>预测与选择对照</h3><p>先记录首展建议，再与实际选择比对。只影响顺序，不限制其他款。</p></div></div>
-<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><div><h3>让本人纠正</h3><p>可撤回、删除、清空。关闭即停止使用，已有作品保留。</p></div></div>
-</div>
-<div class="boundary"><strong>回到工作室 ↖</strong><p class="small">只返回本轮建议与不确定性。原始记录不写入 Git，不推断人格。</p></div>
+<div class="branch"><span>↳</span><div><div class="choices"><b>好，采用</b><b>不好，改一版</b><b>暂不选</b></div><p>保留上一份可用成果。不选也可继续，换方向时再改选。</p></div></div>
 </section>
 <section class="box core">
 <div class="head"><h2><span class="num">02</span>交给 Vivy 执行</h2><span class="tag">复用 Core 的设计</span></div>
 <div class="plans">
 <div><b>chatDraft</b><p>将目标带回草稿，由本人确认发送。</p></div><i>→</i>
-<div><b>项目工具</b><p>核对授权、工程与版本，再读取或修改文件。</p></div><i>→</i>
-<div><b>多 Agent</b><p>独立制作与复核。写入同一处时依次处理。</p></div><i>→</i>
-<div><b>schedule</b><p>只按授权安排复查，到时重新确认可用范围。</p></div>
+<div><b>项目工具</b><p>核对授权与版本，再读写工程。</p></div><i>→</i>
+<div><b>多 Agent</b><p>制作与复核分开，同处写入依次进行。</p></div><i>→</i>
+<div><b>schedule</b><p>授权后由 Core 按小时调度，系统可能延迟。</p></div>
 </div>
-<div class="callout"><span>↺</span><div><strong>失败 → 修复 → 同版复验</strong><br>最多自动修复两轮，仍失败就显示阻碍和重试入口。缺少权限时停下相关操作，其他可逆工作继续。</div></div>
+<div class="callout"><span>↺</span><div><strong>失败 → 修复 → 同版复验</strong><br>自动修复最多两轮，仍失败就说明阻碍。定时回合先 refresh，周期不符立即停。</div></div>
+</section>
+<section class="box memory">
+<div class="head"><h2><span class="num">03</span>松本的个人模型</h2><span class="tag">设计</span></div>
+<div class="opt"><span class="switch" aria-hidden="true"></span>默认关闭 · 由本人开启</div>
+<div class="path">
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><div><h3>只取授权选择</h3><p>只看当前工程。每轮选一次，改选替换旧票，不回答不计票。</p></div></div>
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><div><h3>优先本地汇总</h3><p>最多 48 轮、90 天。按时间衰减，证据不足时不推荐。</p></div></div>
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 2 7-9M15 5h5v5M4 5v2"/></svg><div><h3>预测与选择对照</h3><p>先记录首展建议，再与实际选择比对。只影响顺序，不限制其他款。</p></div></div>
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><div><h3>让本人纠正</h3><p>可撤回、删除、清空。关闭即停止使用，已有作品保留。</p></div></div>
+</div>
+<div class="boundary"><strong>回到工作室 ↖</strong><p class="small">只返回本轮建议与不确定性。原始记录不写入 Git，不推断人格。</p></div>
 </section>
 </div>
+<section class="box seed">
+<div class="head"><h2><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
+  <path fill="#123F39" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
+  <path fill="#AEDD72" d="M11 10V8H7V7H5V5H4V2H8V3H10V4H11V6H13V4H14V3H16V2H20V5H19V7H17V8H13V11H11Z"/>
+  <path fill="#529E65" d="M7 5H9V6H11V7H13V6H15V5H17V6H16V7H14V8H13V11H11V8H10V7H8V6H7Z"/>
+  <path fill="#FFA67D" d="M3 11H4V10H5V9H10V10H11V11H13V10H14V9H19V10H20V11H21V15H20V16H19V17H18V18H16V19H15V20H14V21H10V20H9V19H8V18H6V17H5V16H4V15H3Z"/>
+  <path fill="#EC5A40" d="M4 12H5V11H10V12H11V13H13V12H14V11H19V12H21V15H20V16H19V17H18V18H16V19H15V20H14V21H10V20H9V19H8V18H6V17H5V16H4Z"/>
+  <path fill="#FFF1B8" d="M7 11H9V12H7V14H6V12H7Z M11 16H12V15H13V14H14V17H13V18H11Z"/>
+</svg>
+ 心种 · Heartseed</h2><span class="tag ok">V1 本地回读</span></div>
+<div class="chain"><p><b>01　打包个人成长状态</b>私有 .heartseed 文件保存本工程可重建的选款事实、方法版本和协作引用。</p>
+<p><b>02　离线携带</b>支持本机导出和可选口令。不装入凭据、工程正文或权限。引用只保存变化计数与末次指纹，不授予访问权。</p>
+<p><b>03　核对后恢复</b>先确认来源、目标工程与导入范围。核对方法版本，按事实重建倾向，重新检查伙伴是否可用。</p></div>
+</section>
 <section class="proof">
-<div class="head"><h2>哪些已经跑过？</h2><span class="index">Evidence &nbsp; / &nbsp; 0.1</span></div>
+<div class="head"><h2>哪些已经跑过？</h2><span class="index">Evidence &nbsp; / &nbsp; 0.1 → 0.2</span></div>
 <div class="readout">
 <div class="result"><h3>Mac 本机原型</h3><p>浏览器完成三款生成、下载和撤回。故障测试连续失败三次后，手动重试恢复。此版偏好由本人开启后跨项目使用。</p></div>
-<div class="result"><h3>Vivy 数据包</h3><p>用 632 版 APK 做导入、移除和作用域预检。Worker 测试读取流程并提取下一步，资源桥由测试夹具提供。</p></div>
-<div class="result later"><h3>仍待验证</h3><p>手机原生交互、真实模型协作与周期复查尚未联调。合成选款实验不能证明用户满意度，也不能证明长期有效。</p></div>
+<div class="result"><h3>Android 0.2 组合包</h3><p>从原版 632 依次导入两个伙伴和松本。应用只显示一个入口。实测选择、心种保存与恢复、重启保留。</p></div>
+<div class="result later"><h3>仍待验证</h3><p>真实模型自主分工、跨设备恢复和连续多日调度尚未验收。合成选款实验不能证明用户满意度，也不能证明长期有效。</p></div>
 </div>
 </section>
 <div class="foot"><span>核对依据　evidence/review.md · evidence/results.md</span><span>松本　/　架构说明 · 离线版</span></div>

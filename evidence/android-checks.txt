@@ -1,0 +1,22 @@
+matsu_proof 6227d20006738fa45ef9949c739ff728fc6284c65242177e1c70efcb40607b7f
+matsu_lens d7b3b1821a46c8086eda1dfeeac0cb7fd74839592756a2496c605805fe440c60
+matsumoto c1c558e42f1803ef20ffd74ae4926acc27c763eff3797f5a28b2e5adaf49cd3a
+PASS 329 exact source entries and 1 semantically identical project pin map
+9da61c656aa4891b2a20612a9d219b72e980bb7b87e0de37e7a7776513b6ff3c  ../dev-team/runs/vivy550/Vivy-1.0.0-632.apk
+9574574e17c5ae734d4916b9a9a88e3e97d8bf67521ed20bcd93287241d8c185  .lab/final.json
+Creator accepted matsumoto 0.2.0 c1c558e42f1803ef20ffd74ae4926acc27c763eff3797f5a28b2e5adaf49cd3a dataOnly=false hostChanges=false files=12
+Rejected incompatible hostApi 2
+Rejected duplicate ID
+Rejected changed HTTP response /skill-spec/632.1.json
+Rejected changed HTTP response /ARCHITECTURE.md
+HTTP discovery 632.1 a2440da9bae67e51e565185a66d484775187db8854c46deb434cb99ace91a271 8 resources
+PASS package validation, workflow, next_step, missing checkpoint field
+PASS active skillAction list, resource, run, version mismatch and removal with fixture asset bridge
+PASS three-Skill composition, missing child rejection, Worker Boolean serialization
+PASS opt-in, correction, forecast, counterexample, undo, stale revision, duplicate design, disabled, expiry, clear
+PASS Heartseed V1: 745 plain / 757 protected bytes; 48 votes, opt-in recompute, expiry, 26 rejections
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.229s
+
+OK

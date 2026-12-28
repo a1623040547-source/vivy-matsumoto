@@ -1,12 +1,39 @@
-# Matsumoto（松本） · 0.1
+# Matsumoto 松本 · 0.2
 
-输入一个活动主题，拿到三张可以下载的邀请卡。只想看结果可以直接下载，点「不好，再改改」会保留主题换一版。选择、跳过和开启跨项目偏好彼此独立。
+在 Vivy 应用中查看工程成果、比较三个方向、给出反馈。星空观测站协助检查交互负担，潮汐灯塔核对交付文件指纹。用户无需分派岗位。
 
-![邀请卡工作室](evidence/home.png)
+[手机架构图](docs/architecture.html) · [静态预览](evidence/architecture.png) · [Android 实测](evidence/android.md) · [心种](docs/heartseed.md) · [离线出行清单](examples/fieldkit/index.html)
 
-[原创熊形图标 · 深浅背景与三种尺寸](evidence/icon.png)
+<img src="evidence/android/rooms.png" width="260" alt="松本首页"> <img src="evidence/android/desk.png" width="260" alt="工作台"> <img src="evidence/android/seed.png" width="260" alt="心种">
 
-## 在 Mac 体验
+## 导入到 Vivy
+
+已在原版 632 的独立无账号环境实装。三个原生 Skill 各自有清单，使用同一套 Creator，无需其他安装器。当前版本每次只接受一个清单。按下列顺序在 Vivy 根目录空闲执行会话，使用技能空间 → Skill Creator → 已安装技能与来源 → 手动审查来源 → 选择文件，核对仓库与摘要后再构建更新。安装每个包可能需要系统确认。避免在已有同名试验包的工程上重复导入，当前不提供自动覆盖。
+
+1. [潮汐灯塔](dist/matsu_proof.patch.txt)
+2. [星空观测站](dist/matsu_lens.patch.txt)
+3. [松本](dist/matsumoto.patch.txt)
+
+在侧栏 **应用 → 松本 → 项目工作台** 打开，选择方向可跳过。点带入聊天草稿，补充目标并确认发送。当前工程须具备对应 Skill 绑定和可用模型连接。Core 决定可用工具及是否支持多 Agent。回报是 Agent 提交的证据摘要，需核对实际交付物。工程成员版本和文件摘要见 [验收输出](evidence/android-checks.txt)。
+
+偏好学习在工程内默认关闭。三种方向固定为简明、周全、省时，明确选择优先。只把本轮选择、反馈和授权后的倾向摘要提供给工程 Agent。开启小时跟进需另行发送请求并满足 Core 连接条件。它可能消耗模型额度。撤回后记得在会话定时任务内核实删除，页面上次登记编号不证明仍在运行。
+
+## 验证与开发
+
+使用 Vivy 26d1949 的隔离副本、Git、Python 3.9+、JDK、org.json 20240303、Node 以及 Chrome 与 playwright-core。VIVY 指向宿主，APK 指向原版 632。已装源码来自隔离设备的 assets/source.json。浏览器测试只用临时配置和合成数据。
+
+```sh
+python3 tools/package.py
+node tests/host.cjs "$VIVY"
+python3 tests/readback.py "$APK" "$INSTALLED_JSON"
+python3 -m unittest discover -s tests
+node tests/fieldkit.mjs
+node tests/ordering.mjs
+```
+
+Android 验收说明另列 JVM 和协议测试。原生图标使用 632 已支持的 SVG，artwork 保留 48、96、192 透明 PNG 供后续原生契约使用。未嵌入其他图标解码器。自绘图形和生成器随工程提供，未分发宿主、字体、浏览器或外部运行库。沿用 [Vivy 许可](LICENSE)。
+
+## 历史实验 · 0.1 邀请卡
 
 安装 Python 3.9 或更新版后双击 **Matsumoto.command**，或在仓库运行 `python3 matsumoto.py --open --port 0`。关闭服务用 Ctrl+C。数据保存在本机 local.sqlite，默认不启用个人模型。仅供可信的单用户环境。前端没有外部网络依赖。
 
@@ -15,29 +42,3 @@
 3. 换版、暂停或重启服务，检查制作记录、验证结果与下载。标题上限 100 字，版面为估算，实际字形依赖设备字体。
 
 [架构与专业依据](docs/architecture.md) · [行为验收](docs/behavior.md) · [独立浏览器证据](evidence/review.md) · [对照实验与限制](evidence/results.md)
-
-## 在 Vivy 引入
-
-用 Creator 审查 [独立补丁](dist/matsumoto.patch.txt)，核对 matsumoto 0.1.0 和 SHA-256，安装并在目标工作区启用，下一轮用 core_info 查看实际目录。通过 skill_call 读取工作契约或提取交接项。
-
-```json
-{"namespace":"matsumoto","action":"resource","args":{"name":"workflow"}}
-```
-```json
-{"namespace":"matsumoto","action":"run","args":{"name":"next_step","args":{"checkpoint":"{\"next\":\"复验导出\"}"}}}
-```
-
-此包为数据型 Skill，提供流程与只读工具。交互界面、SQLite、个人模型和本地渲染在 Mac 原型中运行，手机导入不会启动这些组件或创建定时任务。当前没有手机实装、真实模型后台编排或长期用户研究结论。
-
-## 验证
-
-```sh
-python3 -m unittest discover -s tests -v
-python3 -B tools/experiment.py ../dev-team
-python3 tools/package.py
-node tests/host.cjs "$VIVY"
-python3 "$VIVY/bench/skill_discovery.py" "$JSON_JAR" "$APK" dist/matsumoto.patch.txt
-node tests/recovery.cjs
-```
-
-VIVY 指向隔离宿主检出，JSON_JAR 使用 org.json 20240303，APK 使用已发布的 632，需 Git 与 JDK 17+。浏览器测试先按[复核说明](evidence/review.md)配置 Chrome 和 playwright-core，务必使用临时库。实验调用相邻团队工程的临时测试夹具。运行产品仅依赖标准库与系统浏览器。SVG 为程序生成，未嵌入第三方字体。上游、团队夹具与浏览器工具均不分发。仓库沿用 [Vivy 许可](LICENSE)。

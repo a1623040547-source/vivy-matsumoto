@@ -1,0 +1,10 @@
+{
+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"LensModule","version":"0.2.0",
+ "id":"matsu_lens","name":"Sky observatory","nameZh":"星空观测站","icon":"icon.svg",
+ "description":"Check whether a comparison is optional, reversible and easy to understand.",
+ "descriptionZh":"检查方案比较能否跳过、能否纠错、是否会阻塞工作。",
+ "ui":{"home":"sky","pages":["sky"]},
+ "actions":["compare"],
+ "actionSpecs":{"compare":{"description":"Check three distinct short option labels and reported skip, undo and nonblocking paths. Save only a design fingerprint and changed count. This is not an observed usability test.","effect":"localWrite","fields":["a","b","c","skip","undo","continues"],"required":["a","b","c","skip","undo","continues"],"outputs":{"data":"data"}}},
+ "agentGuide":"Use when a choice risks nudging or blocking a person. Reproduce the experience without answering, then undo a mistaken choice. Use compare on three non-sensitive labels and observed boolean skip, undo, continues flags. Investigate flags independently. Keep all alternatives reachable. Distinguish the person's words, observed behavior and hypotheses. Never diagnose. If a choice fails, explain what remains safe and retry a reversible alternative. Do not score a person's mood."
+}

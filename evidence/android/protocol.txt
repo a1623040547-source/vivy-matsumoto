@@ -1,0 +1,30 @@
+step 0
+emit tool_calls core_info
+step 1
+emit tool_calls skill_call
+step 2
+emit tool_calls skill_call
+step 3
+choice C revision 1
+emit tool_calls skill_call
+step 4
+emit tool_calls skill_call
+step 5
+proof d34474105c3792f8301a1925fc7ce9869dbafc551113c4f79ec8e0256316c666
+emit tool_calls skill_call
+step 6
+emit tool_calls skill_call
+step 7
+PASS persisted report 2
+emit stop Protocol test passed. The project desk has a new report.
+step 0
+emit tool_calls skill_call
+step 1
+hourly registered 1
+emit tool_calls schedule
+step 2
+hourly readback 1 armed
+emit tool_calls schedule
+step 3
+PASS test schedule removed
+emit stop Registered and removed a synthetic hourly schedule. No scheduled inference tested.

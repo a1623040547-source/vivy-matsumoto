@@ -1,0 +1,85 @@
+package app.vivy.android;
+
+import org.json.*;
+import java.util.*;
+
+/** Single project, one vote per published comparison. No note or title enters the model. */
+public final class MatsuModel {
+    private static final long DAY = 86400000L;
+    private MatsuModel() {}
+
+    static void vote(JSONObject state, String choice, long now) throws JSONException {
+        if (!choice.matches("[ABC]|")) throw new IllegalArgumentException();
+        state.put("choice", choice);
+        if (!state.optBoolean("enabled")) return;
+        JSONArray old = state.optJSONArray("votes"), rows = new JSONArray();
+        int round = Math.max(1,state.optInt("round"));
+        state.put("round",round);
+        if (old != null) for (int i=0;i<old.length();i++) {
+            JSONObject v=old.getJSONObject(i);
+            if(v.getInt("round")!=round) rows.put(v);
+        }
+        if(!choice.isEmpty()) rows.put(new JSONObject().put("round",round).put("at",now)
+                .put("key",choice).put("forecast",state.optString("forecast")));
+        while(rows.length()>48) rows.remove(0);
+        state.put("votes",rows);
+        update(state,now);
+    }
+
+    static void prune(JSONObject state,long now) throws JSONException {
+        JSONArray rows=state.optJSONArray("votes");
+        if(rows==null)return;
+        for(int i=rows.length()-1;i>=0;i--){
+            long t=rows.getJSONObject(i).getLong("at");
+            if(t>now+DAY || now-t>=90*DAY) rows.remove(i);
+        }
+    }
+
+    static void update(JSONObject state,long now) throws JSONException {
+        if(!state.optBoolean("enabled")) return;
+        JSONArray rows=state.optJSONArray("votes");
+        if(rows==null) rows=new JSONArray();
+        double[] weight={1,1,1};
+        int trials=0,hits=0;
+        for(int i=rows.length()-1;i>=0;i--){
+            JSONObject v=rows.getJSONObject(i);
+            long age=Math.max(0,now-v.getLong("at"));
+            if(age>=90*DAY){ rows.remove(i); continue; }
+            String key=v.getString("key"), forecast=v.optString("forecast");
+            if(!forecast.isEmpty()){trials++; if(key.equals(forecast)) hits++;}
+            weight[key.charAt(0)-'A']+=Math.pow(.5,age/(14.0*DAY));
+        }
+        double sum=weight[0]+weight[1]+weight[2];
+        int first=0;
+        for(int i=1;i<3;i++) if(weight[i]>weight[first]) first=i;
+        double second=Math.max(weight[(first+1)%3],weight[(first+2)%3]);
+        String hint=weight[first]-second>=sum*.1?"ABC".substring(first,first+1):"";
+        boolean consistent=rows.length()>=4 && weight[first]/sum>.6 &&
+                rows.getJSONObject(rows.length()-1).getString("key").equals(hint);
+        state.put("votes",rows).put("model",new JSONObject().put("count",rows.length())
+                .put("hint",hint).put("consistent",consistent).put("hits",hits).put("trials",trials));
+    }
+
+    static void clear(JSONObject state) {
+        for(String field:new String[]{"votes","model","forecast"}) state.remove(field);
+    }
+
+    static void publish(JSONObject state,JSONObject request) throws JSONException {
+        if (request.getInt("revision")!=state.optInt("revision")) throw new IllegalStateException();
+        JSONObject report=new JSONObject();
+        Set<String> options=new HashSet<>();
+        for(String field:new String[]{"goal","result","evidence","next","a","b","c"}) {
+            Object raw=request.get(field);
+            if(!(raw instanceof String)) throw new IllegalArgumentException();
+            String value=((String)raw).trim();
+            if(value.isEmpty() || value.length()>(field.equals("evidence")?480:160))
+                throw new IllegalArgumentException();
+            if(field.length()==1 && !options.add(value)) throw new IllegalArgumentException();
+            report.put(field,value);
+        }
+        state.put("report",report).put("round",state.optInt("round")+1)
+            .put("feedback","").put("choice","").remove("forecast");
+        if(state.optBoolean("enabled") && state.has("model"))
+            state.put("forecast",state.getJSONObject("model").optString("hint"));
+    }
+}

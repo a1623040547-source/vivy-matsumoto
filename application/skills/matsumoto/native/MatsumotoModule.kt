@@ -1,0 +1,108 @@
+package app.vivy.android
+
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+internal class MatsuStore(private val host:Main) {
+    private val prefs=SkillUserSpace(host,"matsumoto").data
+    private fun scope():String {
+        val target=host.skills.target()
+        require(!target.optBoolean("unavailable"))
+        return "project."+target.getString("id")
+    }
+    private val key=scope()
+    fun read():JSONObject {
+        require(scope()==key)
+        return JSONObject(prefs.getString(key,"{}") ?: "{}")
+    }
+    // All calls from Compose or SkillGuide run on the Android main thread.
+    fun edit(revision:Int, change:(JSONObject)->Unit):JSONObject {
+        require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+        val s=read()
+        check(s.optInt("revision")==revision)
+        change(s)
+        s.put("revision",revision+1)
+        check(prefs.edit().putString(key,s.toString()).commit())
+        return s
+    }
+    fun collect():JSONObject {
+        val s=read()
+        if(!s.optBoolean("enabled")) {
+            val count=s.optJSONArray("votes")?.length()
+            MatsuModel.prune(s,System.currentTimeMillis())
+            return if(s.optJSONArray("votes")?.length()==count)s else edit(s.optInt("revision")){MatsuModel.prune(it,System.currentTimeMillis())}
+        }
+        val before=s.optJSONObject("model")?.toString()
+        MatsuModel.update(s,System.currentTimeMillis())
+        return if(s.optJSONObject("model")?.toString()==before) s
+            else edit(s.optInt("revision")){ MatsuModel.update(it,System.currentTimeMillis()) }
+    }
+}
+
+internal class MatsumotoModule : SkillModule, SkillPages {
+    override val id="matsumoto"
+    override val actions=setOf("inspect","report","refresh","recurring")
+    override val routes=setOf("desk","seed")
+    @Composable override fun Home(host:Main,item:InstalledSkill,zh:Boolean,open:(String)->Unit) {
+        Column(Modifier.fillMaxWidth().padding(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            SkillTitle(if(zh)"一起做一件事" else "Make something together")
+            SkillNote(if(zh)"看成果、换个方向，或者留给伙伴继续。" else "Review the result or change direction. Your feedback is optional.")
+            Button(onClick={open("desk")},modifier=Modifier.fillMaxWidth()){Text(if(zh)"项目工作台" else "Project desk")}
+            OutlinedButton(onClick={open("seed")},modifier=Modifier.fillMaxWidth()){Text(if(zh)"心种 · 保存或恢复" else "Heartseed · Save or restore")}
+            Text(if(zh)"伙伴的房间" else "Companion rooms")
+        }
+    }
+    @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
+        if(route=="seed") SeedPage(host,zh) else MatsumotoDesk(host,zh)
+    }
+    override fun execute(guide:SkillGuide, request:JSONObject) {
+        if(!guide.current()) return
+        val host=guide.host
+        val result=runCatching {
+            val store=MatsuStore(host)
+            val op=request.getString("action")
+            val s=when(op) {
+                "inspect" -> store.read()
+                "refresh" -> store.collect()
+                "report" -> store.edit(request.getInt("revision")) {
+                    MatsuModel.publish(it,request)
+                    it.put("sourceRevision",host.skills.target().optString("revision"))
+                }
+                "recurring" -> {
+                    val state=store.read()
+                    require(state.optBoolean("allowed") && state.optString("owner")==host.thread)
+                    val prompt="Matsumoto · "+state.getString("cycle")+" · Call matsumoto.refresh first. Stop immediately if recurring is false or cycle differs. Respect current goal and permissions only. If work remains, verify project evidence and advance one reversible step using workflow. Stop when done. Never publish externally."
+                    fun matches(list:JSONObject):Int {
+                        val rows=list.getJSONArray("schedules")
+                        for(i in 0 until rows.length()) {
+                            val row=rows.getJSONObject(i)
+                            if(row.optString("body")==prompt) return row.getInt("id")
+                        }
+                        return -1
+                    }
+                    var found=matches(guide.schedule(JSONObject().put("action","list")))
+                    if(found<0) found=matches(guide.schedule(JSONObject().put("action","create")
+                        .put("prompt",prompt).put("everyMinutes",60).put("atMs",System.currentTimeMillis()+3600000L)))
+                    require(found>=0)
+                    store.edit(state.optInt("revision")){it.put("schedule",found)}
+                }
+                else -> error("unknown action")
+            }
+            val active=s.optBoolean("allowed") && s.optString("owner")==host.thread
+            JSONObject().put("revision",s.optInt("revision")).put("round",s.optInt("round"))
+                .put("report",s.optJSONObject("report")).put("feedback",s.optString("feedback"))
+                .put("choice",s.optString("choice")).put("sourceRevision",s.optString("sourceRevision"))
+                .put("recurring",active).apply {
+                    if(active) put("cycle",s.optString("cycle")).put("schedule",s.optInt("schedule",-1))
+                    if(s.optBoolean("enabled")) put("estimate",s.optJSONObject("model"))
+                }
+        }
+        if(!guide.current())return
+        result.onSuccess { guide.finish(JSONObject().put("ok",true).put("data",it)) }
+            .onFailure { guide.fail(if(it is IllegalStateException) "stale" else "unavailable") }
+    }
+}
