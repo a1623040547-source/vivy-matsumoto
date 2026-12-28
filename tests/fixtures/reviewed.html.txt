@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volunteer Kitchen Shift Planner</title>
+<style>
+  :root{ --bg:#f6f7f9; --card:#fff; --muted:#6b7280; --accent:#2563eb; --danger:#dc2626; --gap:#f59e0b; --border:#e5e7eb; }
+  *{ box-sizing:border-box; }
+  body{ font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji"; margin:0; background:var(--bg); color:#111827; }
+  .wrap{ max-width:980px; margin:0 auto; padding:16px; }
+  h1{ font-size:1.25rem; margin:0 0 12px; }
+  .row{ display:flex; gap:12px; flex-wrap:wrap; }
+  .col{ flex:1 1 260px; min-width:260px; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:8px; padding:12px; }
+  .card h2{ font-size:1rem; margin:0 0 10px; }
+  input[type="text"], input[type="date"]{ width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font:inherit; }
+  .btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:6px; border:1px solid var(--border); background:#fff; cursor:pointer; font:inherit; }
+  .btn.primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn.danger{ background:var(--danger); color:#fff; border-color:var(--danger); }
+  .volunteer{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); }
+  .volunteer:last-child{ border-bottom:none; }
+  .vol-name{ font-weight:600; }
+  .vol-meta{ font-size:.85rem; color:var(--muted); }
+  .tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .tag{ display:inline-flex; align-items:center; gap:4px; background:#eef2ff; color:#1e3a8a; padding:4px 8px; border-radius:999px; font-size:.8rem; }
+  .tag .x{ cursor:pointer; font-weight:700; }
+  table{ width:100%; border-collapse:collapse; margin-top:8px; font-size:.95rem; }
+  th, td{ border:1px solid var(--border); padding:8px; text-align:center; }
+  th{ background:#f3f4f6; }
+  td.gap{ background:#fff7ed; color:var(--gap); font-weight:700; }
+  td.assigned{ background:#ecfdf5; color:#065f46; font-weight:600; }
+  .actions{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .hint{ font-size:.85rem; color:var(--muted); margin-top:6px; }
+  .empty{ color:var(--muted); font-style:italic; }
+  .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border-width:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Volunteer Kitchen Shift Planner</h1>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <h2>Volunteers</h2>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="text" id="vName" placeholder="Name" aria-label="Volunteer name">
+          <button class="btn primary" id="addV">Add</button>
+        </div>
+        <div id="vList"></div>
+        <div class="hint">Click a volunteer to set unavailable days.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Unavailable Days</h2>
+        <div id="unavTitle" class="empty">Select a volunteer first</div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <input type="date" id="uDate" aria-label="Unavailable date">
+          <button class="btn" id="addU">Add</button>
+        </div>
+        <div class="tags" id="uTags"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <h2>Week Rota</h2>
+    <div class="actions">
+      <button class="btn primary" id="planBtn">Plan Week</button>
+      <button class="btn" id="clearBtn">Clear Rota</button>
+      <button class="btn" id="exportBtn">Export JSON</button>
+      <button class="btn" id="importBtn">Import JSON</button>
+      <input type="file" id="importFile" accept="application/json" class="sr-only">
+    </div>
+    <div class="hint">One shift per day. Gaps shown in amber if no one is available.</div>
+    <table id="rotaTable" style="margin-top:10px;">
+      <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+      <tbody><tr id="rotaRow"><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  const LS_KEY='vk_rota_v1';
+  let state={ volunteers:[], unavailable:{}, rota:[], selected:null };
+
+  function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  function load(){ try{ const s=localStorage.getItem(LS_KEY); if(s) state=JSON.parse(s); }catch(e){} }
+
+  function localISO(dt){
+    const y=dt.getFullYear();
+    const m=String(dt.getMonth()+1).padStart(2,'0');
+    const d=String(dt.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+  function addDays(dt,n){ const r=new Date(dt); r.setDate(r.getDate()+n); return r; }
+  function weekDays(base){
+    const a=new Date(base); a.setHours(0,0,0,0);
+    const d=a.getDay();
+    const mon=addDays(a,-((d+6)%7));
+    return Array.from({length:7},(_,i)=>localISO(addDays(mon,i)));
+  }
+  function fmtDate(iso){ const [y,m,d]=iso.split('-').map(Number); return `${m}/${d}`; }
+
+  function renderVolunteers(){
+    const el=document.getElementById('vList');
+    if(!state.volunteers.length){ el.innerHTML='<div class="empty">No volunteers yet</div>'; return; }
+    el.innerHTML=state.volunteers.map((v,i)=>{
+      const un=(state.unavailable[v]||[]).length;
+      const sel=state.selected===v?' style="background:#eef2ff"':'';
+      return `<div class="volunteer" data-index="${i}"${sel}><div><div class="vol-name">${esc(v)}</div><div class="vol-meta">${un} unavailable day${un===1?'':'s'}</div></div><button class="btn danger" data-del="${i}">Remove</button></div>`;
+    }).join('');
+    el.querySelectorAll('.volunteer').forEach(row=>{
+      row.addEventListener('click',e=>{ if(e.target.closest('[data-del]')) return; state.selected=state.volunteers[+row.dataset.index]; save(); renderAll(); });
+    });
+    el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const i=+b.dataset.del; const v=state.volunteers[i]; state.volunteers.splice(i,1); delete state.unavailable[v]; if(state.selected===v) state.selected=null; state.rota=[]; save(); renderAll(); }));
+  }
+
+  function renderUnavailable(){
+    const t=document.getElementById('unavTitle');
+    const tags=document.getElementById('uTags');
+    if(!state.selected){ t.textContent='Select a volunteer first'; t.className='empty'; tags.innerHTML=''; return; }
+    t.textContent=esc(state.selected); t.className='';
+    const arr=state.unavailable[state.selected]||[];
+    tags.innerHTML=arr.map(u=>`<span class="tag">${esc(fmtDate(u))} <span class="x" data-rm="${u}">&times;</span></span>`).join('');
+    tags.querySelectorAll('.x').forEach(x=>x.addEventListener('click',()=>{ state.unavailable[state.selected]=arr.filter(d=>d!==x.dataset.rm); save(); renderAll(); }));
+  }
+
+  function renderRota(){
+    const row=document.getElementById('rotaRow');
+    const days=state.rota.length? state.rota : Array(7).fill(null);
+    row.innerHTML=days.map((v,i)=>{
+      if(!v) return `<td class="gap">—</td>`;
+      return `<td class="assigned">${esc(v)}<div style="font-size:.75rem;color:var(--muted);">${esc(fmtDate(weekDays(localISO(new Date()))[i]))}</div></td>`;
+    }).join('');
+  }
+
+  function renderAll(){ renderVolunteers(); renderUnavailable(); renderRota(); }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+
+  function planWeek(){
+    if(!state.volunteers.length){ alert('Add at least one volunteer first.'); return; }
+    const days=weekDays(localISO(new Date()));
+    const counts={}; state.volunteers.forEach(v=>counts[v]=0);
+    const assignments=[];
+    for(const d of days){
+      const avail=state.volunteers.filter(v=>!(state.unavailable[v]||[]).includes(d));
+      if(!avail.length){ assignments.push(null); continue; }
+      avail.sort((a,b)=>counts[a]-counts[b]);
+      const pick=avail[0];
+      counts[pick]++;
+      assignments.push(pick);
+    }
+    state.rota=assignments;
+    save();
+    renderAll();
+  }
+
+  document.getElementById('addV').addEventListener('click',()=>{
+    const n=document.getElementById('vName').value.trim();
+    if(!n){ alert('Enter a name.'); return; }
+    if(state.volunteers.includes(n)){ alert('Volunteer already exists.'); return; }
+    state.volunteers.push(n);
+    state.selected=n;
+    document.getElementById('vName').value='';
+    save(); renderAll();
+  });
+
+  document.getElementById('addU').addEventListener('click',()=>{
+    if(!state.selected){ alert('Select a volunteer first.'); return; }
+    const d=document.getElementById('uDate').value;
+    if(!d){ alert('Pick a date.'); return; }
+    const arr=state.unavailable[state.selected]||[];
+    if(arr.includes(d)){ alert('Already marked unavailable.'); return; }
+    arr.push(d); arr.sort();
+    state.unavailable[state.selected]=arr;
+    document.getElementById('uDate').value='';
+    save(); renderAll();
+  });
+
+  document.getElementById('planBtn').addEventListener('click',planWeek);
+  document.getElementById('clearBtn').addEventListener('click',()=>{ state.rota=[]; save(); renderAll(); });
+
+  document.getElementById('exportBtn').addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='rota.json'; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{ try{ const o=JSON.parse(r.result); if(!o||typeof o!=='object') throw new Error('bad'); state={ volunteers:o.volunteers||[], unavailable:o.unavailable||{}, rota:o.rota||[], selected:o.selected||null }; save(); renderAll(); }catch(err){ alert('Invalid JSON file.'); } };
+    r.readAsText(f);
+    e.target.value='';
+  });
+
+  load(); renderAll();
+})();
+</script>
+</body>
+</html>

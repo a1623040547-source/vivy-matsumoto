@@ -10,6 +10,11 @@ public class MatsuModelTest {
   public static void main(String[] args)throws Exception{
     long day=86400000L, now=1700000000000L;
     JSONObject s=new JSONObject();
+    try {
+      MatsuModel.publish(s,report(0).put("result",new String(new char[161]).replace('\0','x')));
+      throw new AssertionError();
+    } catch (MatsuModel.ReportError e) { check("invalid_result_max_160".equals(e.getMessage())); }
+    check(s.length()==0);
     MatsuModel.vote(s,"A",now);
     check(!s.has("votes"));
     s.put("enabled",true);

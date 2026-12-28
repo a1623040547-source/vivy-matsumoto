@@ -1,0 +1,30 @@
+{
+  timezoneId: 'UTC',
+  width: 369,
+  week: [
+    0, 1, 0, 1,
+    0, 1, 0
+  ],
+  stale: true,
+  errors: []
+}
+{
+  timezoneId: 'Asia/Shanghai',
+  width: 369,
+  week: [
+    0, 1, 0, 1,
+    0, 1, 0
+  ],
+  stale: true,
+  errors: []
+}
+{
+  timezoneId: 'America/Los_Angeles',
+  width: 369,
+  week: [
+    0, 1, 0, 1,
+    0, 1, 2
+  ],
+  stale: true,
+  errors: []
+}

@@ -103,6 +103,10 @@ internal class MatsumotoModule : SkillModule, SkillPages {
         }
         if(!guide.current())return
         result.onSuccess { guide.finish(JSONObject().put("ok",true).put("data",it)) }
-            .onFailure { guide.fail(if(it is IllegalStateException) "stale" else "unavailable") }
+            .onFailure { guide.fail(when(it) {
+                is MatsuModel.ReportError -> it.message ?: "invalid_report"
+                is IllegalStateException -> "stale"
+                else -> "unavailable"
+            }) }
     }
 }

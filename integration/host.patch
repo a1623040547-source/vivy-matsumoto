@@ -1,0 +1,53 @@
+diff --git a/android/app/SessionMenu.kt b/android/app/SessionMenu.kt
+index 9544ac0..ad7beca 100644
+--- a/android/app/SessionMenu.kt
++++ b/android/app/SessionMenu.kt
+@@ -207,0 +208,9 @@ private fun ChatList(s: ChatScreen, browsing: LazyListState, directory: ChatDire
++                for(entry in s.host.skills.library.installed().filter { it.visible && it.application }) {
++                    val room=s.host.skills.module(entry.id) as? SideRoom ?: continue
++                    MenuRow("layers",entry.name,ink) {
++                        dismiss { if(s.current() && !s.trial) {
++                            val port = RoomPort(s)
++                            s.host.pages.open(entry.name,scroll=false) { room.Content(s.host,port,zh) }
++                        } }
++                    }
++                }
+diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
+new file mode 100644
+index 0000000..0e21eb4
+--- /dev/null
++++ b/android/app/SideRoom.kt
+@@ -0,0 +1,33 @@
++package app.vivy.android
++
++import androidx.compose.runtime.Composable
++
++internal interface SideRoom {
++    @Composable fun Content(host:Main,port:RoomPort,zh:Boolean)
++}
++
++// Only a matching user turn and its adjacent public answer may be read back.
++internal class RoomPort(private val s:ChatScreen) {
++    private val h=s.host
++    val thread=h.thread
++    private val scope=h.space.observe()
++    fun current()=s.current() && !s.trial && h.thread==thread && scope==h.space.observe()
++    fun submit(text:String):Int {
++        if(!current() || !h.pages.active || !h.skills.connectionConfigured || h.tasks.busyForMessage() ||
++           s.draft.isNotBlank() || !s.checked || !h.agent.checked() || h.attachments.hasPending() ||
++           h.attachments.awaitingRequest() || h.tasks.queue.entries().isNotEmpty() ||
++           text.isBlank() || text.length>4000 || text.trimStart().startsWith("/")) return -1
++        val start=h.sessions.count()
++        h.tasks.begin(text)
++        return start
++    }
++    fun reply(start:Int,text:String):String? {
++        if(!current())return null
++        val rows=h.conversation
++        val offset=start-h.sessions.count()+rows.length()
++        val u=rows.optJSONObject(offset)?:return null
++        if(u.optString("role")!="user" || u.optString("text")!=text)return null
++        val a=rows.optJSONObject(offset+1)?:return null
++        return a.optString("text").takeIf { a.optString("role")=="assistant" && it.isNotBlank() }
++    }
++}

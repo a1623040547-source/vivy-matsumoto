@@ -1,0 +1,1 @@
+Use Matsumoto. Independently check my proposed kitchen rota and save the decision to the project desk. Bea and Cam can work daily. Ana can only work Monday and Tuesday. One shift per day for seven days. Bea has four and Cam three and Ana none. Can we lower the sum of squared counts while covering every day. No code or files needed. Keep the report short.

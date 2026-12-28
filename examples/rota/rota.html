@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volunteer Kitchen Shift Planner</title>
+<style>
+  :root{ --bg:#f6f7f9; --card:#fff; --muted:#6b7280; --accent:#2563eb; --danger:#dc2626; --gap:#f59e0b; --border:#e5e7eb; }
+  *{ box-sizing:border-box; }
+  body{ font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji"; margin:0; background:var(--bg); color:#111827; }
+  .wrap{ max-width:980px; margin:0 auto; padding:16px; }
+  h1{ font-size:1.25rem; margin:0 0 12px; }
+  .row{ display:flex; gap:12px; flex-wrap:wrap; }
+  .col{ flex:1 1 260px; min-width:260px; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:8px; padding:12px; }
+  .card h2{ font-size:1rem; margin:0 0 10px; }
+  input[type="text"], input[type="date"]{ width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font:inherit; }
+  .btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:6px; border:1px solid var(--border); background:#fff; cursor:pointer; font:inherit; }
+  .btn.primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn.danger{ background:var(--danger); color:#fff; border-color:var(--danger); }
+  .volunteer{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); }
+  .volunteer:last-child{ border-bottom:none; }
+  .vol-name{ font-weight:600; }
+  .vol-meta{ font-size:.85rem; color:var(--muted); }
+  .tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .tag{ display:inline-flex; align-items:center; gap:4px; background:#eef2ff; color:#1e3a8a; padding:4px 8px; border-radius:999px; font-size:.8rem; }
+  .tag .x{ cursor:pointer; font-weight:700; }
+  table{ width:100%; border-collapse:collapse; margin-top:8px; font-size:.95rem; }
+  th, td{ border:1px solid var(--border); padding:8px; text-align:center; }
+  th{ background:#f3f4f6; }
+  td.gap{ background:#fff7ed; color:var(--gap); font-weight:700; }
+  td.assigned{ background:#ecfdf5; color:#065f46; font-weight:600; }
+  .actions{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .hint{ font-size:.85rem; color:var(--muted); margin-top:6px; }
+  .empty{ color:var(--muted); font-style:italic; }
+  .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border-width:0; }
+  :root{--bg:#f6f3ec;--accent:#175948;--muted:#56675f;--gap:#884208;--danger:#99432d}
+  header{background:#143f36;color:#fff;border-radius:18px;padding:24px;margin-bottom:16px}
+  header small{letter-spacing:.16em;color:#fcce80;font-weight:700;font-size:.68rem}
+  h1{font-size:1.75rem;margin:6px 0}
+  .card{border-radius:16px;padding:16px}
+  input,.col,.volunteer>*{min-width:0}
+  .wrap{overflow-wrap:anywhere}
+  .btn,input,.tag{min-height:44px}
+  .volunteer{padding:8px;border-radius:10px;cursor:pointer}
+  .select,.x{border:none;background:none;font:inherit;color:inherit;text-align:left;min-height:44px;min-width:44px;cursor:pointer;overflow-wrap:anywhere}
+  .x{text-align:center}.vol-meta{display:block}
+  .volunteer .danger{color:var(--danger);background:white}
+  td small{display:block;font-weight:400}
+  @media(max-width:680px){
+    table,tbody,tr{display:block}
+    thead{display:none}
+    td{display:grid;grid-template-columns:44px 1fr 56px;align-items:center;min-height:46px;gap:4px}
+    td:before{content:attr(data-day);color:#44504a}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><small>THE COMMUNITY KITCHEN</small><h1>This week’s crew</h1><span id="week"></span></header>
+  <div role="status" id="status"></div>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <h2>Volunteers</h2>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="text" maxlength="40" id="vName" placeholder="Name" aria-label="Volunteer name">
+          <button class="btn primary" id="addV">Add</button>
+        </div>
+        <div id="vList"></div>
+        <div class="hint">Select a volunteer to set unavailable days.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Unavailable Days</h2>
+        <div id="unavTitle" class="empty">Select a volunteer first</div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <input type="date" id="uDate" aria-label="Unavailable date">
+          <button class="btn" id="addU">Add</button>
+        </div>
+        <div class="tags" id="uTags"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <h2>Week Rota</h2>
+    <div class="actions">
+      <button class="btn primary" id="planBtn">Plan Week</button>
+      <button class="btn" id="clearBtn">Clear Rota</button>
+    </div>
+    <div class="hint">One shift per day. Open means no one is available. Plan again after edits.</div>
+    <table id="rotaTable" style="margin-top:10px;">
+      <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+      <tbody><tr id="rotaRow"><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td><td class="gap">—</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  const key='kitchen-week-2'
+  const $=id=>document.getElementById(id)
+  const tags=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+  function weekDays(){
+    const date=new Date()
+    date.setHours(12,0,0,0)
+    date.setDate(date.getDate()-(date.getDay()+6)%7)
+    return tags.map((_,i)=>iso(new Date(date.getFullYear(),date.getMonth(),date.getDate()+i,12)))
+  }
+  let days=weekDays()
+  let state={volunteers:[],unavailable:{},selected:null,rota:[],week:days[0]}
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state))}
+    catch { $('status').textContent='Storage unavailable. Changes only last while this page is open.' }
+  }
+  function load(){
+    try {
+      const data=JSON.parse(localStorage.getItem(key))
+      if(data && Array.isArray(data.volunteers) && Array.isArray(data.rota) && data.unavailable) state=data
+    } catch { $('status').textContent='No saved plan could be read.' }
+    updateWeek()
+  }
+  function updateWeek(){
+    days=weekDays()
+    if(state.week!==days[0]){
+      state.week=days[0]
+      state.rota=[]
+      save()
+    }
+    $('week').textContent=days[0]+' — '+days[6]
+    $('uDate').min=days[0]
+    $('uDate').max=days[6]
+  }
+  function changed(){
+    state.rota=[]
+    save()
+    renderAll()
+  }
+  const fmtDate=d=>d.slice(5).replace('-','/')
+  const unavailable=n=>Object.hasOwn(state.unavailable,n)?state.unavailable[n]:[]
+  window.addEventListener('focus',()=>{updateWeek();renderAll()})
+  setInterval(()=>{if(weekDays()[0]!==state.week){updateWeek();renderAll()}},60000)
+
+  function renderVolunteers(){
+    const el=document.getElementById('vList');
+    if(!state.volunteers.length){ el.innerHTML='<div class="empty">No volunteers yet</div>'; return; }
+    el.innerHTML=state.volunteers.map((v,i)=>{
+      const un=(unavailable(v)).length;
+      const sel=state.selected===v?' style="background:#eef2ff"':'';
+      return `<div class="volunteer" data-index="${i}"${sel}><button class="select" aria-pressed="${state.selected===v}"><span class="vol-name">${esc(v)}</span><span class="vol-meta">${un} unavailable day${un===1?'':'s'}</span></button><button class="btn danger" data-del="${i}">Remove</button></div>`;
+    }).join('');
+    el.querySelectorAll('.volunteer').forEach(row=>{
+      row.addEventListener('click',e=>{ if(e.target.closest('[data-del]')) return; state.selected=state.volunteers[+row.dataset.index]; save(); renderAll(); });
+    });
+    el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); const i=+b.dataset.del; const v=state.volunteers[i]; state.volunteers.splice(i,1); delete state.unavailable[v]; if(state.selected===v) state.selected=null; state.rota=[]; save(); renderAll(); }));
+  }
+
+  function renderUnavailable(){
+    const t=document.getElementById('unavTitle');
+    const tags=document.getElementById('uTags');
+    if(!state.selected){ t.textContent='Select a volunteer first'; t.className='empty'; tags.innerHTML=''; return; }
+    t.textContent=state.selected; t.className='';
+    const arr=unavailable(state.selected);
+    tags.innerHTML=arr.map(u=>`<span class="tag">${esc(fmtDate(u))} <button class="x" aria-label="Remove ${esc(u)}" data-rm="${esc(u)}">&times;</button></span>`).join('');
+    tags.querySelectorAll('.x').forEach(x=>x.addEventListener('click',()=>{ state.unavailable[state.selected]=arr.filter(d=>d!==x.dataset.rm); changed(); }));
+  }
+
+  function renderRota(){
+    const row=document.getElementById('rotaRow');
+    row.innerHTML=days.map((d,i)=>{
+      const v=state.rota[i]
+      return '<td class="'+(v?'assigned':'gap')+'" data-day="'+tags[i]+'">'+
+        (v?esc(v):state.rota.length?'Open':'—')+'<small>'+fmtDate(d)+'</small></td>'
+    }).join('')
+  }
+
+  function renderAll(){ renderVolunteers(); renderUnavailable(); renderRota(); }
+
+  function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+
+  function planWeek(){
+    updateWeek()
+    // Each mask stores the least squared load for its exact set of covered days.
+    let plans=new Map([[0,{score:0,week:Array(7).fill(null)}]])
+    let possible=0
+    for(const v of state.volunteers){
+      const mask=days.reduce((m,d,i)=>unavailable(v).includes(d)?m:m|(1<<i),0)
+      possible|=mask
+      const next=new Map(plans)
+      for(const [used,plan] of plans){
+        const free=mask & ~used
+        for(let take=free;take;take=(take-1)&free){
+          const count=take.toString(2).replaceAll('0','').length
+          const score=plan.score+count*count
+          if(score >= (next.get(used|take)?.score ?? Infinity))continue
+          const week=plan.week.map((old,i)=>take&(1<<i)?v:old)
+          next.set(used|take,{score,week})
+        }
+      }
+      plans=next
+    }
+    state.rota=plans.get(possible).week
+    save()
+    renderAll()
+  }
+
+  document.getElementById('addV').addEventListener('click',()=>{
+    const n=document.getElementById('vName').value.trim();
+    if(!n){ alert('Enter a name.'); return; }
+    if(state.volunteers.includes(n)){ alert('Volunteer already exists.'); return; }
+    state.volunteers.push(n);
+    state.selected=n;
+    document.getElementById('vName').value='';
+    changed();
+  });
+
+  document.getElementById('addU').addEventListener('click',()=>{
+    if(!state.selected){ alert('Select a volunteer first.'); return; }
+    const d=document.getElementById('uDate').value;
+    if(!d){ alert('Pick a date.'); return; }
+    if(!days.includes(d)){alert('Choose a date in this week.');return;} const k=d;
+    const arr=unavailable(state.selected);
+    if(arr.includes(k)){ alert('Already marked unavailable.'); return; }
+    arr.push(k); arr.sort();
+    Object.defineProperty(state.unavailable,state.selected,{value:arr,enumerable:true,configurable:true,writable:true});
+    document.getElementById('uDate').value='';
+    changed();
+  });
+
+  document.getElementById('planBtn').addEventListener('click',planWeek);
+  document.getElementById('clearBtn').addEventListener('click',()=>{ state.rota=[]; save(); renderAll(); });
+
+  load(); renderAll();
+})();
+</script>
+</body>
+</html>

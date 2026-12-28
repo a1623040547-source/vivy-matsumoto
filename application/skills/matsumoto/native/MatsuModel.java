@@ -64,17 +64,21 @@ public final class MatsuModel {
         for(String field:new String[]{"votes","model","forecast"}) state.remove(field);
     }
 
+    static final class ReportError extends IllegalArgumentException {
+        ReportError(String code) { super(code); }
+    }
+
     static void publish(JSONObject state,JSONObject request) throws JSONException {
         if (request.getInt("revision")!=state.optInt("revision")) throw new IllegalStateException();
         JSONObject report=new JSONObject();
         Set<String> options=new HashSet<>();
         for(String field:new String[]{"goal","result","evidence","next","a","b","c"}) {
-            Object raw=request.get(field);
-            if(!(raw instanceof String)) throw new IllegalArgumentException();
+            Object raw=request.opt(field);
+            if(!(raw instanceof String)) throw new ReportError("invalid_"+field);
             String value=((String)raw).trim();
             if(value.isEmpty() || value.length()>(field.equals("evidence")?480:160))
-                throw new IllegalArgumentException();
-            if(field.length()==1 && !options.add(value)) throw new IllegalArgumentException();
+                throw new ReportError("invalid_"+field+"_max_"+(field.equals("evidence")?480:160));
+            if(field.length()==1 && !options.add(value)) throw new ReportError("duplicate_options");
             report.put(field,value);
         }
         state.put("report",report).put("round",state.optInt("round")+1)
