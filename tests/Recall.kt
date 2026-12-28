@@ -13,7 +13,7 @@ fun main(){
             keys[row.getString("text")]=row.getString("title").substringAfter('@').substringBefore(':')
         }
     }
-    for(name in listOf("holdout","conflicts","field","unseen","fresh")){
+    for(name in listOf("holdout","conflicts","field","unseen","fresh","blind")){
         val rows=JSONArray(File("methods/$name.json").readText())
         for(i in 0 until rows.length()){
             val row=rows.getJSONArray(i)
@@ -22,14 +22,14 @@ fun main(){
                 val expected=row.getString(0)
                 var reads=0
                 val answer=MatsuIndex.read(query,20700L){ reads++;data[it] }
-                val selected=keys[answer]?:"none"
+                val ranked=MatsuIndex.candidates(query,20700L);val selected=keys[answer]?:"none"
                 check(reads<=1)
                 val times=LongArray(31){
                     val start=System.nanoTime()
                     check(MatsuIndex.read(query,20700L){data[it]}==answer)
                     System.nanoTime()-start
                 }
-                println(listOf(name,i,j,expected,selected,reads,answer.length,times.sorted()[15]/1000).joinToString("\t"))
+                println(listOf(name,i,j,expected,selected,reads,answer.length,times.sorted()[15]/1000,ranked.joinToString(","){it.first.substring(1).dropLast(1)}).joinToString("\t"))
             }
         }
     }
