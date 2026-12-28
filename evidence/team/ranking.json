@@ -1,0 +1,79 @@
+{
+  "prompt": "Route independent requests to one professional method by intent. Entries below are lookup scopes, never answers. For greeting, casual sharing, personal refusal, uncertain intent or multiple equally relevant methods choose none. Return ONLY a JSON array of one label per input in the same order, with no other text.\nentry: first use, unclear starting point in a product\nchoice: evaluate, skip, undo or decline feedback by design\nreuse: reduce an observed recurring burden\nrevision: verify retained and removed terms after an edit\ninterval: compute or verify schedules, breaks, time overlaps\ncontrols: test an interactive element or its saved state\ncapacity: ensure concurrent actors respect a shared limit\nstatus: distinguish a demonstration from actual availability",
+  "fresh": [
+    {
+      "context": 0,
+      "response": "[\"capacity\", \"skip\", \"none\", \"evaluate\", \"status\", \"interval\", \"controls\", \"none\", \"reuse\", \"none\", \"revision\", \"none\"]",
+      "first": 966,
+      "sentence": 1593,
+      "total": 1593,
+      "prompt": 400,
+      "completion": 39,
+      "hits": 6,
+      "wrong": 0,
+      "invalid": 2
+    },
+    {
+      "context": 0,
+      "response": "[\"none\",\"controls\",\"skip\",\"reuse\",\"interval\",\"capacity\",\"status\",\"none\",\"none\",\"revision\",\"none\",\"evaluate\"]",
+      "first": 978,
+      "sentence": 1343,
+      "total": 1343,
+      "prompt": 496,
+      "completion": 28,
+      "hits": 6,
+      "wrong": 0,
+      "invalid": 2
+    },
+    {
+      "context": 0,
+      "response": "[\"revision\", \"interval\", \"first use\", \"controls\", \"evaluate\", \"none\", \"capacity\", \"none\", \"reuse\", \"status\", \"none\", \"none\"]",
+      "first": 1026,
+      "sentence": 1648,
+      "total": 1648,
+      "prompt": 640,
+      "completion": 40,
+      "hits": 6,
+      "wrong": 0,
+      "invalid": 2
+    }
+  ],
+  "unseen": [
+    {
+      "context": 0,
+      "response": "[\"none\", \"interval\", \"controls\", \"evaluate\", \"controls\", \"revision\", \"capacity\", \"reuse\", \"none\", \"interval\", \"none\", \"none\"]",
+      "first": 823,
+      "sentence": 1482,
+      "total": 1482,
+      "prompt": 406,
+      "completion": 39,
+      "hits": 5,
+      "wrong": 2,
+      "invalid": 1
+    },
+    {
+      "context": 0,
+      "response": "[\"none\", \"entry\", \"none\", \"none\", \"capacity\", \"reuse\", \"revision\", \"none\", \"status\", \"none\", \"interval\", \"controls\"]",
+      "first": 660,
+      "sentence": 1390,
+      "total": 1390,
+      "prompt": 458,
+      "completion": 39,
+      "hits": 7,
+      "wrong": 0,
+      "invalid": 0
+    },
+    {
+      "context": 0,
+      "response": "[\"revision\", \"controls\", \"capacity\", \"none\", \"evaluate\", \"skip\", \"interval\", \"none\", \"interval\", \"reuse\", \"status\", \"none\"]",
+      "first": 721,
+      "sentence": 1447,
+      "total": 1447,
+      "prompt": 649,
+      "completion": 39,
+      "hits": 6,
+      "wrong": 1,
+      "invalid": 2
+    }
+  ]
+}

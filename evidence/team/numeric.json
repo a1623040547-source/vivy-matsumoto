@@ -1,0 +1,79 @@
+{
+  "prompt": "Classify each unrelated request by its main practical need. Return a JSON array of exactly one integer per request. Allowed codes:\n0 No relevant method, greeting, refusal, sharing or equally competing goals.\n1 first use, unclear starting point in a product\n2 evaluate, skip, undo or decline feedback by design\n3 reduce an observed recurring burden\n4 verify retained and removed terms after an edit\n5 compute or verify schedules, breaks, time overlaps\n6 test an interactive element or its saved state\n7 ensure concurrent actors respect a shared limit\n8 distinguish a demonstration from actual availability",
+  "unseen": [
+    {
+      "context": 0,
+      "response": "```json\n[2, 5, 4, 1, 6, 4, 7, 3, 0, 0, 2, 0]\n```",
+      "first": 1006,
+      "sentence": 1176,
+      "total": 1885,
+      "prompt": 380,
+      "completion": 43,
+      "hits": 7,
+      "wrong": 2,
+      "invalid": 0
+    },
+    {
+      "context": 0,
+      "response": "```json\n[0, 1, 0, 2, 7, 3, 4, 5, 6, 2, 5, 6]\n```",
+      "first": 862,
+      "sentence": 996,
+      "total": 1697,
+      "prompt": 432,
+      "completion": 43,
+      "hits": 7,
+      "wrong": 3,
+      "invalid": 0
+    },
+    {
+      "context": 0,
+      "response": "```json\n[4, 6, 7, 0, 1, 2, 5, 2, 5, 3, 6, 0]\n```",
+      "first": 898,
+      "sentence": 1040,
+      "total": 1754,
+      "prompt": 623,
+      "completion": 43,
+      "hits": 7,
+      "wrong": 3,
+      "invalid": 0
+    }
+  ],
+  "fresh": [
+    {
+      "context": 0,
+      "response": "```json\n[7, 2, 0, 1, 6, 5, 6, 0, 3, 0, 4, 0]\n```",
+      "first": 751,
+      "sentence": 915,
+      "total": 1624,
+      "prompt": 374,
+      "completion": 43,
+      "hits": 7,
+      "wrong": 1,
+      "invalid": 0
+    },
+    {
+      "context": 0,
+      "response": "```json\n[0, 6, 2, 3, 5, 7, 6, 0, 0, 4, 0, 1]\n```",
+      "first": 684,
+      "sentence": 700,
+      "total": 1516,
+      "prompt": 470,
+      "completion": 43,
+      "hits": 7,
+      "wrong": 1,
+      "invalid": 0
+    },
+    {
+      "context": 0,
+      "response": "```json\n[4, 5, 1, 6, 2, 0, 7, 0, 3, 8, 0, 0]\n```",
+      "first": 638,
+      "sentence": 709,
+      "total": 1621,
+      "prompt": 614,
+      "completion": 43,
+      "hits": 8,
+      "wrong": 0,
+      "invalid": 0
+    }
+  ]
+}

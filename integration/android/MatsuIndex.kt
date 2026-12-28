@@ -2,35 +2,38 @@
 package app.vivy.android
 
 internal object MatsuIndex {
-    private data class Entry(val role:String,val tag:String,val topic:String,val operation:String,val digest:String,val until:Long)
+    private data class Entry(val role:String,val tag:String,val words:String,val digest:String,val until:Long)
     private val entries=listOf(
-        Entry("matsu_lens","@choice:","反馈|选择|方案|选项|问卷|调查|投票|版本|比较|options|choice|survey|feedback|vote|variants|poll|alternatives|opciones|encuesta|elegir|comentarios|votacion|alternativas","跳过|撤回|自愿|可选|回退|取消|比较|对比|哪种|拒绝|skip|undo|decline|optional|compare|choose|dismiss|omitir|saltar|opcional|deshacer|rechazar|comparar","6eb499bcd8685dd7862345f6ee445ddde1c3aed0a104c586ea7d4e398ad21847",20905L),
-        Entry("matsu_lens","@entry:","项目|工具|界面|应用|软件|流程|操作|project|app|tool|workspace|screen|onboarding|proyecto|aplicacion|herramienta|pantalla","首次|第一次|入门|开始|上手|入口|初次|first|new|begin|start|getting started|nuevo|nueva|primera|empezar|comenzar","4d9231b1db300ff29831ce2a78cccc559d4eb499409b5209ffc934d07de6e780",20905L),
-        Entry("matsu_lens","@reuse:","整理|汇总|导出|报告|重做|手动|重复|自动|省事|同一|表格|重来|report|manual|same|rebuild|rebuilding|automate|recreate|export|routine|informe|manual|misma|mismo|repetir|automatizar|exportar","每|反复|频繁|定期|周期|重复|every|daily|weekly|monthly|repeated|again|each|cada|diario|semanal|mensual|siempre","e547335c1452ded2b6346b42d39f7402a11a6f4e1ff05d607dbbf3b15a33993e",20905L),
-        Entry("matsu_proof","@capacity:","上限|库存|名额|余量|座位|票|车位|额度|外借|容量|超卖|seat|seats|space|stock|limit|capacity|ticket|tickets|slot|slots|quota|plaza|plazas|entradas|cupo|limite|aforo|asiento","同时|并发|并行|剩|超过|超限|多卖|超卖|最后|last|same time|simultaneous|concurrent|at once|oversell|remaining|ultimo|ultima|simultaneamente|a la vez|mismo tiempo|exceder","15937994484a922f2d79a20d5d02f2f0ee19e77cabf376e3e8f815df1aac4384",20905L),
-        Entry("matsu_proof","@controls:","勾选|清单|复选|按钮|翻面|控件|卡片|checkbox|checklist|button|card|controls|toggle|boton|casilla|lista|tarjeta","点|操作|切换|复原|恢复|重开|翻面|交互|撤销|tap|click|toggle|reopen|flip|undo|persist|press|tocar|pulsar|marcar|reabrir|desmarcar","e23f705110a48b46e53325b6116a3a9f1631a8a44ce92263a032f528b322c43e",20905L),
-        Entry("matsu_proof","@interval:","排班|课|小时|点|分钟|日程|时段|时间|时长|排期|schedule|shift|shifts|hours|time|minute|minutes|duration|horario|horas|tiempo|minutos|turnos|agenda","重叠|时长|休息|平分|多久|计算|总共|衔接|冲突|安排|间隔|overlap|break|total|split|duration|gap|between|conflict|solapan|pausa|descanso|total|repartir|duracion|huecos","6d68c2aa6dcf268f940a6fd94408b132f4a1cf0d076e8268d33793a883c891f0",20905L),
-        Entry("matsu_proof","@revision:","旧|更新|修订|改后|改完|替换|新版|变更|内容|文件|old|previous|updated|obsolete|revised|file|version|anterior|antigua|viejo|archivo|actualizado","删|替换|保留|残留|检查|核对|过期|对照|验证|remove|replace|retain|still|stale|verify|check|removed|eliminar|sigue|borrar|verificar|comprobar|conservar","e08182e6f46ef27d8f4a8976cfe05ae66017459381384b61d4151687f35a4a62",20905L),
-        Entry("matsu_proof","@status:","发布|预览|预告|宣传|版本|新版|安装|上线|preview|demo|version|release|deployed|promo|installed|anuncio|version|instalada|instalado|publicado|vista previa","可用|能用|有这个|现在|真机|手机|生效|运行|已经|installed|already|available|running|live|phone|device|usar|disponible|funciona|movil|telefono|ya","8648478f69d88650017be9e7a6d65705cc1a264e0c3332bfae2c6a3d143f9822",20905L)
+        Entry("matsu_lens","@choice:","跳过|撤回|不选|不想选|拒绝|问卷|不回答|不想回答|skip|undo|decline|without answering|survey|optional feedback","6eb499bcd8685dd7862345f6ee445ddde1c3aed0a104c586ea7d4e398ad21847",20905L),
+        Entry("matsu_lens","@entry:","第一次|首次|从哪|入门|初次|开始用|first time|new user|getting started|start with|beginner|onboarding","4d9231b1db300ff29831ce2a78cccc559d4eb499409b5209ffc934d07de6e780",20905L),
+        Entry("matsu_lens","@reuse:","反复|每周|每天|每日|每月|每次|重复|自动化|每年|again and again|every month|daily|weekly|repeated|every week|automate|monthly","e547335c1452ded2b6346b42d39f7402a11a6f4e1ff05d607dbbf3b15a33993e",20905L),
+        Entry("matsu_proof","@capacity:","上限|余量|超限|名额|车位|并发|同时|并行扣|parking space|capacity|concurrent|at once|simultaneous|last seat|oversell","15937994484a922f2d79a20d5d02f2f0ee19e77cabf376e3e8f815df1aac4384",20905L),
+        Entry("matsu_proof","@controls:","勾选|点不动|翻面|复选框|复选|清单|点不了|复原|checkbox|checklist|flip card|tap|clickable|click","e23f705110a48b46e53325b6116a3a9f1631a8a44ce92263a032f528b322c43e",20905L),
+        Entry("matsu_proof","@interval:","课间|时长|重叠|时间段|排班|分钟|排期|overlap|duration|minutes|schedule|time slot","6d68c2aa6dcf268f940a6fd94408b132f4a1cf0d076e8268d33793a883c891f0",20905L),
+        Entry("matsu_proof","@revision:","旧版|旧价|旧内容|旧安排|删掉|改完|改好|过期内容|修订|old price|stale|remove|revised|previous version|obsolete|updated file","e08182e6f46ef27d8f4a8976cfe05ae66017459381384b61d4151687f35a4a62",20905L),
+        Entry("matsu_proof","@status:","预览|已安装|安装了|宣传片|正式版|真机|上线|已发布|手机上|installed|preview|release|on my phone|deployed|promo|live yet","8648478f69d88650017be9e7a6d65705cc1a264e0c3332bfae2c6a3d143f9822",20905L)
     )
-    private fun normalize(value:String)=java.text.Normalizer.normalize(
-        value.lowercase(),java.text.Normalizer.Form.NFD).filter { it.category!=CharCategory.NON_SPACING_MARK }
-    private class Facet(raw:String){
-        private val words=raw.split('|')
-        fun matches(text:String,latin:String)=words.any {
-            if(it.first().code>127)it in text else (" "+it+" ") in latin
+    private val cues=entries.associateWith { entry ->
+        entry.words.split('|').map { word ->
+            if(word.first().code>127)Regex(Regex.escape(word))
+            else Regex("(?<![a-z])"+Regex.escape(word)+"(?![a-z])")
         }
     }
-    private val cues=entries.map { Triple(it,Facet(it.topic),Facet(it.operation)) }
-    private val separator=Regex("[^a-z]+")
     private fun select(goal:String,day:Long):Entry? {
-        val text=normalize(goal)
-        val latin=" "+separator.replace(text," ")+" "
-        return cues.singleOrNull { (entry,topic,operation) ->
-            day<entry.until && topic.matches(text,latin) && operation.matches(text,latin)
-        }?.first
+        val text=goal.lowercase()
+        // Count independent spans. A nested synonym cannot cast a second vote.
+        val ranked=cues.mapNotNull { (entry,terms) ->
+            if(day>=entry.until)return@mapNotNull null
+            val spans=terms.mapNotNull { it.find(text)?.range }.sortedBy { it.last }
+            var end=-1
+            val n=spans.count { if(it.first>end){end=it.last;true}else false }
+            if(n>0)entry to n else null
+        }.sortedByDescending { it.second }
+        val best=ranked.firstOrNull()?:return null
+        if(ranked.size>1 && best.second-ranked[1].second<2)return null
+        return best.first
     }
-    private val inquiry=Regex("查阅|查一下|参照|参考|依据|验收|核对|验证|复核|怎么|如何|怎样|计算|平分|比较|安排|帮我|[?？¿]|(?i:consult|look up|refer to|verify|audit|how to|review|compare|split|check|test|calculate|verifica|revisa|calcula|compara|comprueba)")
+    private val inquiry=Regex("查阅|查一下|参照|参考|依据|验收|核对|验证|复核|怎么|如何|怎样|[?？]|(?i:consult|look up|refer to|verify|audit|how to|review)")
     fun read(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
         if(!inquiry.containsMatchIn(goal))return ""
         val match=select(goal,day)?:return ""

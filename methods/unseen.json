@@ -1,0 +1,74 @@
+[
+  [
+    "entry",
+    "我刚接手志愿者站的账号，头一回用这套系统，去哪儿登记新来的志愿者？",
+    "I just took over the volunteer desk account and have never used this system. Where do I sign up a new volunteer?",
+    "Acabo de hacerme cargo de la cuenta de voluntariado y nunca he usado este sistema. ¿Dónde doy de alta a alguien?"
+  ],
+  [
+    "choice",
+    "播客片头写好后可以顺便问问我喜不喜欢，不过我不表态也别耽误后面的稿子。",
+    "Once the podcast intro is ready, feel free to ask how I like it, but keep writing the rest even if I don't weigh in.",
+    "Cuando tengas la introducción del pódcast, puedes preguntarme si me gusta, pero sigue con el guion aunque no te conteste."
+  ],
+  [
+    "reuse",
+    "每批陶器出窑我都要照着编号给照片改名，有没有办法下回少做点手工活？",
+    "After every kiln firing I rename all the photos by piece number. How could I cut down on the manual work next time?",
+    "Cada vez que saco una hornada de cerámica tengo que renombrar las fotos con el número de cada pieza. ¿Cómo podría ahorrarme parte de ese trabajo la próxima vez?"
+  ],
+  [
+    "revision",
+    "帮我把校样跟上次的批注逐条对一遍，尤其看看花生过敏提示有没有从菜单上漏掉。",
+    "Check the proofs against my previous annotations, especially whether the peanut allergy warning made it onto the menu.",
+    "Coteja la prueba de imprenta con mis anotaciones anteriores, sobre todo para ver si se ha incluido el aviso sobre la alergia al cacahuete en la carta."
+  ],
+  [
+    "interval",
+    "末班船傍晚六点四十开，得提前一刻钟登船，从旅馆步行到码头要三十五分钟，最晚几点出门？",
+    "The last ferry leaves at 6:40 pm, boarding is fifteen minutes before departure and the walk from the hotel takes thirty-five minutes. What's the latest I can leave?",
+    "El último ferry sale a las 18:40, hay que embarcar un cuarto de hora antes y se tarda treinta y cinco minutos en llegar andando desde el hotel. ¿A qué hora tengo que salir como muy tarde?"
+  ],
+  [
+    "controls",
+    "麻烦在手机上实际拖一下播放器的进度条，看看松手后是不是从选中的地方接着播。",
+    "Please drag the player's seek bar on a phone and check whether playback resumes at the chosen point when you let go.",
+    "Prueba a arrastrar la barra de reproducción en el móvil y comprueba si al soltarla el vídeo sigue desde el punto elegido."
+  ],
+  [
+    "capacity",
+    "录音棚有六个隔间，但只有四套麦克风，其中一套坏了，同时最多能接待几位各自录音的歌手？",
+    "The studio has six booths but only four microphone kits, one of which is broken. How many singers can record separately at the same time?",
+    "El estudio tiene seis cabinas y solo cuatro equipos de micrófono, uno de ellos averiado. ¿Cuántos cantantes pueden grabar a la vez por separado?"
+  ],
+  [
+    "status",
+    "我在编辑后台看得到停水通知，帮我确认一下居民现在能不能在公开网站上看到。",
+    "I can see the water outage notice in the editor. Can you confirm whether residents can see it on the public site yet?",
+    "Veo el aviso del corte de agua en el editor. ¿Puedes confirmar si los vecinos ya lo ven en la web pública?"
+  ],
+  [
+    "none",
+    "好久不见，最近怎么样？",
+    "Long time no see! How have you been?",
+    "¡Cuánto tiempo sin verte! ¿Qué tal te va?"
+  ],
+  [
+    "none",
+    "昨天那场演出的中场休息比正戏还热闹，笑死我了。",
+    "The interval at last night's show was livelier than the performance itself. I couldn't stop laughing.",
+    "El descanso de la función de anoche fue más animado que la propia obra. Me moría de risa."
+  ],
+  [
+    "none",
+    "这两件事同样重要，帮我算出夜班交接结束的时间，也算一下备用电源最多能同时带几台呼吸机。",
+    "Both tasks matter equally: work out when the night shift handover ends and how many ventilators the backup power supply can run simultaneously.",
+    "Las dos tareas tienen la misma importancia: calcula a qué hora termina el relevo del turno de noche y cuántos respiradores puede alimentar a la vez el sistema de respaldo."
+  ],
+  [
+    "none",
+    "谢谢你惦记着，报名表我还是想自己慢慢弄，就不劳你费心了。",
+    "Thanks for thinking of me. I'd prefer to take my time with the registration form myself, so no need to trouble yourself.",
+    "Gracias por estar pendiente. Prefiero rellenar el formulario de inscripción por mi cuenta y sin prisa, así que no te molestes."
+  ]
+]

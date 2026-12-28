@@ -1,0 +1,9 @@
+{
+  "context": 0,
+  "response": "```json\n{\"quote\":\"2. 检查书籍状态，如有严重损坏放入\\\"待处理\\\"区\"}\n```",
+  "first": 1150,
+  "sentence": 1323,
+  "total": 1800,
+  "prompt": 1369,
+  "completion": 27
+}
