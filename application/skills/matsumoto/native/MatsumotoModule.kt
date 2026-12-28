@@ -46,18 +46,12 @@ internal class MatsuStore(private val host:Main) {
 internal class MatsumotoModule : SkillModule, SkillPages {
     override val id="matsumoto"
     override val actions=setOf("inspect","report","refresh","recurring")
-    override val routes=setOf("desk","seed")
-    @Composable override fun Home(host:Main,item:InstalledSkill,zh:Boolean,open:(String)->Unit) {
-        Column(Modifier.fillMaxWidth().padding(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            SkillTitle(if(zh)"一起做一件事" else "Make something together")
-            SkillNote(if(zh)"看成果、换个方向，或者留给伙伴继续。" else "Review the result or change direction. Your feedback is optional.")
-            Button(onClick={open("desk")},modifier=Modifier.fillMaxWidth()){Text(if(zh)"项目工作台" else "Project desk")}
-            OutlinedButton(onClick={open("seed")},modifier=Modifier.fillMaxWidth()){Text(if(zh)"心种 · 保存或恢复" else "Heartseed · Save or restore")}
-            Text(if(zh)"伙伴的房间" else "Companion rooms")
-        }
-    }
+    override val routes=setOf("overview","seed")
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
-        if(route=="seed") SeedPage(host,zh) else MatsumotoDesk(host,zh)
+        if(route=="seed") SeedPage(host,zh) else {
+            TextButton(onClick={host.skills.composeInChat()}){Text(if(zh)"回到对话" else "Go to chat")}
+            MatsuData(host,zh)
+        }
     }
     override fun execute(guide:SkillGuide, request:JSONObject) {
         if(!guide.current()) return

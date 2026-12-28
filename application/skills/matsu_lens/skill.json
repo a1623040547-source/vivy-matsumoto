@@ -1,10 +1,70 @@
 {
- "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"LensModule","version":"1.0.0",
- "id":"matsu_lens","name":"Sky observatory","nameZh":"星空观测站","icon":"icon.png", "iconSampling":"nearest",
- "description":"Check whether a comparison is optional, reversible and easy to understand.",
- "descriptionZh":"检查方案比较能否跳过、能否纠错、是否会阻塞工作。",
- "ui":{"home":"sky","pages":["sky"]},
- "actions":["compare"],
- "actionSpecs":{"compare":{"description":"Check three distinct short option labels and reported skip, undo and nonblocking paths. Save only a design fingerprint and changed count. This is not an observed usability test.","effect":"localWrite","fields":["a","b","c","skip","undo","continues"],"required":["a","b","c","skip","undo","continues"],"outputs":{"data":"data"}}},
- "agentGuide":"Use when a choice risks nudging or blocking a person. Reproduce the experience without answering, then undo a mistaken choice. Use compare on three non-sensitive labels and observed boolean skip, undo, continues flags. Investigate flags independently. Keep all alternatives reachable. Distinguish the person's words, observed behavior and hypotheses. Never diagnose. If a choice fails, explain what remains safe and retry a reversible alternative. Do not score a person's mood."
+  "schema": 2,
+  "hostApi": 1,
+  "runtime": "compiled",
+  "nativeEntry": "LensModule",
+  "version": "1.0.0",
+  "id": "matsu_lens",
+  "name": "Product discovery",
+  "nameZh": "产品研判",
+  "icon": "icon.png",
+  "iconSampling": "nearest",
+  "description": "Product discovery and interaction review. Select a reversible delivery and test the audience journey.",
+  "descriptionZh": "产品研判。按实际用途选择交付形式，检查能否跳过、纠错和继续。",
+  "ui": {
+    "home": "discovery",
+    "pages": [
+      "discovery"
+    ]
+  },
+  "actions": [
+    "compare",
+    "scope"
+  ],
+  "actionSpecs": {
+    "compare": {
+      "description": "Check three distinct short option labels and reported skip, undo and nonblocking paths. Save only a design fingerprint and changed count. This is not an observed usability test.",
+      "effect": "localWrite",
+      "fields": [
+        "a",
+        "b",
+        "c",
+        "skip",
+        "undo",
+        "continues"
+      ],
+      "required": [
+        "a",
+        "b",
+        "c",
+        "skip",
+        "undo",
+        "continues"
+      ],
+      "outputs": {
+        "data": "data"
+      }
+    },
+    "scope": {
+      "description": "need: answer/document/interaction/automation/integration. basis: unknown/once/repeated/explicit. impact: ordinary/consequential/external. Returns advice, not permission.",
+      "effect": "read",
+      "fields": [
+        "need",
+        "basis",
+        "impact"
+      ],
+      "required": [
+        "need",
+        "basis",
+        "impact"
+      ],
+      "outputs": {
+        "data": "data"
+      }
+    }
+  },
+  "agentGuide": "Determine the smallest reversible path. Use scope for project decisions and compare for actual options. Never profile from silence. Select by the method index. Use action resource with name method, query @key and limit 1. No match: do not load unrelated methods.",
+  "resources": {
+    "method": "method.json"
+  }
 }

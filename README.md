@@ -1,18 +1,12 @@
 # Matsumoto 1.0.0
 
-Matsumoto, Lens and Proof are compiled Vivy Skills. The optional sidebar conversation is a separate host integration.
-
-Matsumoto is a project companion for Vivy on Android. Describe what you want, compare directions, and review the work in your project. You can change course without assigning jobs to individual agents.
-
-<img src="evidence/android/pngRooms.png" width="260" alt="Project workspace"> <img src="evidence/android/result.png" width="260" alt="Reviewing a result">
+Matsumoto is a composite Skill for Vivy on Android. Its members are Product discovery and Delivery review. The sidebar conversation uses the host's native module loader.
 
 ## Using Matsumoto
 
-Open **Applications → Matsumoto** in a project with a configured Vivy connection. Pick a direction if you have a preference, add your goal to the chat draft, and review it before sending. The project workspace brings together feedback, interaction review (Lens), and checks on the delivered files (Proof). A report describes what the agent observed. Open the result to see what actually changed.
+Open Matsumoto from the sidebar in a compatible build with a configured connection. Name one local project in the request. The host checks the target before reserving an isolated task. You can keep talking while work runs. Readback excerpts identify a changed text file at completion, not its business correctness.
 
-In builds with the optional [conversation module](integration/README.md), the sidebar opens a conversation directly. Its history belongs to the project and current Vivy thread. Vivy runs the task with the current connection and permissions.
-
-For an equal split with independent limits, try moving one unit between two rows in the sidebar. Bars show shares of the total. Each row shows its count and limit. The trial stays on this device in the current project until reset or replaced. It never edits the agent's report. **What next?** shares an optional direction with this project's agent. Tap again to withdraw. **Wording preview** changes only the presentation and can read text with an installed offline voice.
+The device conversation follows you across Vivy chats. The first launch adopts only the selected legacy chat. Project choices remain scoped separately. Controlled Android tests covered two local projects and process recovery. Live routing accuracy, arbitrary references and always-on execution remain unverified.
 
 Preference learning is off by default. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
 

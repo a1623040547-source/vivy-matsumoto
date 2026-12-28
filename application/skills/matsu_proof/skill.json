@@ -1,10 +1,60 @@
 {
- "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"1.0.0",
- "id":"matsu_proof","name":"Tide lighthouse","nameZh":"潮汐灯塔","icon":"icon.png", "iconSampling":"nearest",
- "description":"Bind a verification to a project file digest and test the entry path independently.",
- "descriptionZh":"独立验收工程入口，核对交付文件指纹与版本。",
- "ui":{"home":"harbor","pages":["harbor"]},
- "actions":["fingerprint_file"],
- "actionSpecs":{"fingerprint_file":{"description":"Hash a known project-relative deliverable. Saves its current SHA-256 and change count locally. Never hash sensitive files.","effect":"localWrite","fields":["path"],"required":["path"],"outputs":{"data":"data"}}},
- "agentGuide":"For independent acceptance, obtain a known non-sensitive artifact path via project_list. Use fingerprint_file on that path only. Reproduce the user journey, test one failure, compare preview and export, check the revision again. Keep changed or untested results open. A digest is never a functional verdict. Record actual version, reproducible actions and unresolved issues. Do not access credentials or send artifacts."
+  "schema": 2,
+  "hostApi": 1,
+  "runtime": "compiled",
+  "nativeEntry": "ProofModule",
+  "version": "1.0.0",
+  "id": "matsu_proof",
+  "name": "Delivery review",
+  "nameZh": "交付验收",
+  "icon": "icon.png",
+  "iconSampling": "nearest",
+  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
+  "descriptionZh": "交付验收。按原始要求回读成品，检查修订前后应保留和应删除的内容。",
+  "ui": {
+    "home": "delivery",
+    "pages": [
+      "delivery"
+    ]
+  },
+  "actions": [
+    "fingerprint_file",
+    "readback"
+  ],
+  "actionSpecs": {
+    "fingerprint_file": {
+      "description": "Hash a known project-relative deliverable. Saves its current SHA-256 and change count locally. Never hash sensitive files.",
+      "effect": "localWrite",
+      "fields": [
+        "path"
+      ],
+      "required": [
+        "path"
+      ],
+      "outputs": {
+        "data": "data"
+      }
+    },
+    "readback": {
+      "description": "path: known project file. include: exact required snippets joined by |. Optional exclude: obsolete snippets joined by |. Optional previous: prior SHA-256. UTF-8 up to 256 KiB. Returns zero-based mismatch positions, not a semantic verdict.",
+      "effect": "read",
+      "fields": [
+        "path",
+        "include",
+        "exclude",
+        "previous"
+      ],
+      "required": [
+        "path",
+        "include"
+      ],
+      "outputs": {
+        "data": "data"
+      }
+    }
+  },
+  "agentGuide": "Test the actual revision. Readback tests literal constraints. Fingerprints identify files. Verify meaning separately. Select by the method index. Use action resource with name method, query @key and limit 1. No match: do not load unrelated methods.",
+  "resources": {
+    "method": "method.json"
+  }
 }

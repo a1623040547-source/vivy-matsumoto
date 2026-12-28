@@ -13,6 +13,7 @@ import org.json.JSONObject
 
 @Composable internal fun SeedPage(host:Main,zh:Boolean) {
     fun t(en:String,cn:String)=if(zh) cn else en
+    var mode by remember { mutableStateOf("") }
     val store=remember{MatsuStore(host)}
     val target=remember{host.skills.target()}
     val k=target.getString("id")
@@ -50,18 +51,25 @@ import org.json.JSONObject
     }
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         SkillIcon(host.skills.artwork("matsumoto","heartseed"),"♥",Modifier.size(64.dp))
-        SkillTitle(t("Heartseed","心种"))
-        Text(t("Project · ","当前工程 · ")+target.getString("path"))
-        SkillNote(t("Carries choices, dates, last reaction, round, method and both companions’ counts and last hashes. No source, chat, credentials or permissions. Only local Downloads or device storage.","携带选款、日期、上次反馈、轮次、方法版本和两位伙伴的计数与末次指纹。不含源码、对话、凭据或权限。仅限本机下载或设备存储。"))
+        if(mode.isEmpty()){
+            SkillNote(t("Move choices and verification records between devices. Chats and files stay here.","将选择与核验记录带到另一台设备。聊天和工程文件留在这里。"))
+            TextButton(onClick={mode="save"}){Text(t("Save to this device","保存到本机"))}
+            TextButton(onClick={mode="load"}){Text(t("Restore from a file","从文件恢复"))}
+            return@Column
+        }
+        Text(t("Project · ","当前工程 · ")+target.getString("path").substringAfterLast('/'))
         if(incoming==null) {
+            SkillNote(if(mode=="save")t("Includes choices, dates, feedback, method versions, counts and fingerprints.","包含选择、日期、反馈、方法版本、计数和文件指纹。") else t("For encrypted files enter the passphrase first.","如文件已加密，请先填写口令。"))
             OutlinedTextField(value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
                 label={Text(t("Passphrase (optional)","口令（可选）"))},visualTransformation=PasswordVisualTransformation())
+            if(mode=="save") {
             SkillNote(if(pass.isBlank())t("No encryption. Anyone with the file can read it.","未加密。获得文件的人均可读取。")
                 else t("Keep the passphrase. Lost keys cannot be recovered.","请保管口令，丢失后无法恢复。"))
             Button(enabled=!busy && (pass.isEmpty() || pass.isNotBlank() && pass.length>=8),
                 onClick={message="";save.launch("Matsumoto.heartseed")}){Text(t("Save locally","保存到本机"))}
-            OutlinedButton(enabled=!busy,onClick={message="";load.launch(arrayOf("*/*"))}){Text(t("Inspect a file","检查文件"))}
-            if(pass.isNotEmpty() && pass.length<8)SkillNote(t("Use at least 8 characters to export.","导出口令至少 8 个字符。"))
+            } else OutlinedButton(enabled=!busy,onClick={message="";load.launch(arrayOf("*/*"))}){Text(t("Inspect a file","检查文件"))}
+            TextButton(enabled=!busy,onClick={mode="";message="";pass=""}){Text(t("Cancel","取消"))}
+            if(mode=="save" && pass.isNotEmpty() && pass.length<8)SkillNote(t("Use at least 8 characters to export.","导出口令至少 8 个字符。"))
         } else {
             val packet=requireNotNull(incoming)
             val data=packet.getJSONObject("state")

@@ -9,6 +9,13 @@ public class MatsuModelTest {
   }
   public static void main(String[] args)throws Exception{
     long day=86400000L, now=1700000000000L;
+    JSONObject plain=report(0), target=new JSONObject();
+    plain.remove("b");
+    try{MatsuModel.publish(target,plain);throw new AssertionError();}catch(MatsuModel.ReportError ok){}
+    check(target.length()==0);
+    plain.remove("a");plain.remove("c");
+    MatsuModel.publish(target,plain);
+    check(!target.getJSONObject("report").has("a"));
     JSONObject s=new JSONObject();
     try {
       MatsuModel.publish(s,report(0).put("result",new String(new char[161]).replace('\0','x')));

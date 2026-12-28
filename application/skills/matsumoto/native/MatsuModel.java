@@ -121,6 +121,7 @@ public final class MatsuModel {
         JSONObject report=new JSONObject();
         Set<String> options=new HashSet<>();
         for(String field:new String[]{"goal","result","evidence","next","a","b","c"}) {
+            if (field.length()==1 && !request.has("a") && !request.has("b") && !request.has("c")) continue;
             Object raw=request.opt(field);
             if(!(raw instanceof String)) throw new ReportError("invalid_"+field);
             String value=((String)raw).trim();
