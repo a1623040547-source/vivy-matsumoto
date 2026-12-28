@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-private enum class PreviewAudio { Idle, Loading, Reading, Unavailable }
+internal enum class PreviewAudio { Idle, Loading, Reading, Unavailable }
 
 /** Created without binding a service. Only an explicit tap may start synthesis. */
-private class PreviewReader {
+internal class PreviewReader {
     var state by mutableStateOf(PreviewAudio.Idle)
         private set
     private val main = Handler(Looper.getMainLooper())
