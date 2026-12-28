@@ -1,19 +1,17 @@
-# 心种 · Heartseed V1
+# Heartseed v1
 
-![心种](../artwork/heartseed/96.png)
+![Heartseed](../artwork/heartseed/96.png)
 
-松本 → 心种。先核对当前工程、选款与伙伴引用，再保存到本机。收件时先检查文件，再确认来源和替换目标。口令丢失无法恢复。文件和口令都不交给聊天模型。Android 文件管理器可能按通用二进制文件显示，专属图标目前用于松本页面。
+In **Matsumoto → Heartseed**, check the project and selected direction before exporting. The Android file picker may display a generic binary file. Keep both file and passphrase out of chat, Git, and shared folders.
 
-## 保存边界
+The file carries the current round, choice, feedback, up to 48 dated choices, method version, and the last digest and change count for each companion. Disabling learning preserves prior history. Clear it before export if needed. Reports, source files, free text, chat, inferred preferences, permissions, accounts, credentials, and schedules are excluded.
 
-- 固定打包当前工程的轮次、最后一次选款与好评或改版、最多 48 条选款及日期、方法版本、两位伙伴的变化计数和末次 SHA-256。关闭学习会保留已有历史，导出前可先清空。未开启学习也可能存在本轮显式选择。
-- 排除报告正文、项目文件、任意文字、聊天、模型估计、身份与权限、连接、口令、定时任务。引用只用于比较，不能恢复原项目文件。先在新设备单独取得目标工程及兼容的三个 Skill。不会恢复完整对话、每次协作日志或角色能力权重。
-- V1 的个人数据视为私密。空口令写入明文及完整性校验，任何拿到文件的人都可读写。非空导出口令至少 8 字符，建议长随机口令。只支持本机系统文档提供者，未实现网上传输或备份。
-- 恢复替换目标工程松本记录与伙伴摘要，移除旧报告。需先撤回跟进并另行检查 Core 是否还存在定时任务。恢复时不自动授权，重新开启后按有效事实计算模型。跨三个偏好文件的写入有异常回滚，进程在写入中被强制终止时不能承诺原子性。
-- 格式校验无法确认发送人，导入可信来源前先备份目标。不要将文件放入工程、Git、聊天附件或公共目录。
+Install the target project and compatible packages first. Back up the destination, cancel follow-ups, and check the Core schedule. Import replaces project preferences and companion summaries and removes the previous report. It grants no permissions. Write failures trigger rollback, but process termination can interrupt the three writes. Verify the sender separately.
 
-## 二进制索引
+An empty passphrase leaves the contents readable and modifiable by anyone with the file. Use a long random passphrase of at least eight characters. Lost passphrases cannot be recovered. Only local document providers are supported.
 
-网络字节序。最大 1024 字节。头部为 HSEED、格式版本 1、套件、方法版本 1、潮汐灯塔版本 1、星空观测站版本 1。套件 0 校验 SHA-256，套件 1 用随机 16 字节盐、12 字节随机数、PBKDF2-HMAC-SHA256 600000 次和 AES-256-GCM，含头部认证。只有白名单字段，按序读取，不解析可执行内容。
+## File format
 
-载荷为轮次、当前选择、反馈、选票数量，接续各票的轮次、毫秒时间与选择，最后是两组计数及非空时的摘要。缺失、未知版本、超长、截断、重复轮次或不匹配的口令直接拒绝。将来按版本先迁移到临时对象，再检查并经本人确认落地。当前仅支持 V1。
+Network byte order, at most 1,024 bytes. Header fields are HSEED, format 1, suite, method 1, Proof 1, and Lens 1. Suite 0 uses a SHA-256 checksum. Suite 1 authenticates the header and uses a random 16-byte salt, a 12-byte nonce, PBKDF2-HMAC-SHA256 with 600,000 iterations, and AES-256-GCM.
+
+The payload contains round, choice, feedback, vote count, each vote's round, timestamp in milliseconds and choice, then two counters and their optional digests. The reader rejects unsupported versions, missing or truncated data, excess length, duplicate rounds, and incorrect passphrases.

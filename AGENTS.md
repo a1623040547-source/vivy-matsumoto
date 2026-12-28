@@ -1,3 +1,7 @@
-# Matsumoto（松本）
+# Matsumoto
 
-仅在独立工作区改动。以实际入口、用户结果、反例、排除项及预算定义任务。先复现，按风险拆无冲突工作。授权不足时停相关动作并继续可逆部分。检查者独立走交互并核对导出。失败最多自动修复两轮。只把合成数据写入测试证据。个人数据、数据库、凭据和宿主副本不得进入 Git。宿主能力通过现有 Core 契约发现，源码改造另提。发布前执行 README 中的测试并复核产物与远端修订。
+Use an isolated worktree. Start from a user task, its visible result, counterexamples, exclusions, and cost. Reproduce first, then split independent work by risk. Pause operations that lack authorization and continue safe work. Stop after two unsuccessful automated repairs.
+
+Discover host services through Core. Coordinate host changes with Vivy. Keep pages, collaboration state, and interactions here. Verify through the real entry point and have an independent reviewer check the result and exports. Run the checks in README.md and compare artifacts with their remote revision before delivery.
+
+Write engineering and usage documentation in English. Preserve original-language evidence and localized product assets. Commit only synthetic test data. Never commit personal data, databases, credentials, or host copies.

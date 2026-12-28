@@ -1,21 +1,12 @@
-# 邀请卡工作室 · 独立浏览器复核
+# Desktop browser review
 
-原型使用独立临时库，测试人员从浏览器打开本地工作室。唯一预先配置是启用测试服务器及独立浏览器，未注入作品或偏好。Chrome 159.0.8154.113、Playwright Core 1.58.2、Node 25.6.1，使用临时浏览器配置与合成活动名，禁止页面请求其他站点。
+[Review log and file digests](review-session.json) · [Preferences](review-preferences.png) · [Interrupted request](review-interrupted.png) · [Final selection](review-done.png)
 
-## 已验证
+The reviewer checked opting in, correcting and withdrawing a choice, turning learning off and clearing history. Previously saved preferences survived a later edit with learning off. Clearing preferences preserved the invitation. A failed revision left the previous download available. A lost creation receipt followed by resubmission produced one project.
 
-- [首次制作](review-desktop.png)只需活动主题。无反馈时正常完成，三款缩略图可区分。放大后和预览使用同一图源。[展开证据](review-evidence.png)能看到标题、版面估算、文件结构和制作记录。浏览器实际下载的 SVG 经独立解析，标题、画布及预览原文匹配，含零宽连接符的 👩‍🎨 标题也逐字保留。
-- [320 像素宽](review-narrow.png)主操作可见，[向下滚动](review-comparison.png)可检查三版、跳过和验证。320、360、390、768、1280 像素测试均无页面横向溢出。Tab 在偏好对话框内移动，Escape 可退出。没有观察到催促表态、人格推断或虚构进度。此项仅覆盖已见文案。
-- [偏好](review-preferences.png)初始关闭，主动开启后可写想法、删除旧记录，刷新后保留修正。选择 C 再撤回会清除该项偏好并保留预览。选 B 后新活动默认先看 B。早期版本关闭后回旧项目改选 C 会误删已存 B，修复后原记录保留，新项目恢复默认 A。取消清空保留记录，确认清空后刷新没有旧记录，原作品仍能下载。文字想法仅供查看。
-- 用浏览器中断一次重做请求，旧稿依然可下载，首次英文故障提示已改成[中文恢复说明](review-interrupted.png)。重试后导出摘要改变，暂停跨一次轮询仍保持，继续后可[确认定稿](review-done.png)。另让一次创建真实落库后丢失回执，原表单重提仅新增一个项目。
-
-## 复现
-
-仅在可丢弃的本地库执行，会创建若干测试项目、保存并清空偏好。设置 CHROME 指向 Chrome 可执行文件，PLAYWRIGHT_CORE 指向可信的 playwright-core 目录。用独立终端启动服务及测试。
+Use a disposable database. Set CHROME and PLAYWRIGHT_CORE to a trusted browser and its driver. Run the two commands in separate terminals.
 
 ```sh
 python3 -B matsumoto.py --db "$(mktemp -d)/review.sqlite" --port 39751
 node tests/independent.mjs http://127.0.0.1:39751 --isolated
 ```
-
-[本轮检查与下载摘要](review-session.json)记录各步结果。测试在实际前端和服务端执行，故障仅由浏览器对一次请求或响应的拦截产生。未测物理触屏、完整读屏流程、长时间留存、后台制作中强制停止、连续三次引擎失败后的人机恢复、跨窗口并发重试。通过这组任务不代表用户心理负担或实际创作满意度已经改善。参阅[研究和反例](../docs/behavior.md)。

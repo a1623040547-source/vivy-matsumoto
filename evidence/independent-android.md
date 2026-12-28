@@ -1,8 +1,7 @@
-# Android 独立复核
+# Independent Android artifact review
 
-**结论**　回读源码、补丁内容与协议回执一致。仅复核现存文件，未接触设备，未独立证明 APK 签名、二进制一致性或真实模型执行。
+[Source comparison](android-checks.txt) · [Protocol trace](android/protocol.txt)
 
-- 632 团队发布件和下载副本 SHA-256 均为 `9da61c656aa4891b2a20612a9d219b72e980bb7b87e0de37e7a7776513b6ff3c`。以发布件复跑 `python3 -B tests/readback.py "$APK632" .lab/final.json`，329 项源码文本完全相同，另 1 份项目绑定按 JSON 映射一致。独立按新增文件逐段解析三份补丁，灯塔 3、观测站 3、松本 11 个文件均与回读对应路径一致。[摘要记录](android-checks.txt)
-- 六张截图中，rooms、preference 显示两个伙伴入口、1 次选择 C 和 0 次可评估预测。seedReload 显示明文心种、来源未验证和替换前确认，单凭此图不能推断已恢复。finalChat、result、revise 显示协议回执、第 2 轮报告及已选修改。此次不能据此推断自动返工完成或长期偏好有效。
-- second.log 与 [测试夹具](../tests/android_probe.py) 对照，发现工具后读到 C，提交报告并回读状态修订 2。页面显示的工程修订 4 与内部状态修订属于不同字段。每小时任务登记、列表回读和删除得到确认，未观察到实际触发、模型推理或本地授权撤回。
-- 摘要 d3447410… 对应松本清单。报告中的随身包验收文字由测试夹具提供，[桌面独立验证](fieldkit.md)另有记录。该摘要未绑定随身包文件，且比较时 A 为按重量，报告 A 为只保留必需品，不能宣称手机核验了同一组三个方案或完成了手机浏览器测试。
+The reviewer compared existing files for the build 632 baseline. The release and downloaded copies shared SHA-256 `9da61c656aa4891b2a20612a9d219b72e980bb7b87e0de37e7a7776513b6ff3c`. The test matched 329 source entries byte for byte and compared one project binding as JSON. All three package deltas matched their source paths (3 Proof, 3 Lens and 11 Matsumoto files).
+
+The review covered screenshots and protocol receipts, not an independent device run, signature verification, binary equivalence, or live model behavior. See [current checks](android.md).

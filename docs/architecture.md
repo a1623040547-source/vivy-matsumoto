@@ -1,66 +1,17 @@
-> 本文记录历史 Mac 0.1 实验。当前 Android 0.2 的工程隔离、组合关系与实装边界见 [架构图](architecture.html) 与 [验收](../evidence/android.md)。
+# Desktop invitation studio
 
-# 一个人的工作室，三种生命周期
+This first experiment runs locally for one person on a trusted Mac. For the Android application see the [project overview](../README.md) and [Vivy integration](../integration/README.md).
 
-**项目保存作品，个人模型保存可撤回的证据，执行者只拿本轮决定。** 当前限定一台 Mac、一个本机用户和邀请卡一个领域。实线为本机已实现的流向，虚线为待接的宿主边界。
+Run `python3 matsumoto.py --open --port 0` with Python 3.9 or later. Stop with Ctrl+C. State lives in local.sqlite. The browser requires no external service.
 
-```mermaid
-flowchart TB
-  U["本人 · 目标 / 作品 / 反馈"] --> P
-  subgraph W["项目工作区 · 可暂停"]
-    P["目标与版本"] --> J["事务认领 · 超时回收"]
-    J --> D["A / B / C 制作"]
-    D --> V{"逐份校验"}
-    V -->|通过| R["可下载作品 · 证据"]
-    V -->|最多重试两次| J
-  end
-  R --> U
-  U -->|主动开启| C
-  subgraph M["个人模型 · 本机私有"]
-    C["授权与删除"] --> F["事实 · 选择 / 操作 / 想法"]
-    F -->|仅选款 · 增量去重| S["带来源的时序信号"]
-    S --> H["倾向及不确定性"]
-    H --> B["策略 · 首展 / 提问方式"]
-    B --> E["冻结预测与后续选择对照"]
-    F --> E
-  end
-  B -->|新项目只取决定| P
-  U -->|纠正或撤回| C
-  A["Vivy Agent · 项目与环境 · schedule"] -.授权切片.-> B
-  A -.按工程验收.-> V
-  style M fill:#fef3df,stroke:#c99456
-  style W fill:#e9f5ee,stroke:#377765
-```
+A project holds its brief, render attempts, revisions and selected output. A worker claims a job, renders alternatives, checks the result and retries recoverable failures. Interrupted work can resume. The viewer can change direction, pause or download. Titles are limited to 100 characters. Text measurements are approximate and depend on local fonts.
 
-## 证据如何变成一次决定
+Personalization starts off. Only consented choices inform subsequent ordering. An explicit selection overrides an estimate. A private note stays outside ranking. Test both a change of taste and revoked consent before relying on personalization.
 
-1. 在本机开启前，项目只保存完成工作所需的状态。开启不回溯，不采集其他 App、停留时长、设备画像或聊天。每个项目只有一个当前选款投票，重复改选替换旧票。采用或返工是操作事实，想法是个人笔记，两者均无投票权。跳过、撤回清除该项目投票。关闭后不再写入或用于新项目，旧记录仍按原期限过期。点删除或清空可主动移除。个人记录删除不等于项目文件删除，旧作品、制作记录和当时首展说明保留。
-2. 授权事件与项目修订同事务写入 SQLite。写入后立即更新，运行期间每 30 秒再核对缺失信号及到期事实。按事实 ID 去重，删事实时外键级联撤销信号。停机不采集，重启补处理本机事实。90 天淘汰操作与选款，想法保留至删除。无离线常驻承诺。数据库依赖本机账户与文件权限，没有另做应用层加密或多用户隔离。
-3. 对每款从权重 1 起算，加入过去 90 天每个有效项目的一票，权重每 14 天减半。按三款总权重归一化，第一与第二相差不足 0.10 则弃权，使用默认 A。至少四票、首位份额超过 0.60、最近一次没有反例才降低提问强度。阈值是可复现实验参数，尚未经人群校准。强偏好也不关闭探索。当前项目手动选择优先于跨项目预测，其他领域不共享审美假设。
-4. 新项目展示前冻结预测。只有实际改选或明确点选才配对，统计命中次数及分母，弃权与无反馈不计命中。单次反例立即解除收敛措辞。停用或删除时放弃未配对预测。旧项目被纠正后模型重算，不能改写既往成品。选择存在首展位置偏差，记录反映交互下的选择，不足以辨认内在品味。
-5. 运行时将频繁动作留在个人域，执行者只需推荐款和问题形式，不读原始历史。原型界面与本机服务同属信任边界，界面能够读取全部项目和记录。规模扩大前把素材按需加载并对记录分页。只用于本人信任的本机，回环服务没有独立身份认证。
+## Design decisions
 
-## 团队如何工作
+- [Double Diamond](https://www.designcouncil.org.uk/resources/the-double-diamond/) informed the move from an activity goal to tangible alternatives. A comparison changes multiple visual properties, so it cannot establish a single cause.
+- [Time-dependent preferences](https://courses.ischool.berkeley.edu/i290-dm/s11/SECURE/p89-koren.pdf) informed the use of decaying counts for small samples.
+- [Multi-agent engineering](https://www.anthropic.com/research/multi-agent-research-system) motivates independent review where it matters. The invitation renderer and its deterministic checks need no model.
 
-| 触发 | 负责的判断 | 证据与停止条件 |
-|---|---|---|
-| 新目标 | 协调者找真实入口，产品研究提出最可能推翻方案的反例，行为研究检查是否用诱导换取反馈 | 入口、原版、反例、授权边界。普通问题可跳过 |
-| 高不确定性 | 拆出相互独立的候选与验收工作。低风险机械制作复用确定性程序 | 候选版本、验证方法与成本上限。互相依赖的写操作串行 |
-| 未达预期 | 优先保留可用结果，说明当前影响和具体修复，再复验 | 自动失败最多两次重试。主动点换版另起一轮。反馈不等同于通过技术验收 |
-| 合并前 | 独立复核者从真实入口交互，行为研究检查误归因、恢复和撤回 | 需要同一版本的实际交付证据。截图和启动日志不能单独证明通过 |
-
-本轮由独立设计、制作、行为研究与浏览器复核、集成分工执行。原型服务持久化的是确定性制作任务，未运行常驻模型团队。SQLite 中项目修订、租约和结果一起落库，12 秒租约超时后可重领，暂停或重领产生的新修订使旧结果失效。模型调用、对外发送等非幂等动作不能套用这个自动重试规则。
-
-## 与 Vivy 的边界
-
-0.2.1 基线为 Vivy c4acc0d，规范 634.1。根包声明两个成员，分别交付清单与原生工具。三个包通过 Creator 读取 Git binary literal 补丁，清单指向同目录的 icon.png，iconSampling 为 nearest。图标由 SkillIcon 统一处理。通过 core_info 查看实际可用项，按工程权限选择 project_list、project_read、project_edit。完整访问环境已有 Core 多 Agent 能力时使用子线程，独立检查只读候选，父线程汇总并回导，不能仅凭派发成功判通过。缺失委派能力就明确标记单执行者。按可用性用 ui_preview.check/render、设备入口与独立工程构建回执验证。只有明确授权的周期工作才使用当前会话 schedule，撤销先停止新任务，进行中的操作逐项核实。项目产物用已有 Git 管理。
-
-当前 Android 已实现三个编译型 Skill 的原生页面和本地存储。学习按项目显式开启，每轮只保留一次可纠正选择，最多 48 条、90 天。跨项目授权与通用事件采集仍属后续设计。复用会话与工程绑定，需要 Core 确认能否提供按目的、身份、工程、授权世代查询的最小事件增量，以及在用户撤销时令已发出的读取句柄失效。每个采集源提供单调游标与去重 ID，周期任务提交时再次检查授权世代。不同项目默认隔离，只有明确允许的同领域信号可进入个人模型。跨项目统计只暴露带有效期的决定、证据数量与反例标志。按账号切换、撤销中断、投毒输入、过期模型建立反例。避免新增私有包管理器、模型代理、移动端后台服务或额外常驻轮询。
-
-## 研究取舍
-
-- [Design Council 双钻](https://www.designcouncil.org.uk/resources/the-double-diamond/) 启发先确认需解决的问题，再并排呈现可使用的方案。三张卡同时改变多个视觉因素，只用于发现方向，不做单因素因果推断。
-- [Anthropic 多 Agent 工程复盘](https://www.anthropic.com/research/multi-agent-research-system) 讨论并行探索、委派边界与额外开销。只在相互独立且有验收价值时增加角色，固定渲染和检查不需模型。
-- [LangChain 记忆综述](https://www.langchain.com/blog/memory-for-agents) 区分经历、事实知识与工作方法。这里分别存放事件、可撤销估计和版本化策略，笔记不变成指令。
-- [Koren 时间动态建模](https://courses.ischool.berkeley.edu/i290-dm/s11/SECURE/p89-koren.pdf) 提醒偏好随时间变化。个人样本少，选用可解释的衰减计数，未移植协同过滤或训练人群模型。
-- [行为研究与反例](behavior.md) 补充认知负担、选择、纠错和挫折恢复的证据及局限。
+See [behavior checks](behavior.md) and the [paired experiment](../evidence/results.md).
