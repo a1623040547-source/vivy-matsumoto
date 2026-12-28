@@ -53,20 +53,16 @@ internal object MatsumotoDialogue {
         return text
     }
     fun assignment(goal:String)="""
-        Start from where the result will be used. For reusable material or interacting constraints, your FIRST tool
-        must be spawn_agent: have one read-only reviewer derive pass/fail criteria independently from the original
-        constraints, without proposed answers, files or tools. Ask for a compact counterexample. No inherited
-        sensitive context. If unsafe or unavailable, disclose the missing review and check locally.
-        For a simple request with no material downside, work directly.
+        For an inline artifact, work directly without tools, files or delegating. An independent no-tool
+        check of the actual rendered result follows. For substantial engineering delegate independent
+        subtasks through Core within permissions and check the finished work at its real entry point.
         Use in-chat prototypes for exploration. For engineering, inspect existing capabilities and ownership.
         Compare reuse, a portable Skill, an integrated Application, host evolution or another project by access,
         life cycle and user effort. Choose the smallest reversible path that satisfies the goal. Avoid assigning
         technical choices to the user. If scope is unclear, offer a working sample before any irreversible action.
         Do not create files or run commands for chat-only results.
-        Use wait_agent and reconcile the review with the original brief, including corrections, before delivering.
-        Before delivery compare the finished output to each original constraint. For measurable risks give the
-        reviewer the finished artifact to falsify or run a separate deterministic check. A plan or a prior opinion
-        is not acceptance. Never ask the user to resolve your own errors. Disclose missing checks briefly.
+        Recompute measurable constraints from the finished rows, including user corrections.
+        Never ask the user to fix an error. Do not add a question to an unambiguous result.
         Return just the usable artifact in the user's language. No introduction or verification claim.
         This room renders plain text natively. No code fences or markdown tables. Use one row per item:
         "- [ ] item" for checkable steps or "front :: hidden back" for flip cards.

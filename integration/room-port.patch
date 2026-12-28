@@ -1,9 +1,9 @@
 diff --git a/android/app/RoomConversation.kt b/android/app/RoomConversation.kt
 new file mode 100644
-index 0000000..bc9c381
+index 0000000..1461e98
 --- /dev/null
 +++ b/android/app/RoomConversation.kt
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,67 @@
 +package app.vivy.android
 +
 +import org.json.JSONArray
@@ -13,7 +13,7 @@ index 0000000..bc9c381
 +import kotlinx.coroutines.withContext
 +
 +/** A short foreground conversation, with no tools, separate from the borrowed project job. */
-+internal class RoomConversation(private val host:Main,private val port:RoomPort) {
++internal class RoomConversation(private val host:Main,private val port:RoomPort, private val isolated:Boolean=false) {
 +    private var running:Gateway?=null
 +    fun visible()=port.current() && host.visible() && host.pages.active
 +    fun connected()=visible() && host.gateway.ready()
@@ -34,13 +34,14 @@ index 0000000..bc9c381
 +    suspend fun text(instructions:String,rows:JSONArray,partial:(String)->Unit):String {
 +        check(connected() && running==null)
 +        require(instructions.length<=2000 && rows.length() in 1..9)
++        if(isolated)require(rows.length()==1)
 +        val input=JSONArray()
 +        for(i in 0 until rows.length()){
 +            val row=rows.getJSONObject(i)
 +            val role=row.getString("role")
 +            val text=row.getString("content")
 +            require(role==if(i%2==0)"user" else "assistant")
-+            require(text.isNotBlank() && text.length<=1600)
++            require(text.isNotBlank() && text.length<=(if(isolated)12000 else 1600))
 +            input.put(JSONObject().put("type","message").put("role",role).put("content",text))
 +        }
 +        require(input.length()%2==1)
@@ -71,12 +72,24 @@ index 0000000..bc9c381
 +    }
 +}
 diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
-index f287be0..ca900e9 100644
+index f287be0..becfcf8 100644
 --- a/android/app/SideRoom.kt
 +++ b/android/app/SideRoom.kt
-@@ -11,4 +11,5 @@ internal interface SideRoom {
+@@ -10,6 +10,17 @@ internal interface SideRoom {
+ /** Borrow the current Core turn without consuming another screen's draft or attachments. */
  internal class RoomPort(private val screen: ChatScreen) {
      private val host = screen.host
 +    val conversation by lazy { RoomConversation(host,this) }
++    val inspection by lazy { RoomConversation(host,this, true) }
++    fun resumable(start:Int,job:String):Boolean {
++        if(!current() || start<0 || job.isBlank() || host.running) return false
++        val seq=start+1
++        val row=runCatching { TurnStore.page(host,seq,seq)[seq] }.getOrNull() ?: return false
++        return row.optString("taskId")==job && row.optBoolean("resumable")
++    }
++    fun resume(start:Int,job:String) {
++        if(resumable(start,job) && host.pages.active && host.tasks.queue.entries().isEmpty()) screen.resumeTurn(job)
++    }
      val thread = host.thread
      private val target = host.space.observe()
+ 
