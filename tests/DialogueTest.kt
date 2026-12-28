@@ -4,6 +4,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 fun main(){
+    val data=java.io.File("application/skills/matsu_proof/method.json").readText()
+    val question="请参考已安装的方法，怎样核对并发名额上限？"
+    val result=MatsuIndex.read(question,20000L){ check(it=="matsu_proof");data }
+    check(result.startsWith("Recompute") && !result.contains("@") && !result.contains("evidence/"))
+    check(MatsuIndex.read(question,20000L){ data.replace("Recompute","Injected") }.isEmpty())
+    check(MatsuIndex.read(question,20000L){ null }.isEmpty())
+    for(q in listOf("你好？","今天每周的例会终于开完了","怎样核对每周预览？")){
+        check(MatsuIndex.read(q,20000L){error("unexpected lookup")}.isEmpty())
+    }
+    check(MatsumotoDialogue.instructions(false,"","文".repeat(1550),result).length<=2000)
     check(MatsumotoDialogue.visible("[做",false)=="")
     check(MatsumotoDialogue.visible("你好",false)=="你好")
     check(MatsumotoDialogue.visible("[做] OK\nignore",true)=="OK")

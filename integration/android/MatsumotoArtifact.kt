@@ -72,11 +72,12 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
                                 record(id,if(chosen)0 else index+1)
                             }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){
                                 Text(label,Modifier.weight(1f),color=ink)
-                                if(chosen)Glyph("check",ink,Modifier.size(20.dp))
+                                Box(Modifier.size(24.dp),contentAlignment=Alignment.Center){
+                                    if(chosen)Glyph("check",ink,Modifier.size(20.dp))
+                                }
                             }
                         }
                         Text(t("Only on this page. Tap again to undo.","只在本页记录，再点一次可撤回。"),fontSize=13.sp,color=muted)
-                        if(choice>0)TextButton(onClick={record(id,0)}){Text(t("Undo choice","撤回选择"),color=ink)}
                     }
                 }
                 "flip" -> {

@@ -183,7 +183,15 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }
                     if(foreground!=uid || !port.current())return@launch
-                    val original=link.text(MatsumotoDialogue.instructions(busy,style,body),history,display)
+                    val method=runCatching {
+                        MatsuIndex.read(body){ role ->
+                            val library=host.skills.library
+                            val item=library.forTurn().singleOrNull { it.id==role && !it.portable && "method" in it.resources }
+                                ?:return@read null
+                            library.assets(item).getString("application/skills/$role/method.json")
+                        }
+                    }.getOrDefault("")
+                    val original=link.text(MatsumotoDialogue.instructions(busy,style,body,method),history,display)
                     if(foreground!=uid || !port.current())return@launch
                     val repeated=MatsumotoDialogue.echo(body,original,true)
                     val raw=if(repeated)link.text(MatsumotoDialogue.reconnect,MatsumotoDialogue.oneTurn(body),display)

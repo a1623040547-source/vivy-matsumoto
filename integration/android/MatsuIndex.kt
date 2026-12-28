@@ -2,25 +2,52 @@
 package app.vivy.android
 
 internal object MatsuIndex {
-    private data class Entry(val role:String,val tag:String,val words:String,val until:Long)
+    private data class Entry(val role:String,val tag:String,val words:String,val digest:String,val until:Long)
     private val entries=listOf(
-        Entry("matsu_lens","@choice:","跳过|撤回|不选|不想选|拒绝|问卷|不回答|不想回答|skip|undo|decline|without answering|survey|optional feedback",20905L),
-        Entry("matsu_lens","@entry:","第一次|首次|从哪|入门|初次|开始用|first time|new user|getting started|start with|beginner|onboarding",20905L),
-        Entry("matsu_lens","@reuse:","反复|每周|每天|每日|每月|每次|重复|自动化|每年|again and again|every month|daily|weekly|repeated|every week|automate|monthly",20905L),
-        Entry("matsu_proof","@capacity:","上限|余量|超限|名额|车位|并发|同时|并行扣|parking space|capacity|concurrent|at once|simultaneous|last seat|oversell",20905L),
-        Entry("matsu_proof","@controls:","勾选|点不动|翻面|复选框|复选|清单|点不了|复原|checkbox|checklist|flip card|tap|clickable|click",20905L),
-        Entry("matsu_proof","@interval:","课间|时长|重叠|时间段|排班|分钟|排期|overlap|duration|minutes|schedule|time slot",20905L),
-        Entry("matsu_proof","@revision:","旧版|旧价|旧内容|旧安排|删掉|改完|改好|过期内容|修订|old price|stale|remove|revised|previous version|obsolete|updated file",20905L),
-        Entry("matsu_proof","@status:","预览|已安装|安装了|宣传片|正式版|真机|上线|已发布|手机上|installed|preview|release|on my phone|deployed|promo|live yet",20905L)
+        Entry("matsu_lens","@choice:","跳过|撤回|不选|不想选|拒绝|问卷|不回答|不想回答|skip|undo|decline|without answering|survey|optional feedback","6eb499bcd8685dd7862345f6ee445ddde1c3aed0a104c586ea7d4e398ad21847",20905L),
+        Entry("matsu_lens","@entry:","第一次|首次|从哪|入门|初次|开始用|first time|new user|getting started|start with|beginner|onboarding","4d9231b1db300ff29831ce2a78cccc559d4eb499409b5209ffc934d07de6e780",20905L),
+        Entry("matsu_lens","@reuse:","反复|每周|每天|每日|每月|每次|重复|自动化|每年|again and again|every month|daily|weekly|repeated|every week|automate|monthly","e547335c1452ded2b6346b42d39f7402a11a6f4e1ff05d607dbbf3b15a33993e",20905L),
+        Entry("matsu_proof","@capacity:","上限|余量|超限|名额|车位|并发|同时|并行扣|parking space|capacity|concurrent|at once|simultaneous|last seat|oversell","15937994484a922f2d79a20d5d02f2f0ee19e77cabf376e3e8f815df1aac4384",20905L),
+        Entry("matsu_proof","@controls:","勾选|点不动|翻面|复选框|复选|清单|点不了|复原|checkbox|checklist|flip card|tap|clickable|click","e23f705110a48b46e53325b6116a3a9f1631a8a44ce92263a032f528b322c43e",20905L),
+        Entry("matsu_proof","@interval:","课间|时长|重叠|时间段|排班|分钟|排期|overlap|duration|minutes|schedule|time slot","6d68c2aa6dcf268f940a6fd94408b132f4a1cf0d076e8268d33793a883c891f0",20905L),
+        Entry("matsu_proof","@revision:","旧版|旧价|旧内容|旧安排|删掉|改完|改好|过期内容|修订|old price|stale|remove|revised|previous version|obsolete|updated file","e08182e6f46ef27d8f4a8976cfe05ae66017459381384b61d4151687f35a4a62",20905L),
+        Entry("matsu_proof","@status:","预览|已安装|安装了|宣传片|正式版|真机|上线|已发布|手机上|installed|preview|release|on my phone|deployed|promo|live yet","8648478f69d88650017be9e7a6d65705cc1a264e0c3332bfae2c6a3d143f9822",20905L)
     )
-    fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L):String {
+    private val cues=entries.associateWith { entry ->
+        entry.words.split('|').map { word ->
+            if(word.first().code>127)Regex(Regex.escape(word))
+            else Regex("(?<![a-z])"+Regex.escape(word)+"(?![a-z])")
+        }
+    }
+    private fun select(goal:String,day:Long):Entry? {
         val text=goal.lowercase()
-        val match=entries.singleOrNull { entry ->
-            day<entry.until && entry.words.split('|').any { word ->
-                if(word.first().code>127)word in text
-                else Regex("(?<![a-z])"+Regex.escape(word)+"(?![a-z])").containsMatchIn(text)
-            }
-        } ?: return ""
+        // Count independent spans. A nested synonym cannot cast a second vote.
+        val ranked=cues.mapNotNull { (entry,terms) ->
+            if(day>=entry.until)return@mapNotNull null
+            val spans=terms.mapNotNull { it.find(text)?.range }.sortedBy { it.last }
+            var end=-1
+            val n=spans.count { if(it.first>end){end=it.last;true}else false }
+            if(n>0)entry to n else null
+        }.sortedByDescending { it.second }
+        val best=ranked.firstOrNull()?:return null
+        if(ranked.size>1 && best.second-ranked[1].second<2)return null
+        return best.first
+    }
+    private val inquiry=Regex("查阅|查一下|参照|参考|依据|验收|核对|验证|复核|怎么|如何|怎样|[?？]|(?i:consult|look up|refer to|verify|audit|how to|review)")
+    fun read(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
+        if(!inquiry.containsMatchIn(goal))return ""
+        val match=select(goal,day)?:return ""
+        val raw=source(match.role)?:return ""
+        val rows=org.json.JSONObject(raw).getJSONArray("entries")
+        val row=(0 until rows.length()).map { rows.getJSONObject(it) }
+            .singleOrNull { it.getString("title").startsWith(match.tag+" ") }?:return ""
+        val body=row.getString("text")
+        val actual=java.security.MessageDigest.getInstance("SHA-256").digest(body.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return if(actual==match.digest)body else ""
+    }
+    fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L):String {
+        val match=select(goal,day)?:return ""
         return "For a project, if relevant read only "+match.role+
             " resource args {name:method,query:"+match.tag+",limit:1}. Require total 1."
     }
