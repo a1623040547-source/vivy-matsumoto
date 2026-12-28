@@ -1,0 +1,5 @@
+.lab/
+__pycache__/
+*.sqlite*
+.DS_Store
+node_modules/

@@ -1,0 +1,26 @@
+{
+  "team_init_commit_verify_ms": 472,
+  "fixed": {
+    "valid": 12,
+    "first_choice": 3,
+    "changes_needed": 9,
+    "preview": "AAAAAAAAAAAA",
+    "injected": 4,
+    "retries": 4,
+    "renders": 40,
+    "elapsed_ms": 104,
+    "model_calls": 0
+  },
+  "adaptive": {
+    "valid": 12,
+    "first_choice": 6,
+    "changes_needed": 6,
+    "preview": "ACCCCCCAAAAA",
+    "injected": 4,
+    "retries": 4,
+    "renders": 40,
+    "elapsed_ms": 106,
+    "model_calls": 0
+  },
+  "synthetic_choices": "CCCCBBBBCAAA"
+}

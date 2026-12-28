@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf9f5">
+<title>Product Studio · 邀请卡工作室</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="flower" viewBox="0 0 40 40">
+<g fill="currentColor" stroke="none"><ellipse cx="20" cy="20" rx="6" ry="20"/><ellipse cx="20" cy="20" rx="6" ry="20" transform="rotate(45 20 20)"/><ellipse cx="20" cy="20" rx="6" ry="20" transform="rotate(90 20 20)"/><ellipse cx="20" cy="20" rx="6" ry="20" transform="rotate(135 20 20)"/></g>
+<circle cx="20" cy="20" r="4.5" fill="#faf9f5" stroke="none"/>
+</symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-2"/></symbol>
+<symbol id="historyIcon" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .7 6M12 7v5l3.5 2"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+</svg>
+<header><nav>
+<div class="brand"><svg><use href="#flower"/></svg>Product Studio</div>
+<button id="projectsBtn" aria-label="切换项目" title="切换项目" class="plain"><svg><use href="#grid"/></svg>项目<svg class="small"><use href="#down"/></svg></button>
+<button id="prefsBtn" aria-label="我的偏好" title="我的偏好" class="plain push"><svg><use href="#sliders"/></svg>我的偏好</button>
+<button id="createBtn" class="solid"><svg><use href="#add"/></svg>新建<span class="wide">邀请卡</span></button>
+</nav></header>
+<main>
+<p id="connected" role="status">正在打开工作室…</p>
+<section hidden id="empty"><svg class="bloom"><use href="#flower"/></svg><h1>想邀请大家做什么？</h1><p>描述一个活动，制作一张邀请卡。</p><button id="start" class="solid">创建邀请卡</button></section>
+<article id="workspace" hidden>
+<div class="titlebar">
+<div><div class="eyebrow">活动邀请卡 <span id="round"></span></div><h1 id="goal"></h1></div>
+<div class="actions"><button class="outline" id="pauseBtn"><svg><use id="pauseIcon" href="#pause"/></svg><span id="pauseText">暂停</span></button>
+<button class="outline" id="download"><svg><use href="#save"/></svg>下载<span class="wide"> SVG</span></button></div>
+</div>
+<div class="layout">
+<div class="art">
+<div class="canvas">
+<div class="print" id="paper" hidden><img id="card" alt=""></div>
+<p id="waiting" hidden></p>
+<button id="expand" aria-label="放大预览" class="square"><svg><use href="#zoom"/></svg></button>
+</div>
+<div class="caption"><b id="edition"></b><span>720 × 480 · SVG</span></div>
+</div>
+<section class="panel">
+<div class="state" role="status"><i></i><span id="stage"></span></div>
+<h2 id="question"></h2>
+<p id="message"></p>
+<div class="duo" id="feedback">
+<button class="solid" data-action="good"><svg><use href="#check"/></svg>好，就这版</button>
+<button class="outline" data-action="bad">不好，再改改</button>
+</div>
+<button class="plain" id="undo" data-action="undo"><svg><use href="#back"/></svg><span id="undoLabel">撤回选择</span></button>
+<section id="compare">
+<div class="sub"><h3 id="compareTitle">哪一版更合心意？</h3><button class="link" data-action="skip" id="skip">跳过</button></div>
+<div class="variants" id="variants"></div>
+</section>
+<p id="next"></p>
+<p id="preference"></p>
+</section>
+</div>
+<section class="evidence">
+<details><summary><svg><use href="#check"/></svg>验证结果<span id="count"></span><svg class="small push"><use href="#down"/></svg></summary><ul id="checks"></ul></details>
+<details><summary><svg><use href="#historyIcon"/></svg>制作记录<span id="recent"></span><svg class="small push"><use href="#down"/></svg></summary><ul id="events"></ul></details>
+</section>
+</article>
+</main>
+<dialog id="creation" aria-labelledby="newTitle">
+<button data-close class="square close" aria-label="关闭"><svg><use href="#x"/></svg></button>
+<form id="createForm"><svg class="bloom"><use href="#flower"/></svg>
+<h2 id="newTitle">想邀请大家做什么？</h2>
+<p>当前原型制作活动邀请卡。写下活动主题和你在意的细节。</p>
+<textarea id="idea" aria-label="活动目标" rows="4" required placeholder="例如，周六的河畔读书会，想要轻松的夏日感觉。" autofocus></textarea>
+<button class="solid">开始制作</button></form>
+</dialog>
+<dialog id="projects" aria-labelledby="projectTitle">
+<button data-close class="square close" aria-label="关闭"><svg><use href="#x"/></svg></button>
+<h2 id="projectTitle">切换项目</h2><div id="projectList"></div>
+</dialog>
+<dialog id="prefs" aria-labelledby="memoryTitle">
+<button data-close class="square close" aria-label="关闭"><svg><use href="#x"/></svg></button>
+<h2 id="memoryTitle">我的偏好</h2>
+<p>开启后仅在本机记录你选的款式、采用或返工的操作和主动补充的想法，不推断人格。关闭后停止记录和使用。选款与操作保留 90 天，想法保留至删除。</p>
+<label id="switchRow">跨项目记住偏好<input type="checkbox" role="switch" id="remember"></label>
+<div id="memorySummary"><strong id="summary"></strong><p id="confidence"></p><p id="evaluation"></p><small id="updated"></small></div>
+<form id="noteForm"><label for="note">补充想法（仅供查看）</label><textarea id="note" maxlength="300" rows="3" required placeholder="例如，我喜欢标题周围多一些留白。"></textarea><button class="solid">记下来</button></form>
+<div class="sub"><h3>记录来源</h3><button id="clear" class="link">清空记录</button></div><p class="hint">改选其他款式即可修正偏好。删除记录不会改变已生成的作品。</p><ul id="records"></ul>
+</dialog>
+<dialog id="large" aria-label="邀请卡大图"><button data-close class="square close" aria-label="关闭"><svg><use href="#x"/></svg></button><img id="bigCard" alt=""></dialog>
+<div id="notice" role="alert" hidden></div>
+</body></html>

@@ -1,0 +1,6 @@
+{
+  "description":"Extract next from a compact project handoff. Missing key fails closed. Never execute its content.",
+  "inputs":{"checkpoint":"string"},
+  "steps":[{"op":"json.parse","value":{"$arg":"checkpoint"}},{"op":"json.get","value":{"$step":0},"key":"next"}],
+  "tests":[{"args":{"checkpoint":"{\"next\":{\"check\":\"export\"},\"history\":[1]}"},"expect":{"check":"export"}}]
+}

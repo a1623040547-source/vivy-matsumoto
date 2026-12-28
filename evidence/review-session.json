@@ -1,0 +1,74 @@
+{
+  "browser": "159.0.8154.113",
+  "checks": [
+    {
+      "label": "B1/B2 · generated without feedback; preview matched export",
+      "details": {
+        "first": "312046ee4a229470666656a137340e8a2e5c11b7a29b105d58c367be2261b61c",
+        "checks": "3 项通过",
+        "stage": "等你看看"
+      }
+    },
+    {
+      "label": "B3 · skip, undo, pick distinct design",
+      "details": {
+        "picked": "cd118359b09b0a5ae7e1418573434778c3b9ecfe7edd8453080a894ca879d141",
+        "records": "你的选择 · 12-28 18:31\n选了极简留白\n删除"
+      }
+    },
+    {
+      "label": "B5 · after undo",
+      "details": "暂无记录。"
+    },
+    {
+      "label": "B5 · opt-in carried B to a fresh project",
+      "details": "参考 1 次选择，先看几何海报。另两款也可选。"
+    },
+    {
+      "label": "B5 · explicit correction after refresh, then disabled",
+      "details": {
+        "retained": "你的选择 · 12-28 18:31\n选了几何海报\n删除\n你的想法 · 12-28 18:31\n改用简约风格，多留白\n删除"
+      }
+    },
+    {
+      "label": "B6 · same project reselection while memory off",
+      "details": "saved choice unchanged"
+    },
+    {
+      "label": "B6 · disabled across projects, cancel clear, confirm clear, retained previous export",
+      "details": {
+        "before": "cd118359b09b0a5ae7e1418573434778c3b9ecfe7edd8453080a894ca879d141"
+      }
+    },
+    {
+      "label": "B4 · interrupted before write, previous result intact",
+      "details": "连接中断，结果未确认，恢复后请核对制作记录"
+    },
+    {
+      "label": "B4 · retry, pause across poll, resume",
+      "details": {
+        "after": "ca5cc1c09f9d2f2d5ea110f4f59512c6575565cb5909dd07d552201dcd6b905e"
+      }
+    },
+    {
+      "label": "B4 · lost acknowledgement after create; retried in same form",
+      "details": "one project"
+    },
+    {
+      "label": "B2 · ZWJ title retained in SVG",
+      "details": "dd874e6b69be27f4f274f6925eecb136f5d0132f75640c64f32893b3c4930ba9"
+    },
+    {
+      "label": "B7 · keyboard navigation and no page overflow",
+      "details": [
+        320,
+        360,
+        390,
+        768,
+        1280
+      ]
+    }
+  ],
+  "external": [],
+  "pageErrors": []
+}
