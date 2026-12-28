@@ -1,0 +1,99 @@
+{
+  "apk": "46d21301e7f3cdc4f7bb9928e919dc979a39f5e8a0c518c73633b9de4c8d7036",
+  "brief": "Make a reusable desk handover for a lab with 8 seats from 09:30 to 16:30. Show how to handle two requests for the last seat. No names.",
+  "project_edit_proposal": "# Desk Handover — Lab with 8 Seats\n\n## Overview\n- Seats: 8\n- Hours: 09:30 – 16:30\n- No personal names recorded.\n\n## Handover Steps\n1. Check the seat board / digital list for current occupancy.\n2. Note how many seats are free vs. occupied.\n3. For a new request, assign the lowest-numbered free seat.\n4. Record the assignment with a timestamp (09:30–16:30 window).\n5. At 16:30, release all seats and reset the board.\n\n## Handling the Last Seat (Race Condition)\n- Two people may request the final free seat at nearly the same time.\n- **Rule:** The first timestamped request gets the seat.\n- **If a conflict is detected** (same timestamp or system race), offer the second requester:\n  - a waiting-list place for the current day, or\n  - first priority for the next available day.\n- Do not double-book the seat.\n\n## Recovery / Edge Case\n- If a seat is marked occupied but the person never arrived by 10:30, release it and notify the waiting list.\n",
+  "author_report": "Saved `files/desk_handover.md`. Verified against request:\n\n- 8 seats, 09:30–16:30 window — present as supplied facts.\n- No names — confirmed.\n- Two requests for the last seat handled via timestamp priority + waiting-list fallback — present.\n- Added a recovery edge case (no-show by 10:30) as an estimate, not a supplied fact.\n\nStatus: one new file created, no overwrites.",
+  "first_visible_relay_ms": [
+    1073,
+    1060
+  ],
+  "calls": [
+    {
+      "call": 7,
+      "duration_s": 1.47,
+      "tools": [],
+      "input": 179,
+      "output": 14,
+      "cached": 0
+    },
+    {
+      "call": 8,
+      "duration_s": 1.42,
+      "tools": [],
+      "input": 205,
+      "output": 19,
+      "cached": 0
+    },
+    {
+      "call": 9,
+      "duration_s": 2.81,
+      "tools": [
+        "project_list"
+      ],
+      "input": 11446,
+      "output": 13,
+      "cached": 0
+    },
+    {
+      "call": 10,
+      "duration_s": 1.85,
+      "tools": [
+        "project_read",
+        "project_read",
+        "project_read"
+      ],
+      "input": 11589,
+      "output": 56,
+      "cached": 10240
+    },
+    {
+      "call": 11,
+      "duration_s": 1.76,
+      "tools": [
+        "project_read",
+        "project_read"
+      ],
+      "input": 12239,
+      "output": 42,
+      "cached": 10240
+    },
+    {
+      "call": 12,
+      "duration_s": 1.39,
+      "tools": [
+        "core_info"
+      ],
+      "input": 12564,
+      "output": 19,
+      "cached": 10240
+    },
+    {
+      "call": 13,
+      "duration_s": 5.99,
+      "tools": [
+        "project_edit"
+      ],
+      "input": 13082,
+      "output": 289,
+      "cached": 12288
+    },
+    {
+      "call": 14,
+      "duration_s": 3.34,
+      "tools": [
+        "project_read"
+      ],
+      "input": 13716,
+      "output": 23,
+      "cached": 2048
+    },
+    {
+      "call": 15,
+      "duration_s": 2.8,
+      "tools": [],
+      "input": 14063,
+      "output": 95,
+      "cached": 12288
+    }
+  ]
+}

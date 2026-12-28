@@ -82,6 +82,14 @@ suspend fun main(){
     document="10:00 • 24 本 • 4 周"
     check(local("10:00 24本").figures()==listOf("4周"))
     check(local("10:00 24本\n4周").display()==NO_FINDING && inspected==prior)
+    val trial=JSONObject(File("evidence/team/lab672.json").readText())
+    document=trial.getString("project_edit_proposal")
+    val replay=local(trial.getString("brief"))
+    check(replay.figures()==listOf("10:30") && inspected==prior)
+    document=document.replace("10:30","16:30")
+    check(replay.figures().isEmpty())
+    // A policy can still be wrong even if all quantities match.
+    check(local(trial.getString("brief")).display()==NO_FINDING)
     println("PASS local note, amended brief, no inspection and stale figure removal")
     println("PASS SourceReference paging, identity, revocation, drift, tampering, cancellation, quoted evidence, and quantity discrepancies")
 }

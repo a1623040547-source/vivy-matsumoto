@@ -4,7 +4,7 @@ The Vivy maintainer owns the host build, version number, signing and distributio
 
 ## Authorized build
 
-The conversation experiment requires [the bounded host port](room-port.patch) on Vivy 3a3e9fa in an isolated checkout. Apply with `git apply --index` and review before changing the local pin. Unmodified hosts should keep their existing release pin. Use Vivy's BUILDING.md for SDK, JDK, compiler and runtime inputs. In a clean Vivy checkout with the native room contract, run:
+This private trial requires Vivy 3a3e9fa plus the host maintainer’s **host-port.patch** (SHA-256 `6cd096751690c9df3cf740341422a3c1d3eb8da1fb1a26d991f3c09e4a172304`). The earlier conversation-only adapter lacks saved-note receipts. Use an isolated authorized checkout and the host's BUILDING.md. Keep the production pin unchanged.
 
 ```sh
 git submodule update --init --checkout -- modules/matsumoto
@@ -16,6 +16,12 @@ VIVY_OUT="$PWD/../private-out" gradle --offline --no-build-cache -PskillModules=
 The two revisions must match. The builder uses the pinned application/skills packages and integration/android sources. It sets the room entry point, records module ownership, and respects conflicting project bindings. Do not put credentials in the checkout or build arguments. A public build omits the property and uses a different output directory. It requires no private files.
 
 Compare same-revision builds with `python3 tests/verify_room.py PUBLIC_APK PRIVATE_APK` from this repository at the pinned revision or an identical module tree. A third argument accepts the corresponding unmounted source.json. The private APK contains **readable source**. Restrict access to authorized recipients.
+
+## Saved notes
+
+At the root of a local project with full access, type the brief and choose **+ → Send to Vivy to create note**. This sends a normal project task to the configured model. Core permissions still apply. Only the follow-up comparison runs locally. Ordinary Send does not issue a receipt. Recheck reads the same saved revision without submitting another task. Missing or stale receipts cannot certify a result.
+
+Only one changed files/ Markdown or text note up to 12,000 UTF-16 units can be read. The comparison flags up to three recognized times or quantities absent from the original request and accepted changes. Derived numbers may be valid. Swapped values, missing conditions and semantic mistakes require separate review.
 
 ## Ownership and recovery
 

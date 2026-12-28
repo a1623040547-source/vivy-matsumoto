@@ -90,3 +90,13 @@ The new [test author set](../methods/blind.json) was scored after freezing 79bdb
 ### Decision for #037
 
 Replay the same frozen six batches with `tools/shortlist.py` after `tools/replay.sh`. Across 96 requests and 48 controls in fresh, unseen and blind, strict local selection hit 27 with zero mismatches. Adding reranking hit 70 with 23 mismatches (11 controls). Requiring agreement with the leading local candidate, two signals, 1.6× separation and a single inquiry hit 37 with one mismatch on a control. This retrospective filter is not a fresh model evaluation. Keep strict foreground selection. On an existing project turn only, offer at most one supported identifier for optional reading. No additional model turn. Actual project reads and downstream task quality still need observation.
+
+### Android 672 · #036–038 · rejected for release
+
+Fresh API 35 install, private b8f2514 with the maintainer's receipt patch. The installed APK matched the build byte for byte and all 33 module entries matched. [Synthetic brief, edit proposal, author report and usage](team/lab672.json). The edit request alone does not establish byte equality with the saved document.
+
+Kimi K2.6 via the isolated TLS relay answered “Hi” and [a walking comment during work](team/during672.png) in one call each, no method body or follow-up question. First visible text at the relay took 1,073 and 1,060 ms, before device rendering. Core had accepted the task but its first provider call followed the second chat. No concurrent inference claim.
+
+At a fresh local project root, [the explicit menu action](team/menu672.png) submitted a note to Core. Seven provider calls consumed 88,699 input tokens (57,344 cached) and 537 output tokens. Two chats cost another 417 tokens. The relay capped calls after project_read. Increasing the test allowance let Core retry the same turn. No second edit. No role method read or specialist agent observed. Five unrelated or preparatory reads before writing were too costly.
+
+The local receipt check flagged an invented 10:30 cutoff. Covering the page invalidated it. Manual recheck restored it without another model call. [Cold reopening after force-stop with relay off](team/cold672.png) restored it again. No test of process death during a write. The reported “estimate” is a mandatory rule in the proposed edit. Equal timestamps still lack a unique winner and next-day priority was invented. Independent agent review rejected the handover. The report needs clearer separation from the local check. No automated semantic acceptance, user signoff or production release.
