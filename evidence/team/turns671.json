@@ -1,0 +1,57 @@
+[
+  {
+    "context": 0,
+    "response": "[聊] 好久不见，最近天气变了不少。",
+    "first": 879,
+    "sentence": 1226,
+    "total": 1234,
+    "prompt": 370,
+    "completion": 15,
+    "reads": 0,
+    "request": "嗨，好久不见！"
+  },
+  {
+    "context": 0,
+    "response": "[答] 第一场：09:00–09:45\n第二场：09:55–10:40\n第三场：10:50–11:35\n\n总用时：2小时35分钟",
+    "first": 910,
+    "sentence": 1341,
+    "total": 1905,
+    "prompt": 479,
+    "completion": 45,
+    "reads": 1,
+    "request": "请核算从九点开始连续三场各四十五分钟的面试，场间各留十分钟，列出每场起止时间和总用时。"
+  },
+  {
+    "context": 0,
+    "response": "[答] Cuatro trabajos simultáneos de cuatro licencias cada uno suman 16 licencias, lo cual supera el límite de 12. Pueden ejecutarse a la vez tres trabajos como máximo (3 × 4 = 12 licencias, ocupando el total disponible).",
+    "first": 978,
+    "sentence": 1631,
+    "total": 2314,
+    "prompt": 288,
+    "completion": 74,
+    "reads": 1,
+    "request": "El clúster de renderizado comparte doce licencias. Comprueba si cuatro trabajos simultáneos que consumen cuatro licencias cada uno superan el límite e indica cuántos pueden ejecutarse a la vez."
+  },
+  {
+    "context": 0,
+    "response": "[答] 7:40 pm plus 105 minutes is 9:25 pm, plus 20 minutes discussion ends at 9:45 pm. Yes, you finish by ten.",
+    "first": 866,
+    "sentence": 1751,
+    "total": 1854,
+    "prompt": 254,
+    "completion": 42,
+    "reads": 1,
+    "request": "The film starts at 7:40 pm and runs for 105 minutes, with a 20-minute discussion right after. Can we finish by ten?"
+  },
+  {
+    "context": 0,
+    "response": "[聊] 跳过了问卷，吃碗面也挺好。",
+    "first": 915,
+    "sentence": 1283,
+    "total": 1294,
+    "prompt": 376,
+    "completion": 17,
+    "reads": 0,
+    "request": "今天那份问卷我跳过了，直接去吃了碗面。"
+  }
+]
