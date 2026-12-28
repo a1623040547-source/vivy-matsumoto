@@ -63,7 +63,7 @@ internal object MatsumotoRoom:SideRoom {
                 delay(900)
             }
         }
-        LaunchedEffect(messages){delay(120);scroll.scrollTo((scroll.maxValue-480).coerceAtLeast(0))}
+        LaunchedEffect(messages){delay(120);scroll.scrollTo(if(messages.length()<3)0 else (scroll.maxValue-600).coerceAtLeast(0))}
         val report=state.optJSONObject("report")
         val feedback=state.optString("feedback")
         Column(Modifier.fillMaxSize().imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -79,7 +79,7 @@ internal object MatsumotoRoom:SideRoom {
                     val m=messages.getJSONObject(i)
                     Text(m.getString("input"),Modifier.align(Alignment.End).fillMaxWidth(.88f)
                         .background(Color(0xffe6f0eb),RoundedCornerShape(18.dp)).padding(14.dp),color=ink)
-                    if(m.has("reply"))Text(m.getString("reply"),lineHeight=23.sp)
+                    if(m.has("reply"))Text(m.getString("reply").replace("**",""),lineHeight=23.sp)
                     else SkillNote(if(working)t("Working in Vivy…","Vivy 正在处理…")
                         else t("No reply yet. Check the chat before retrying.","尚未收到回复，请先查看会话状态。"))
                 }

@@ -25,7 +25,13 @@ assert not any(p.startswith(('external/','tests/','evidence/','.lab/')) for p in
 print('Public APK excludes private files. Private APK matches',len(expected),'module entries.')
 if len(sys.argv)==4:
     common=json.loads(Path(sys.argv[3]).read_text())
-    assert common|expected==private
+    refs='.skill/skills.json'
+    pins=json.loads(common.get(refs,'{}'))
+    for n in ('matsumoto','matsu_proof','matsu_lens'):
+        pins[n]=json.loads(expected['application/skills/'+n+'/skill.json'])['version']
+    assert pins==json.loads(private[refs])
+    assert common|expected|{refs:private[refs]}==private
+    print('Project bindings checked',pins)
     print('All',len(common),'files in the unmounted host seed match.')
 for p in sys.argv[1:3]:
     print(hashlib.sha256(Path(p).read_bytes()).hexdigest(),Path(p).stat().st_size)
