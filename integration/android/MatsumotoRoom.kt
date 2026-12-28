@@ -236,6 +236,8 @@ internal object MatsumotoRoom:SideRoom {
                     if(!update(uid){
                         it.put("reply",reply).put("mode",MatsumotoDialogue.mode(raw)).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
+                        else if(!busy && MatsumotoDialogue.mode(raw) in setOf("[稿]","[答]") &&
+                            MatsumotoReview.reconcile(it,body,reply))Unit
                         else if(!repeated && MatsumotoDialogue.mode(raw)=="[答]" && MatsumotoDialogue.inlineChecks(body,reply))it.put("inlineChecks",true)
                         else if(MatsumotoDialogue.needsCheck(raw)){
                             val inspection=JSONObject().put("inspectionOnly",true).put("procedure",MatsumotoDialogue.mode(raw)=="[稿]")
@@ -405,7 +407,15 @@ internal object MatsumotoRoom:SideRoom {
                     if(work!=null){
                         val result=work.optString("reply")
                         if(result.isNotEmpty()){
-                            if(work.optString("review")=="summary"){
+                            if(work.optString("review")=="recomputed"){
+                                SkillNote(t("Recalculated from your figures · Draft","按原始数字重算 · 草稿"))
+                                SelectionContainer { Text(result,color=ink,fontSize=16.sp,lineHeight=23.sp) }
+                                var original by remember(uid){mutableStateOf(false)}
+                                TextButton(onClick={original=!original}){
+                                    Text(if(original)t("Hide initial draft","收起初稿") else t("Initial draft · unchecked","查看未核实的初稿"),color=ink)
+                                }
+                                if(original)Text(work.optString("candidate"))
+                            }else if(work.optString("review")=="summary"){
                                 if(work.optBoolean("localReview"))key(uid){
                                     SavedNoteCheck(port,m,host.pages.generation,zh)
                                 }else {
@@ -630,6 +640,11 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
     }
     SkillNote(status.ifEmpty{text("Checking figures locally…","正在本机核对数字…")})
     saved?.document()?.let { body ->
+        val facts=remember(brief){MatsumotoFacts.inspect(brief)?.check}
+        if(facts!=null && !facts.matches(body)){
+            SkillNote(text("Recalculated separately · Saved note unchanged","独立重算 · 未更改原文件"))
+            SelectionContainer { Text(facts.note,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp) }
+        }
         TextButton(onClick={expanded=!expanded}){
             Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
         }

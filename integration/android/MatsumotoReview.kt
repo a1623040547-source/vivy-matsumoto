@@ -49,6 +49,17 @@ Reply ONE short line under 45 words in the user's language. FIX|faults to correc
         }
     }
 
+    // Only a fresh inline response. Never infer changes to a host task or a saved document.
+    fun reconcile(entry:JSONObject,source:String,draft:String):Boolean {
+        if(entry.has("work") || entry.optString("input")!=source || draft.length>4000)return false
+        val facts=MatsumotoFacts.inspect(source)?:return false
+        val w=JSONObject().put("inspectionOnly",true).put("procedure",true).put("candidate",draft)
+        if(facts.check==null)w.put("review","held")
+        else w.put("review","recomputed").put("reply",facts.check.note)
+        entry.put("work",w).put("reply","")
+        return true
+    }
+
     fun enqueue(w:JSONObject,reply:String){
         if(w.optBoolean("localReview")){
             w.put("reply","local")
@@ -112,6 +123,10 @@ Reply ONE short line under 45 words in the user's language. FIX|faults to correc
 
     fun apply(w:JSONObject,raw:String,sources:List<String> = emptyList()){
         check(w.getString("review")=="checking")
+        if(w.optBoolean("procedure") && sources.any{MatsumotoFacts.inspect(it)!=null}){
+            w.put("review","held")
+            return
+        }
         val answer=raw.trim()
         if(w.optBoolean("procedure") && w.optBoolean("repair") && !w.has("cases")){
             val cases=runCatching {
