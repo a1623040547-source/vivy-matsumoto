@@ -1,0 +1,57 @@
+[
+  {
+    "request": 1,
+    "lane": "stream",
+    "success": true,
+    "first_token": 901,
+    "calls": [],
+    "prompt": 199,
+    "cached": 0,
+    "completion": 24,
+    "latency_ms": 1480
+  },
+  {
+    "request": 2,
+    "lane": "stream",
+    "success": true,
+    "first_token": 725,
+    "calls": [],
+    "prompt": 238,
+    "cached": 0,
+    "completion": 23,
+    "latency_ms": 1580
+  },
+  {
+    "request": 3,
+    "lane": "stream",
+    "success": true,
+    "first_token": 844,
+    "calls": [],
+    "prompt": 311,
+    "cached": 0,
+    "completion": 180,
+    "latency_ms": 4450
+  },
+  {
+    "request": 4,
+    "lane": "stream",
+    "success": true,
+    "first_token": 987,
+    "calls": [],
+    "prompt": 270,
+    "cached": 256,
+    "completion": 8,
+    "latency_ms": 990
+  },
+  {
+    "request": 5,
+    "lane": "stream",
+    "success": true,
+    "first_token": 738,
+    "calls": [],
+    "prompt": 331,
+    "cached": 256,
+    "completion": 219,
+    "latency_ms": 5040
+  }
+]

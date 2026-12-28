@@ -1,0 +1,5 @@
+Public APK excludes private files. Private APK matches 26 module entries.
+Project bindings checked {'matsumoto': '1.0.0', 'matsu_proof': '1.0.0', 'matsu_lens': '1.0.0'}
+All 317 files in the unmounted host seed match.
+79eb196a2dbb1d00f2f154460cbc7e7518de2d1e68daa309c288865b7a643291 137004976
+6e25f1b5a3ace84b293d418d8bca4c68b50aff5d5cac5c64ee69e1a5af269d6c 137148912

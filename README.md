@@ -40,7 +40,7 @@ do
 done
 ```
 
-[Sidebar evidence](evidence/room.md) · [Android checks](evidence/android.md) · [Core task and limitations](evidence/live.md) · [Offline rota](examples/rota/rota.html) · [Field kit](examples/fieldkit/index.html) · [Desktop experiment](docs/architecture.md)
+[Conversation trials](evidence/dialogue.md) · [Sidebar evidence](evidence/room.md) · [Android checks](evidence/android.md) · [Core task and limitations](evidence/live.md) · [Offline rota](examples/rota/rota.html) · [Field kit](examples/fieldkit/index.html) · [Desktop experiment](docs/architecture.md)
 
 ## License
 

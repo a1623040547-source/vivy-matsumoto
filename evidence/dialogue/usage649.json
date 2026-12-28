@@ -1,0 +1,133 @@
+[
+  {
+    "request": 1,
+    "lane": "stream",
+    "success": true,
+    "first_token": 698,
+    "calls": [],
+    "prompt": 194,
+    "cached": 0,
+    "completion": 11,
+    "latency_ms": 850
+  },
+  {
+    "request": 2,
+    "lane": "stream",
+    "success": true,
+    "first_token": 819,
+    "calls": [],
+    "prompt": 224,
+    "cached": 0,
+    "completion": 22,
+    "latency_ms": 1520
+  },
+  {
+    "request": 3,
+    "lane": "stream",
+    "success": true,
+    "first_token": 888,
+    "calls": [],
+    "prompt": 299,
+    "cached": 0,
+    "completion": 25,
+    "latency_ms": 1360
+  },
+  {
+    "request": 4,
+    "lane": "agent",
+    "success": true,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 11672,
+    "cached": 0,
+    "completion": 93,
+    "latency_ms": 4040
+  },
+  {
+    "request": 5,
+    "lane": "agent",
+    "success": true,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 11824,
+    "cached": 10240,
+    "completion": 1266,
+    "latency_ms": 20270
+  },
+  {
+    "request": 6,
+    "lane": "stream",
+    "success": true,
+    "first_token": 803,
+    "calls": [],
+    "prompt": 290,
+    "cached": 0,
+    "completion": 14,
+    "latency_ms": 1060
+  },
+  {
+    "request": 7,
+    "lane": "agent",
+    "success": true,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 13159,
+    "cached": 10240,
+    "completion": 1263,
+    "latency_ms": 20020
+  },
+  {
+    "request": 8,
+    "lane": "agent",
+    "success": true,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 13171,
+    "cached": 11824,
+    "completion": 1327,
+    "latency_ms": 20950
+  },
+  {
+    "request": 9,
+    "lane": "agent",
+    "success": true,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 14394,
+    "cached": 12288,
+    "completion": 1327,
+    "latency_ms": 21270
+  },
+  {
+    "request": 10,
+    "lane": "agent",
+    "success": true,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 15773,
+    "cached": 14336,
+    "completion": 156,
+    "latency_ms": 3770
+  },
+  {
+    "request": 11,
+    "lane": "agent",
+    "success": true,
+    "calls": [],
+    "prompt": 16076,
+    "cached": 14336,
+    "completion": 250,
+    "latency_ms": 4980
+  },
+  {
+    "request": 12,
+    "lane": "stream",
+    "success": false
+  }
+]
