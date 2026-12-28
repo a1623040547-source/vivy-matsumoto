@@ -38,13 +38,13 @@ internal object MatsumotoRoom:SideRoom {
         val clipboard=LocalClipboardManager.current
         val focus=LocalFocusManager.current
         val icon=remember(host){host.skills.artwork("matsumoto","icon")}
-        val project=remember { host.skills.target().getString("id") }
+        val project=remember(port) { host.skills.target().getString("id") }
         val store=remember { MatsuStore(host) }
         val prefs=remember { SkillUserSpace(host,id).data }
         var wording by remember { mutableStateOf(prefs.getString("wording."+project,"").orEmpty()) }
         val key="room."+project+"."+port.thread
-        var messages by remember { mutableStateOf(JSONArray(prefs.getString(key,"[]")!!)) }
-        var state by remember { mutableStateOf(store.read()) }
+        var messages by remember(key) { mutableStateOf(JSONArray(prefs.getString(key,"[]")!!)) }
+        var state by remember(key) { mutableStateOf(store.read()) }
         val draftKey = "$key.draft"
         var input by remember(draftKey) { mutableStateOf(prefs.getString(draftKey,"").orEmpty()) }
         var menu by remember { mutableStateOf(false) }
@@ -178,7 +178,7 @@ internal object MatsumotoRoom:SideRoom {
                 try{
                     val display:(String)->Unit={partial->
                         if(foreground==uid && !MatsumotoDialogue.echo(body,partial,false)){
-                            stream=MatsumotoDialogue.visible(partial,false)
+                            stream=MatsumotoDialogue.display(partial,false)
                             if(first==0L && stream.isNotEmpty())first=SystemClock.elapsedRealtime()-start
                         }
                     }
@@ -190,10 +190,10 @@ internal object MatsumotoRoom:SideRoom {
                         else original
                     if(foreground!=uid || !port.current())return@launch
                     if(repeated)check(MatsumotoDialogue.mode(raw) in setOf("","[聊]") && !MatsumotoDialogue.echo(body,raw,true))
-                    val reply=MatsumotoDialogue.visible(raw,true)
-                    check(reply.isNotBlank())
-                    val elapsed=SystemClock.elapsedRealtime()-start
                     val work=!busy && !repeated && MatsumotoDialogue.task(raw)
+                    val reply=MatsumotoDialogue.display(raw,true)
+                    check(work || reply.isNotBlank())
+                    val elapsed=SystemClock.elapsedRealtime()-start
                     if(!update(uid){
                         it.put("reply",reply).put("mode",MatsumotoDialogue.mode(raw)).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
@@ -288,8 +288,9 @@ internal object MatsumotoRoom:SideRoom {
                         update(uid){it.getJSONObject("work").put("review","large")}
                         continue
                     }
+                    val bound=MatsumotoReview.binding(key,entry)
                     val response=inspector.text(role,packet){}
-                    update(uid){ MatsumotoReview.apply(it.getJSONObject("work"),response) }
+                    update(uid){ MatsumotoReview.accept(key,it,bound,response) }
                 }catch(cancel:CancellationException){throw cancel}
                 catch(e:Exception){update(uid){MatsumotoReview.recover(it.getJSONObject("work"))}}
                 finally { timeout.cancel() }
@@ -507,7 +508,7 @@ internal object MatsumotoRoom:SideRoom {
                             contentDescription=t("Room options","对话选项")
                         }) { Glyph("add",ink,Modifier.size(22.dp)) }
                         AnchoredMenu(expanded=menu,onDismissRequest={menu=false},paper=Color.White){
-                            if(last?.has("elapsedMs")==true) DropdownMenuItem(
+                            if(last?.has("elapsedMs")==true && last.optString("mode")!="[做]") DropdownMenuItem(
                                 leadingIcon={Glyph("schedule",ink,Modifier.size(20.dp))},text={Text(t("Response timing","回复用时"))},onClick={
                                     menu=false
                                     note=t("First text ","首段文字 ")+last.optLong("firstMs")+" ms  ·  "+

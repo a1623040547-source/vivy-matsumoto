@@ -53,7 +53,7 @@
       }
     }
   },
-  "agentGuide": "Use readback on a non-sensitive final project text file. Test literals taken from the brief, not invented by the author. No private data. Read method when a change affects another person. fingerprint_file identifies other versions. Missing evidence is not acceptance.",
+  "agentGuide": "Test the actual revision. Readback tests literal constraints. Fingerprints identify files. Verify meaning separately. Select by the method index. Use action resource with name method, query @key and limit 1. No match: do not load unrelated methods.",
   "resources": {
     "method": "method.json"
   }

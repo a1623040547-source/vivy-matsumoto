@@ -45,24 +45,32 @@ HcmV?d00001
 
 diff --git a/application/skills/matsu_proof/method.json b/application/skills/matsu_proof/method.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..ba56ce16ae61f3c5c30501730454d82bd153942d
+index 0000000000000000000000000000000000000000..1ab4b341e11c4c8a62315e94fbbe53b8f0d2993a
 --- /dev/null
 +++ b/application/skills/matsu_proof/method.json
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,25 @@
 +{
-+  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
++  "description": "@capacity Capacity, simultaneous actions or shared counters @controls Checklist, flip card or control acceptance @interval Schedule boundaries or duration totals @revision Edited file, stale content or changed terms @status Preview versus installation, delivery claims",
 +  "entries": [
 +    {
-+      "title": "Independent review",
-+      "text": "Open the final version at the real entry point. Without the author’s explanation state the reader’s next action. Recompute one critical constraint and try one failure. Report expected, observed, version and what remains unknown."
++      "title": "@capacity Capacity, simultaneous actions or shared counters",
++      "text": "Recompute from the last confirmed state. Test exactly full, return one then request two, and two operators seeing one free place. Require serialized updates or a single ledger. Preserve the original policy. Do not silently choose partial acceptance, invent limits or let an exception contradict the main rule. Basis: Volunteer handbook failed the concurrent counterexample. Source: evidence/team/handbook.json. Review by 2027-03-28."
 +    },
 +    {
-+      "title": "Revision",
-+      "text": "Retest the correction and an unchanged invariant. Before claiming delivery compare the revision again. A lexical match may hide a contradictory instruction. Verify meaning separately. If stale, stop and reopen."
++      "title": "@controls Checklist, flip card or control acceptance",
++      "text": "Try the intended action and undo it. Count actual controls and compare with the original items. Reopen the same room to test persistence. A square printed as text fails. Report untested recovery separately. Basis: Noninteractive squares on 657. Source: evidence/voice/fail657.png. Review by 2027-03-28."
 +    },
 +    {
-+      "title": "Recovery",
-+      "text": "Fix the smallest failed condition. Stop after two failed repairs. Keep the last usable revision and disclose any unverified behavior. Never treat an unavailable interpreter as a successful execution."
++      "title": "@interval Schedule boundaries or duration totals",
++      "text": "Use final displayed rows. Convert to one time unit. Check start, end, each duration and every adjacency. Recompute the totals without consulting the author's arithmetic. Reject a correct total if intervals overlap or there is a gap. Basis: Workshop exceeded the requested end despite correct preliminary reasoning. Source: evidence/dialogue.md. Review by 2027-03-28."
++    },
++    {
++      "title": "@revision Edited file, stale content or changed terms",
++      "text": "Read the final file at its working path. Check one retained invariant, every retired detail, and the replacement. Compare revision again. A changed digest proves neither meaning nor usability. A summary alone proves no file change. Basis: An inline reviewer accepted a summary without access to the file. Source: evidence/team/android663.json. Review by 2027-03-28."
++    },
++    {
++      "title": "@status Preview versus installation, delivery claims",
++      "text": "Ask a reader to state what is actually running without showing the author's explanation. Compare that answer with the installed revision. A preview alone proves no installation. Withhold a release claim when the device version is unknown. Basis: Media editing desk review, reader effect unproven. Source: evidence/room.md. Review by 2027-03-28."
 +    }
 +  ]
 +}
@@ -189,7 +197,7 @@ index 0000000000000000000000000000000000000000..ba674bb4a5615ce0d897457874a55d91
 +}
 diff --git a/application/skills/matsu_proof/skill.json b/application/skills/matsu_proof/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..816ebda7b0401d5c451e5446e0a91b1f208eb96b
+index 0000000000000000000000000000000000000000..5af10bda76ae64c21034b3ad06b5fa72c1d2903a
 --- /dev/null
 +++ b/application/skills/matsu_proof/skill.json
 @@ -0,0 +1,60 @@
@@ -248,7 +256,7 @@ index 0000000000000000000000000000000000000000..816ebda7b0401d5c451e5446e0a91b1f
 +      }
 +    }
 +  },
-+  "agentGuide": "Use readback on a non-sensitive final project text file. Test literals taken from the brief, not invented by the author. No private data. Read method when a change affects another person. fingerprint_file identifies other versions. Missing evidence is not acceptance.",
++  "agentGuide": "Test the actual revision. Readback tests literal constraints. Fingerprints identify files. Verify meaning separately. Select by the method index. Use action resource with name method, query @key and limit 1. No match: do not load unrelated methods.",
 +  "resources": {
 +    "method": "method.json"
 +  }

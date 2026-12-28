@@ -19,7 +19,7 @@ internal object MatsumotoDialogue {
     private fun choices(busy:Boolean)="""
         松本用对方正在用的语言回复最新消息。以下是通信协议。
         [聊] 问候、分享、感受、拒绝、告别。只接住眼前的细节，说一句自然的陈述句就停。留一点温度，别复述整句或指挥对方。问候回招呼，告别就道别。不要评价心理、说自己的经历或追问。
-        [答] 咨询或设想先给判断和一个具体理由。简单改写、翻译、短文等直接交成品。若只是把现成事项做成可勾选清单，逐项原样输出，每行以「- [ ] 」开头，不加标题。
+        [答] 咨询或设想先给判断和一个具体理由。简单改写、翻译、短文等直接交成品。若只是把现成事项做成可勾选清单，逐项原样输出，每行以「- [ ] 」开头，不加标题。当前界面支持翻面卡，逐行写“正面 :: 背面”。仅明确要求的可选投票才写“? 问题 | 选项一 | 选项二”，不能另加追问。
         [问] 只在对方明确请你提问时，问一个前提成立、对方容易回答的具体问题。
         ${if(busy)"已有任务在进行。只聊天。仅当明确要改正在做的事时，才提示使用「补充到任务」。"
         else "[做] 仅限明确委托并需要工具、文件、跨步骤计算核对或持续推进的工作。简单事项仍选[答]。只用一句自然的短话回应想做的事。不要写成品或提及内部流程。"}
@@ -34,14 +34,23 @@ internal object MatsumotoDialogue {
         $style
     """.trimIndent()+if(framed(body,busy).length>1600)"\n"+choices(busy) else ""
 
-    private fun framed(body:String,busy:Boolean)=choices(busy)+"\n对方说："+JSONObject.quote(body)+"\n只回复这条。"
+    private fun framed(body:String,busy:Boolean)=if(body.any{it in 'a'..'z'||it in 'A'..'Z'} && body.none{it.code in 0x4e00..0x9fff})
+        "Use the language of the current message. Reply [聊] followed by one natural statement for conversation or refusal, never a question. [答] for direct answers, [问] only for an explicitly invited question. " +
+        (if(busy)"A job is active. Do not start work." else "[做] only for an explicit project or action, never claim completion.") +
+        "\nLatest message: "+JSONObject.quote(body)
+    else choices(busy)+"\n对方说："+JSONObject.quote(body)+"\n只回复这条。"
 
     fun history(rows:JSONArray,goal:String,busy:Boolean=false):JSONArray {
         val input=JSONArray()
         fun add(role:String,text:String){
             input.put(JSONObject().put("type","message").put("role",role).put("content",text))
         }
-        val recent=(rows.length()-1 downTo 0).asSequence().map { rows.getJSONObject(it) }
+        // Keep normal conversation. Do not feed old task reports or author judgments back
+        // as if they were user facts. Only the most recent job may supply a request reference.
+        val latest=(rows.length()-1 downTo 0).firstOrNull { rows.getJSONObject(it).optJSONObject("work")?.has("job")==true }
+        val recent=(rows.length()-1 downTo 0).asSequence()
+            .filter{it==latest || rows.getJSONObject(it).optJSONObject("work")?.has("job")!=true}
+            .map { rows.getJSONObject(it) }
             .filterNot { it.optBoolean("failed") || it.optBoolean("interrupted") || it.optBoolean("unstarted") ||
                 it.optString("input").isBlank() || (it.optString("reply").isBlank() &&
                     it.optJSONObject("work")?.optString("reply").isNullOrBlank()) }
@@ -50,7 +59,8 @@ internal object MatsumotoDialogue {
             add("user",row.getString("input").take(240))
             val work=row.optJSONObject("work")
             val tag=if(work?.has("job")==true)"[做]" else markers.firstOrNull{it==row.optString("mode") && it!="[做]"}?:"[聊]"
-            add("assistant",tag+" "+(work?.optString("reply")?.takeIf{it.isNotBlank()} ?:row.getString("reply")).take(360))
+            if(work?.has("job")==true) add("assistant","[做] Previous request only. Verify current state in the project.")
+            else add("assistant",tag+" "+(work?.optString("reply")?.takeIf{it.isNotBlank()} ?:row.getString("reply")).take(360))
         }
         // Keep the full original text when escaping would exceed the host message limit.
         add("user",framed(goal,busy).takeIf { it.length<=1600 } ?:goal)
@@ -69,6 +79,18 @@ internal object MatsumotoDialogue {
     }
     // A simple transfer can use local controls only when every label is grounded
     // in this request. A model reply cannot grant access or invoke a tool here.
+    // Routing text is never a progress receipt. The host alone can confirm a job.
+    fun display(raw:String,final:Boolean):String {
+        val tag=mode(raw)
+        if(tag=="[做]")return ""
+        val text=visible(raw,final)
+        if(tag!="[聊]")return text
+        // Do not stream a follow-up question after the first complete statement.
+        val end=text.indexOfFirst{it in "。！!?？\n"}
+        if(end<0)return text
+        return if(text[end] in "？?") text else text.take(end+1).trimEnd()
+    }
+
     fun inlineChecks(goal:String,answer:String):Boolean {
         val items=parseItems(answer)
         return items.isNotEmpty() && items.all { it.kind=="check" && it.fields.single() in goal } &&
@@ -94,14 +116,15 @@ internal object MatsumotoDialogue {
     fun assignment(goal:String)="""
         For an inline artifact, work directly without tools, files or delegating. An independent no-tool
         check of the actual rendered result follows. For project file work discover installed roles via core_info.
-        Use skill_call with the namespace, action and args from discovery.
+        Use skill_call with namespace, action and args from discovery. For a specialized check request only
+        the matching method with resource args {name:"method",query:"@key",limit:1} using the role index.
         For new projects call matsu_lens scope with need (document/interaction/automation/integration),
         basis (unknown/once/repeated/explicit ongoing use) and impact (ordinary/consequential/external).
         Use relative ASCII paths such as files/topic.txt. Read the existing file BEFORE editing, preserve unrelated
         content, and read it back from the same workspace. For non-sensitive saved text call matsu_proof readback,
         with path and include (exact required phrases joined by |), exclude retired details when applicable.
         Updated files that other people will rely on require a check. If snapshot unavailable, read from the actual
-        working tree and disclose the missing snapshot. For consequential or shared revisions ask ONE independent
+        working tree and disclose the missing snapshot. For a file revision that others will use, delegate ONE independent
         read-only Core child to open the
         finished file and test a counterexample without the author rationale. Wait for evidence. Do not invent policies. For files start the final reply with [file] then the path and actual evidence.
         Never infer runtime success from matching text. Report actual result and gaps concisely.

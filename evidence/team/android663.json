@@ -1,0 +1,218 @@
+[
+  {
+    "request": 1,
+    "calls": [],
+    "prompt": 356,
+    "completion": 15,
+    "cached": 0,
+    "elapsed": 1.29,
+    "ttft": 908,
+    "visible": 1065,
+    "sentence": 1285
+  },
+  {
+    "request": 2,
+    "calls": [],
+    "prompt": 393,
+    "completion": 22,
+    "cached": 0,
+    "elapsed": 1.36,
+    "ttft": 791,
+    "visible": 791,
+    "sentence": 986
+  },
+  {
+    "request": 3,
+    "calls": [],
+    "prompt": 522,
+    "completion": 22,
+    "cached": 0,
+    "elapsed": 1.53,
+    "ttft": 988,
+    "visible": 1041,
+    "sentence": 1414
+  },
+  {
+    "request": 4,
+    "calls": [
+      "core_info"
+    ],
+    "prompt": 11898,
+    "completion": 19,
+    "cached": 256,
+    "elapsed": 2.88
+  },
+  {
+    "request": 5,
+    "calls": [
+      "core_info",
+      "core_info",
+      "core_info"
+    ],
+    "prompt": 12086,
+    "completion": 53,
+    "cached": 10240,
+    "elapsed": 2.04
+  },
+  {
+    "request": 6,
+    "calls": [
+      "skill_call"
+    ],
+    "prompt": 13384,
+    "completion": 43,
+    "cached": 10240,
+    "elapsed": 2.03,
+    "action": "scope",
+    "outcome": {
+      "namespace": "matsu_lens",
+      "action": "scope",
+      "ok": true,
+      "data": {
+        "route": "reusable_document",
+        "acceptance": "Read the final file as its intended audience. Test a changed or removed detail.",
+        "reviewerLimit": 0,
+        "needsAuthorization": false,
+        "repairLimit": 2,
+        "basis": "caller_supplied",
+        "autoPromote": false
+      }
+    }
+  },
+  {
+    "request": 7,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 13519,
+    "completion": 20,
+    "cached": 12288,
+    "elapsed": 1.45
+  },
+  {
+    "request": 8,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 14035,
+    "completion": 637,
+    "cached": 12288,
+    "elapsed": 13.58
+  },
+  {
+    "request": 9,
+    "calls": [
+      "skill_call"
+    ],
+    "prompt": 14723,
+    "completion": 124,
+    "cached": 12288,
+    "elapsed": 3.27,
+    "action": "readback",
+    "outcome": {
+      "namespace": "matsu_proof",
+      "action": "readback",
+      "ok": false,
+      "code": "unavailable"
+    }
+  },
+  {
+    "request": 10,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 14922,
+    "completion": 26,
+    "cached": 14336,
+    "elapsed": 1.67
+  },
+  {
+    "request": 11,
+    "calls": [],
+    "prompt": 15552,
+    "completion": 93,
+    "cached": 14336,
+    "elapsed": 3.18
+  },
+  {
+    "request": 12,
+    "calls": [],
+    "prompt": 484,
+    "completion": 49,
+    "cached": 0,
+    "elapsed": 1.95,
+    "ttft": 997,
+    "visible": 997,
+    "sentence": 1831
+  },
+  {
+    "request": 13,
+    "calls": [],
+    "prompt": 587,
+    "completion": 40,
+    "cached": 0,
+    "elapsed": 1.89,
+    "ttft": 912,
+    "visible": 1069,
+    "sentence": 1890
+  },
+  {
+    "request": 14,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 17052,
+    "completion": 637,
+    "cached": 14336,
+    "elapsed": 12.15
+  },
+  {
+    "request": 15,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 17740,
+    "completion": 48,
+    "cached": 16384,
+    "elapsed": 2.22
+  },
+  {
+    "request": 16,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 17843,
+    "completion": 45,
+    "cached": 16384,
+    "elapsed": 1.82
+  },
+  {
+    "request": 17,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 17940,
+    "completion": 43,
+    "cached": 16384,
+    "elapsed": 1.99
+  },
+  {
+    "request": 18,
+    "calls": [],
+    "prompt": 18137,
+    "completion": 67,
+    "cached": 16384,
+    "elapsed": 2.52
+  },
+  {
+    "request": 19,
+    "calls": [],
+    "prompt": 394,
+    "completion": 120,
+    "cached": 256,
+    "elapsed": 3.24,
+    "ttft": 785,
+    "visible": 785,
+    "sentence": 1791
+  }
+]

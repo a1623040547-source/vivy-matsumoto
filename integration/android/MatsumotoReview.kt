@@ -40,6 +40,24 @@ checks, "front :: hidden back" for flips. No poll unless requested. No fences, h
         if(w.optString("review") in listOf("checking","queued"))w.put("review","paused")
     }
 
+    // Local correlation only. No project key, job identifier or author's rationale is sent.
+    fun binding(room:String,m:JSONObject):String {
+        val w=m.getJSONObject("work")
+        val local=JSONArray().put(room).put(m.getString("uid")).put(w.optString("job"))
+            .put(w.optString("request")).put(w.getString("candidate")).put(packet(m))
+        return java.security.MessageDigest.getInstance("SHA-256").digest(local.toString().toByteArray())
+            .joinToString(""){"%02x".format(it)}
+    }
+    fun accept(room:String,m:JSONObject,bound:String,raw:String) {
+        val w=m.getJSONObject("work")
+        if(w.optString("review")!="checking")return
+        if(runCatching{binding(room,m)}.getOrNull()!=bound || w.optBoolean("awaitingChange")){
+            w.put("review","paused")
+            return
+        }
+        apply(w,raw)
+    }
+
     fun packet(m:JSONObject):JSONArray {
         val w=m.getJSONObject("work")
         val rows=JSONArray()

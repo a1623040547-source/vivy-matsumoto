@@ -65,7 +65,16 @@ for(const [id,title,route,action] of [
   assert.equal(role.ui.home,route)
   const pack=vm.runInNewContext(kit+'\nskillPackage(combined,id)',{combined,id})
   pack.validate()
-  assert.equal(pack.resource('method').entries.length,3)
+  const resource=pack.resource('method')
+  const methods=id==='matsu_lens'?['choice','entry','reuse']:['capacity','controls','interval','revision','status']
+  assert.equal(resource.entries.length,methods.length)
+  const read=vm.runInNewContext(kit+'\n'+intelligence+'\nsession={state:skillState({skills:[role]}),projectId:"fixture"}; a=>skillResource(a,session.state.skills[0])',{role,call:()=>({ok:true,resource})})
+  for(const key of methods){
+    const result=read({namespace:id,name:'method',query:'@'+key,limit:1})
+    assert.equal(result.total,1)
+    assert.ok(result.entries[0].title.startsWith('@'+key+' '))
+  }
+  assert.equal(read({namespace:id,name:'method',query:'@summary_only'}).total,0)
   assert.equal(role.actionSpecs[action].effect,'read')
   const child=vm.runInNewContext(kit+'\n'+intelligence+'\nsession={state:skillState({skills:[role]}),projectId:"fixture"};a=>environment.invoke({op:"skill",...a})',{role})
   const listing=child({action:'list'}).skills[0]

@@ -35,6 +35,27 @@ fun main(){
         r.enqueue(report,summary)
         check(report.getString("review")=="summary" && !report.has("evidence"))
     }
+    val source=JSONObject().put("uid","owner").put("input","check x").put("author","bias")
+        .put("work",JSONObject().put("job","job-1").put("candidate","- [ ] x").put("review","checking"))
+    val expected=r.binding("project1/thread1",source)
+    val verdict="PASS|1,0,0|one item"
+    for(i in 0..6){
+        val copy=JSONObject(source.toString())
+        val call=copy.getJSONObject("work")
+        val room=when(i){0->"project2/thread1";1->"project1/thread2";else->"project1/thread1"}
+        when(i){
+            2->call.put("job","job-2")
+            3->call.put("changes",JSONArray().put("replace x"))
+            4->call.put("candidate","- [ ] y")
+            5->call.put("awaitingChange",true)
+            6->copy.put("uid","other")
+        }
+        r.accept(room,copy,expected,verdict)
+        check(!call.has("reply") && call.getString("review")=="paused")
+    }
+    check(!r.packet(source).toString().contains("bias"))
+    r.accept("project1/thread1",source,expected,verdict)
+    check(source.getJSONObject("work").getString("reply")=="- [ ] x")
     val large=JSONObject()
     r.enqueue(large,"x".repeat(4001))
     check(!large.has("reply") && large.getString("review")=="large")

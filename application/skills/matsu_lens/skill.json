@@ -63,7 +63,7 @@
       }
     }
   },
-  "agentGuide": "Use scope for a new engineering request before selecting the deliverable. Derive need from the actual use, basis only from evidence. For ordinary chat skip this role. Read method when intent or audience is unclear. Use compare on three labels and observed skip, undo and continues flags only. Never infer preferences from silence.",
+  "agentGuide": "Determine the smallest reversible path. Use scope for project decisions and compare for actual options. Never profile from silence. Select by the method index. Use action resource with name method, query @key and limit 1. No match: do not load unrelated methods.",
   "resources": {
     "method": "method.json"
   }
