@@ -27,3 +27,19 @@ class DeliveryEvidence(unittest.TestCase):
         self.assertEqual(text.count(" :: "), 5)
         self.assertEqual(re.findall(r"^(\w+) :: .+$", text, re.M),
                          ["actual", "asistir", "éxito", "embarazada"])
+
+    def test_new_workshop_end_to_end(self):
+        text = (DATA / "workshop655.txt").read_text(encoding="utf-8")
+        times = [60 * int(h) + int(m) for h, m in re.findall(r"(\d\d):(\d\d)", text)]
+        self.assertEqual(text.count("- [ ] "), 5)
+        self.assertEqual(times[::2], [540] + times[1:-1:2])
+        self.assertEqual(times[-1], 615)
+        self.assertEqual([end - start for start, end in zip(times[::2], times[1::2])],
+                         [5, 25, 10, 25, 10])
+
+    def test_new_deck(self):
+        rows = (DATA / "cards655.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([row.split(" :: ")[0] for row in rows],
+                         ["actual", "asistir", "éxito", "embarazada"])
+        for line, meaning in zip(rows, ["current", "attend", "success", "pregnant"]):
+            self.assertIn(meaning, line.split(" :: ")[1])

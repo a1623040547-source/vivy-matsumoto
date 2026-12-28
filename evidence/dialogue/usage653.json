@@ -1,0 +1,30 @@
+[
+  {
+    "request": 1,
+    "seconds": 0.99,
+    "prompt": 247,
+    "cached": null,
+    "completion": 11
+  },
+  {
+    "request": 2,
+    "seconds": 1.42,
+    "prompt": 311,
+    "cached": null,
+    "completion": 28
+  },
+  {
+    "request": 3,
+    "seconds": 4.4,
+    "prompt": 11687,
+    "cached": null,
+    "completion": 87
+  },
+  {
+    "request": 5,
+    "seconds": 4.0,
+    "prompt": 356,
+    "cached": null,
+    "completion": 121
+  }
+]
