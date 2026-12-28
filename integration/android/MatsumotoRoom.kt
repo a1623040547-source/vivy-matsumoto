@@ -615,14 +615,19 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
     }
     var saved by remember(port,generation,job,start,brief){mutableStateOf<MatsumotoDelivery.Finding?>(null)}
     var expanded by remember(port,generation,job){mutableStateOf(false)}
+    var replacement by remember(port,generation,job,start,brief){mutableStateOf<(() -> Boolean)?>(null)}
+    var expected by remember(port,generation,job,start,brief){mutableStateOf("")}
+    var failed by remember(port,generation,job,start,brief){mutableStateOf(false)}
     var retry by remember(job){mutableIntStateOf(0)}
     var status by remember(port,generation,job,start,brief,zh,retry){mutableStateOf("")}
     fun text(en:String,cn:String)=if(zh)cn else en
     val missing=text("Cannot verify this saved version.","无法核对这次保存的版本。")
     LaunchedEffect(port,generation,job,start,brief,zh,retry){
         saved=null
+        replacement=null
+        val ref=try{port.output(start,job)}catch(e:CancellationException){throw e}catch(_:Exception){null}
         val finding=try {
-            MatsumotoDelivery.local(brief,port.output(start,job),port::readOutput,port::current)
+            MatsumotoDelivery.local(brief,ref,port::readOutput,port::current)
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
         status=when(finding?.display()){
             MatsumotoDelivery.Decision.UNTRACED_AMOUNT ->
@@ -634,6 +639,24 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             else -> missing
         }
         if(status!=missing && finding!=null){
+            val original=finding.document()
+            val rules=ref?.let{port.noteRules(it)}
+            if(original!=null && ref!=null && rules!=null){
+                val facts=MatsumotoFacts.inspect(brief)?.check
+                val gaps=MatsumotoDelivery.unmatchedClauses(brief,original,rules::containsClause)
+                if(expected.isNotEmpty() && original==expected){
+                    status=text("Saved and read back. The replacement matches.","已重新读取，保存内容与修订稿一致。")
+                    expanded=true
+                }else if(facts!=null && original==facts.note){
+                    status=text("The saved note matches the calculation.","保存内容与重算结果一致。")
+                }else if(gaps>0 && finding.display()==MatsumotoDelivery.Decision.NO_FINDING){
+                    status=text("Some wording has no exact match in the request or project instructions.","原要求和项目说明中找不到部分原文，仍需核实。")
+                }
+                if(facts!=null && !facts.matches(original) && expected.isEmpty() && !failed){
+                    val sha=java.security.MessageDigest.getInstance("SHA-256").digest(original.toByteArray()).joinToString(""){"%02x".format(it)}
+                    replacement={port.replaceNote(ref,sha,rules.version,facts.note)}
+                }
+            }
             saved=finding
             while(finding.display()!=MatsumotoDelivery.Decision.UNAVAILABLE)delay(500)
             saved=null
@@ -643,12 +666,19 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
     if(status==missing && port.job()==job && !port.active(job)){
         TextButton(onClick={retry++}){Text(text("Recheck saved note","重新核对已保存的笔记"),color=MatsuTone.muted)}
     }
-    SkillNote(status.ifEmpty{text("Checking figures locally…","正在本机核对数字…")})
+    SkillNote(if(failed)text("Could not confirm the change. Reopen the current note.","未能确认修改，请重新打开当前笔记。")
+        else status.ifEmpty{text("Reading the saved version…","正在读取保存版本…")})
     saved?.document()?.let { body ->
         val facts=remember(brief){MatsumotoFacts.inspect(brief)?.check}
         if(facts!=null && !facts.matches(body)){
             SkillNote(text("Recalculated separately · Saved note unchanged","独立重算 · 未更改原文件"))
             SelectionContainer { Text(facts.note,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp) }
+            if(expanded && replacement!=null)TextButton(onClick={
+                val commit=replacement ?: return@TextButton
+                replacement=null
+                if(commit())expected=facts.note else failed=true
+                retry++
+            }){Text(text("Replace entire note with calculation","用重算结果替换整篇笔记"),color=MatsuTone.ink)}
         }
         TextButton(onClick={expanded=!expanded}){
             Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
