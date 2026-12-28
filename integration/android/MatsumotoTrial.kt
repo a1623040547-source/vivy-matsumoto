@@ -26,7 +26,7 @@ internal fun SplitTrial(plan:JSONObject, trial:JSONArray?, zh:Boolean, save:(JSO
     val total=plan.getInt("total")
     val cost=counts.sumOf { it*it }
     val delta=cost-plan.getInt("cost")
-    var from by remember { mutableIntStateOf(-1) }
+    var from by remember(counts) { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxWidth().background(Color(0xfffbf3e4),sheet).padding(14.dp),
         verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(t("Try a different split","试试另一种分法")+"  ·  "+total,color=pine,fontWeight=FontWeight.Bold)

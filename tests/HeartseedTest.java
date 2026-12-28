@@ -33,7 +33,8 @@ public final class HeartseedTest {
         JSONObject state = new JSONObject().put("votes",rows).put("round",48).put("choice","B")
                 .put("feedback","good").put("enabled",true).put("allowed",true)
                 .put("owner","PRIVATE").put("schedule",2).put("credentials","PRIVATE")
-                .put("report",new JSONObject().put("goal","PRIVATE"))
+                .put("trialCounts",new JSONArray().put("PRIVATE"))
+                .put("report",new JSONObject().put("goal","PRIVATE").put("allocation","PRIVATE"))
                 .put("model",new JSONObject().put("hint","C")).put("forecast","A");
         String before = state.toString();
         byte[] plain = Heartseed.pack(state,proof,lens,"");

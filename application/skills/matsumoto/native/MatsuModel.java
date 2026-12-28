@@ -11,7 +11,8 @@ public final class MatsuModel {
     static void vote(JSONObject state, String choice, long now) throws JSONException {
         if (!choice.matches("[ABC]|")) throw new IllegalArgumentException();
         state.put("choice", choice);
-        if (!state.optBoolean("enabled")) return;
+        boolean enabled=state.optBoolean("enabled");
+        if (!enabled && !state.has("votes")) return;
         JSONArray old = state.optJSONArray("votes"), rows = new JSONArray();
         int round = Math.max(1,state.optInt("round"));
         state.put("round",round);
@@ -19,11 +20,15 @@ public final class MatsuModel {
             JSONObject v=old.getJSONObject(i);
             if(v.getInt("round")!=round) rows.put(v);
         }
-        if(!choice.isEmpty()) rows.put(new JSONObject().put("round",round).put("at",now)
+        if(enabled && !choice.isEmpty()) rows.put(new JSONObject().put("round",round).put("at",now)
                 .put("key",choice).put("forecast",state.optString("forecast")));
         while(rows.length()>48) rows.remove(0);
         state.put("votes",rows);
-        update(state,now);
+        if(enabled) update(state,now);
+        else {
+            state.remove("model");
+            state.remove("forecast");
+        }
     }
 
     static void prune(JSONObject state,long now) throws JSONException {
@@ -94,6 +99,21 @@ public final class MatsuModel {
         if(sum!=total) throw new ReportError("split_wrong_total");
         if(high-low>1) throw new ReportError("split_move_one_high_to_low");
         return new JSONObject().put("total",total).put("cost",cost).put("rows",rows);
+    }
+
+    static void trial(JSONObject state,JSONArray counts) throws JSONException {
+        JSONObject plan=state.getJSONObject("report").getJSONObject("allocation");
+        JSONArray rows=plan.getJSONArray("rows");
+        if(counts.length()!=rows.length()) throw new IllegalArgumentException();
+        int sum=0;
+        for(int i=0;i<rows.length();i++) {
+            int n=counts.getInt(i);
+            if(!(counts.get(i) instanceof Integer) || n<0 || n>rows.getJSONObject(i).getInt("cap"))
+                throw new IllegalArgumentException();
+            sum+=n;
+        }
+        if(sum!=plan.getInt("total")) throw new IllegalArgumentException();
+        state.put("trialCounts",new JSONArray(counts.toString()));
     }
 
     static void publish(JSONObject state,JSONObject request) throws JSONException {
