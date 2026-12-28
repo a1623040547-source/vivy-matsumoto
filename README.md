@@ -1,4 +1,6 @@
-# Matsumoto
+# Matsumoto 1.0.0
+
+Matsumoto, Lens and Proof share product version 1.0.0 during initial development. Git revisions and internal build numbers identify test artifacts. Protocol and Heartseed versions evolve separately.
 
 Matsumoto is a project companion for Vivy on Android. Describe what you want, compare directions, and review the work in your project. You can change course without assigning jobs to individual agents.
 
@@ -8,7 +10,7 @@ Matsumoto is a project companion for Vivy on Android. Describe what you want, co
 
 Open **Applications → Matsumoto** in a project with a configured Vivy connection. Pick a direction if you have a preference, add your goal to the chat draft, and review it before sending. The project workspace brings together feedback, interaction review (Lens), and checks on the delivered files (Proof). A report describes what the agent observed. Open the result to see what actually changed.
 
-In builds with the optional [conversation module](integration/README.md), the sidebar opens a conversation directly. Its history belongs to the project and current Vivy thread. Vivy runs the task with the current connection and permissions.
+In builds with the optional [conversation module](integration/README.md), the sidebar opens a conversation directly. Its history belongs to the project and current Vivy thread. Vivy runs the task with the current connection and permissions. During work, ordinary messages remain in chat. Use **Steer task** to change the running task. The + menu opens the desk, response timing and Heartseed. [Field practice](docs/behavior.md) covers independent checks and feedback boundaries.
 
 For an equal split with independent limits, try moving one unit between two rows in the sidebar. Bars show shares of the total. Each row shows its count and limit. The trial stays on this device in the current project until reset or replaced. It never edits the agent's report. **What next?** shares an optional direction with this project's agent. Tap again to withdraw. **Wording preview** changes only the presentation and can read text with an installed offline voice.
 
@@ -27,6 +29,8 @@ python3 tests/readback.py "$APK" "$INSTALLED_JSON"
 python3 -m unittest discover -s tests
 node tests/fieldkit.mjs
 node tests/ordering.mjs
+kotlinc -cp "$JSON_JAR" integration/android/MatsumotoItems.kt integration/android/MatsumotoDialogue.kt tests/DialogueTest.kt -d "$TMPDIR/dialogue.jar"
+kotlin -cp "$JSON_JAR:$TMPDIR/dialogue.jar" app.vivy.android.DialogueTestKt
 # JSON_JAR points to an org.json implementation. Use a temporary class directory.
 classes=$(mktemp -d)
 javac -cp "$JSON_JAR" -d "$classes" application/skills/matsumoto/native/*.java tests/*.java

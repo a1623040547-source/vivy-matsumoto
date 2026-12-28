@@ -74,11 +74,9 @@ diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
 index f287be0..ca900e9 100644
 --- a/android/app/SideRoom.kt
 +++ b/android/app/SideRoom.kt
-@@ -10,6 +10,7 @@ internal interface SideRoom {
- /** Borrow the current Core turn without consuming another screen's draft or attachments. */
+@@ -11,4 +11,5 @@ internal interface SideRoom {
  internal class RoomPort(private val screen: ChatScreen) {
      private val host = screen.host
 +    val conversation by lazy { RoomConversation(host,this) }
      val thread = host.thread
      private val target = host.space.observe()
- 

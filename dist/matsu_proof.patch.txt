@@ -145,12 +145,12 @@ index 0000000000000000000000000000000000000000..273b72edb08760f5fd891289c15f6e61
 +}
 diff --git a/application/skills/matsu_proof/skill.json b/application/skills/matsu_proof/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..5909a8aa2aeab6083bb1c6689a0e3115c3897123
+index 0000000000000000000000000000000000000000..fed52444ea497ad9037c495f13cdedcdf2417b3c
 --- /dev/null
 +++ b/application/skills/matsu_proof/skill.json
 @@ -0,0 +1,10 @@
 +{
-+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"0.2.1",
++ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"1.0.0",
 + "id":"matsu_proof","name":"Tide lighthouse","nameZh":"潮汐灯塔","icon":"icon.png", "iconSampling":"nearest",
 + "description":"Bind a verification to a project file digest and test the entry path independently.",
 + "descriptionZh":"独立验收工程入口，核对交付文件指纹与版本。",

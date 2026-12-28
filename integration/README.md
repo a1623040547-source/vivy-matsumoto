@@ -4,7 +4,7 @@ The Vivy maintainer owns the host build, version number, signing and distributio
 
 ## Authorized build
 
-Use Vivy's BUILDING.md for SDK, JDK, compiler and runtime inputs. In a clean Vivy checkout with the native room contract, run:
+The conversation experiment requires [the bounded host port](room-port.patch) on Vivy 3a3e9fa in an isolated checkout. Apply with `git apply --index` and review before changing the local pin. Unmodified hosts should keep their existing release pin. Use Vivy's BUILDING.md for SDK, JDK, compiler and runtime inputs. In a clean Vivy checkout with the native room contract, run:
 
 ```sh
 git submodule update --init --checkout -- modules/matsumoto
@@ -21,7 +21,11 @@ Compare same-revision builds with `python3 tests/verify_room.py PUBLIC_APK PRIVA
 
 The installed native app implements SideRoom. RoomPort borrows the current project, thread and model connection. A room keeps its own draft and up to 32 exchanges per project and thread. Replies are matched to the accepted job, cursor and original request. Existing chat history may influence the result. Clearing a room preserves the Core conversation and project files.
 
-If a draft, attachment or running job blocks a send, the room keeps the input. Stopping a wait does not submit another request. Read the original chat before retrying. Reading preferences are separate from project votes. Heartseed excludes conversations.
+Foreground chat uses a separate no-tool call on the selected connection with at most four short exchanges and the new message. It does not load role guides or project files. Reopening after interruption restores the saved user message without replay. A task marker hands only the original explicit request to Core. The model chooses this route and can make mistakes. Host permissions remain authoritative. Existing chat context can affect Core. No background service, second agent loop or new credentials are added.
+
+Task work uses the existing job, thread and cursor. A separate steer control calls the running Core turn. A rejected steer retains the draft. Conversation timing measures first nonempty text and completion at the client, before display rendering. A local interaction is enabled only after a final reply. Checklist toggles, card flips and optional polls stay in the original room entry. These events never change the public answer or count as project votes. Closing a page stops local speech and an unfinished foreground request. Project work is subject to the existing host lifecycle.
+
+If a draft, attachment or running job blocks project dispatch, check the original chat before retrying. Stopping a wait does not submit another request. Read the original chat before retrying. Reading preferences are separate from project votes. Heartseed excludes conversations.
 
 The earlier staging patch and script at e609cee reproduce the isolated experiment only. Do not apply them to an integrated host.
 
