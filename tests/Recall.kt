@@ -29,7 +29,7 @@ fun main(){
                     check(MatsuIndex.read(query,20700L){data[it]}==answer)
                     System.nanoTime()-start
                 }
-                println(listOf(name,i,j,expected,selected,reads,answer.length,times.sorted()[15]/1000,ranked.joinToString(","){it.first.substring(1).dropLast(1)}).joinToString("\t"))
+                println(listOf(name,i,j,expected,selected,reads,answer.length,times.sorted()[15]/1000,ranked.joinToString(","){it.first.substring(1).dropLast(1)},MatsuIndex.supported(query,20700L)).joinToString("\t"))
             }
         }
     }

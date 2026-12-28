@@ -65,6 +65,14 @@ internal object MatsuIndex {
         val subjects=clauses.map { rank(it,day).firstOrNull()?.entry }
         return null in subjects || subjects.distinct().size>1
     }
+    private fun suggestion(goal:String,day:Long):Entry? {
+        if(!inquiry.containsMatchIn(goal) || divided(goal,day))return null
+        val hits=rank(goal,day)
+        val best=hits.firstOrNull()?:return null
+        if(best.evidence<2 || best.score < 1.6*(hits.getOrNull(1)?.score?:0.0))return null
+        return best.entry
+    }
+    fun supported(goal:String,day:Long)=suggestion(goal,day)?.tag?.substring(1)?.dropLast(1).orEmpty()
     private fun select(hits:List<Hit>):Entry? {
         val best=hits.firstOrNull()?:return null
         val next=hits.getOrNull(1)
@@ -85,17 +93,9 @@ internal object MatsuIndex {
         return if(actual==match.digest)body else ""
     }
     fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L):String {
-        if(divided(goal,day))return ""
-        val hits=rank(goal,day)
-        val match=select(hits)
-        if(match==null){
-            // Project Core already has a turn. Offer candidates without sending their bodies.
-            val possible=hits.filter { it.score>=1.7 }
-            if(possible.isEmpty() || possible.all { it.evidence<2 } && possible.size>1)return ""
-            return "Optional index "+possible.joinToString(" "){it.entry.role+"/"+it.entry.tag}+
-                ". Use only if one method clearly fits the goal. Otherwise skip. Read at most one resource."
-        }
-        return "For a project, if relevant read only "+match.role+
-            " resource args {name:method,query:"+match.tag+",limit:1}. Require total 1."
+        val match=suggestion(goal,day)?:return ""
+        return "Optional index "+match.role+"/"+match.tag+
+            ". Only if independently supported by the user's goal, read resource args "+
+            "{name:method,query:"+match.tag+",limit:1}. Require total 1. Skip on conflict."
     }
 }
