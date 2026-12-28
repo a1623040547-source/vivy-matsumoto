@@ -158,8 +158,8 @@ internal object MatsumotoRoom:SideRoom {
             }
             val uid=UUID.randomUUID().toString()
             reader.release()
-            val history=MatsumotoDialogue.history(messages,body)
             val busy=active.isNotBlank()
+            val history=MatsumotoDialogue.history(messages,body,busy)
             val style=runCatching { MatsumotoDialogue.style(store.collect()) }.getOrDefault("")
             val start=SystemClock.elapsedRealtime()
             if(!persist(JSONArray(messages.toString()).put(JSONObject().put("uid",uid).put("input",body))))return
@@ -167,7 +167,7 @@ internal object MatsumotoRoom:SideRoom {
             scope.launch {
                 var first=0L
                 try{
-                    val raw=link.text(MatsumotoDialogue.instructions(busy,style),history){partial->
+                    val raw=link.text(MatsumotoDialogue.instructions(busy,style,body),history){partial->
                         if(foreground==uid){
                             stream=MatsumotoDialogue.visible(partial,false)
                             if(first==0L && stream.isNotEmpty())first=SystemClock.elapsedRealtime()-start
