@@ -1,0 +1,117 @@
+[
+  {
+    "request": 1,
+    "calls": [],
+    "prompt": 414,
+    "completion": 15,
+    "cached": 0,
+    "elapsed": 1.08,
+    "ttft": 850,
+    "visible": 891,
+    "sentence": 1079,
+    "goal": "你好，今天终于忙完了。",
+    "answer": "[聊] 辛苦了，忙完的感觉应该不错。",
+    "capacityBodyInInstructions": false
+  },
+  {
+    "request": 2,
+    "calls": [],
+    "prompt": 562,
+    "completion": 76,
+    "cached": 0,
+    "elapsed": 2.73,
+    "ttft": 742,
+    "visible": 947,
+    "sentence": 1900,
+    "goal": "请在已安装的交付验收技能中实际查阅关于并发上限的专业方法，只读这一条。简述遇到最后一个车位同时放入两辆车的情形，怎样验收？不要动文件。",
+    "answer": "[答] 根据并发上限的验收方法，遇到最后一个车位同时放入两辆车的情形，验收方式是：要求系统采用序列化更新或单一账本机制，确保同一资源在同一时刻只被成功分配一次。两辆并发请求中，仅一辆获得该车位，另一辆被拒绝或排队，以此验证系统不存在竞态条件导致超卖。",
+    "capacityBodyInInstructions": true
+  },
+  {
+    "request": 3,
+    "calls": [],
+    "prompt": 652,
+    "completion": 26,
+    "cached": 0,
+    "elapsed": 1.59,
+    "ttft": 1005,
+    "visible": 1065,
+    "sentence": 1583,
+    "goal": "请在当前项目里做一份可以反复用的社区图书交换点交接手册，存为独立文本文件。我每周都换志愿者，大家照着就要能开摊、交接和收摊。开放时间周六 10:00 到 16:00，最多同时外借 24 本，逾期书先放蓝箱，不记录个人联系方式。写清还书和新借同时发生时怎么保证不超限，交班时留一行可填写的记录。",
+    "answer": "[做] 收到，这就为你写一份社区图书交换点交接手册，存为独立文本文件。",
+    "capacityBodyInInstructions": false
+  },
+  {
+    "request": 4,
+    "calls": [
+      "exec_command",
+      "exec_command"
+    ],
+    "prompt": 11703,
+    "completion": 37,
+    "cached": 256,
+    "elapsed": 3.03
+  },
+  {
+    "request": 5,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 12358,
+    "completion": 500,
+    "cached": 10240,
+    "elapsed": 9.55
+  },
+  {
+    "request": 6,
+    "calls": [],
+    "prompt": 339,
+    "completion": 24,
+    "cached": 0,
+    "elapsed": 1.39,
+    "ttft": 775,
+    "visible": 775,
+    "sentence": 1386,
+    "goal": "Don’t ask me to choose. I just want to talk for a minute.",
+    "answer": "[聊] I hear you—sometimes you just need a moment to unwind without any decisions to make.",
+    "capacityBodyInInstructions": false
+  },
+  {
+    "request": 7,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 13654,
+    "completion": 1218,
+    "cached": 12288,
+    "elapsed": 20.52
+  },
+  {
+    "request": 8,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 16017,
+    "completion": 38,
+    "cached": 12288,
+    "elapsed": 2.1
+  },
+  {
+    "request": 9,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 16135,
+    "completion": 32,
+    "cached": 14336,
+    "elapsed": 1.46
+  },
+  {
+    "request": 10,
+    "calls": [],
+    "prompt": 16242,
+    "completion": 176,
+    "cached": 14336,
+    "elapsed": 4.23
+  }
+]

@@ -4,6 +4,25 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 fun main(){
+    // Cross-check the measured Mac selection against the actual Android implementation.
+    val trial=JSONObject(java.io.File("evidence/team/compare667.json").readText())
+    for(dataset in listOf("holdout","conflicts")){
+        val measured=trial.getJSONObject(dataset).getJSONArray("rows")
+        val cases=JSONArray(java.io.File("methods/$dataset.json").readText())
+        for(i in 0 until cases.length())for(language in 1..2){
+            val query=cases.getJSONArray(i).getString(language)
+            var key="none"
+            val body=MatsuIndex.read(query,20000L){role ->
+                java.io.File("application/skills/$role/method.json").readText()
+            }
+            if(body.isNotEmpty())for(role in listOf("matsu_lens","matsu_proof")){
+                val docs=JSONObject(java.io.File("application/skills/$role/method.json").readText()).getJSONArray("entries")
+                for(j in 0 until docs.length())if(docs.getJSONObject(j).getString("text")==body)
+                    key=docs.getJSONObject(j).getString("title").substringAfter('@').substringBefore(':')
+            }
+            check(key==measured.getJSONArray(i*2+language-1).getString(3)){query}
+        }
+    }
     val data=java.io.File("application/skills/matsu_proof/method.json").readText()
     val question="请参考已安装的方法，怎样核对并发名额上限？"
     val result=MatsuIndex.read(question,20000L){ check(it=="matsu_proof");data }

@@ -1,0 +1,182 @@
+{
+  "desktop": "eeca0bb4215dfaddf2c4bbaa580fe334991601bbbf8442e4bce87fe3ccaabef8",
+  "originalSize": 24,
+  "holdout": {
+    "rows": [
+      [
+        "entry",
+        "none",
+        "entry",
+        "entry"
+      ],
+      [
+        "entry",
+        "entry",
+        "entry",
+        "entry"
+      ],
+      [
+        "choice",
+        "none",
+        "none",
+        "none"
+      ],
+      [
+        "choice",
+        "capacity",
+        "none",
+        "none"
+      ],
+      [
+        "reuse",
+        "none",
+        "reuse",
+        "reuse"
+      ],
+      [
+        "reuse",
+        "controls",
+        "reuse",
+        "reuse"
+      ],
+      [
+        "interval",
+        "none",
+        "interval",
+        "none"
+      ],
+      [
+        "interval",
+        "interval",
+        "none",
+        "none"
+      ],
+      [
+        "status",
+        "none",
+        "none",
+        "none"
+      ],
+      [
+        "status",
+        "status",
+        "none",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      [
+        "none",
+        "choice",
+        "none",
+        "none"
+      ]
+    ],
+    "expected": 10,
+    "desktop": {
+      "hits": 3,
+      "wrong": 3
+    },
+    "unique": {
+      "hits": 5,
+      "wrong": 0
+    },
+    "foreground": {
+      "hits": 4,
+      "wrong": 0
+    }
+  },
+  "conflicts": {
+    "rows": [
+      [
+        "capacity",
+        "none",
+        "none",
+        "capacity"
+      ],
+      [
+        "capacity",
+        "capacity",
+        "none",
+        "capacity"
+      ],
+      [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      [
+        "none",
+        "status",
+        "none",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "capacity",
+        "none"
+      ],
+      [
+        "none",
+        "capacity",
+        "capacity",
+        "none"
+      ],
+      [
+        "interval",
+        "none",
+        "none",
+        "interval"
+      ],
+      [
+        "interval",
+        "interval",
+        "none",
+        "interval"
+      ],
+      [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      [
+        "none",
+        "status",
+        "none",
+        "none"
+      ],
+      [
+        "revision",
+        "none",
+        "none",
+        "revision"
+      ],
+      [
+        "revision",
+        "status",
+        "none",
+        "revision"
+      ]
+    ],
+    "expected": 6,
+    "desktop": {
+      "hits": 2,
+      "wrong": 4
+    },
+    "unique": {
+      "hits": 0,
+      "wrong": 2
+    },
+    "foreground": {
+      "hits": 6,
+      "wrong": 0
+    }
+  }
+}

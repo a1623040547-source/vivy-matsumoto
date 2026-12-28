@@ -1,0 +1,8 @@
+[
+ ["capacity","已安装的订票服务，怎样验收并发扣减名额不超上限？","How to audit the installed booking system for concurrent requests for the last seat without exceeding capacity?"],
+ ["none","每周的预览怎么处理？","How should we handle the weekly preview?"],
+ ["none","我今天同时听到两首歌。","I heard two songs at once."],
+ ["interval","怎样复核每月排班中时间段重叠和分钟数？","How to verify overlap and duration in minutes on a monthly schedule?"],
+ ["none","复选框和旧版都要查一下。","Review both the checkbox and the previous version."],
+ ["revision","安装了新版后，如何验证旧价和过期内容都删掉了？","How to verify the installed update removed the old price and obsolete stale labels?"]
+]

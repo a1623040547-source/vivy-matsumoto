@@ -28,3 +28,26 @@ Run `python3 tools/search_trial.py` on macOS with [SQLite FTS5](https://sqlite.o
 [Package check](team/inventory666.txt) matched 32 private entries and the 317 original public files. Returning through the drawer restored the conversation. The [live request](team/role666.png) explicitly asked for a single installed review method. The foreground model answered from general knowledge and declined access. [No tool was called](team/android666.json). The relay saw the first visible text after 1.12 s and the response ended after 4.98 s. A project hint cannot fix a missed handoff. Hold integration until read-only requests can discover the installed capability and return a verifiable result from chat.
 
 A separate scripted response exercised [a folded question](team/collapsed666.png), [card flip and selection](team/vote666.png), [undo and offline failure](team/undo666.png), then [skip and draft recovery](team/restore666.png). Selecting shifted the options vertically as the undo row appeared. These checks do not establish model reliability, autonomous expert review, durable background work or general media support.
+
+## Foreground retrieval and recovery, builds 667–668
+
+[Fresh install](team/fresh667.png) used the isolated host with RoomPort recovery and inspection changes. [Package](team/inventory667.txt) matched the installed APK. [Ten live calls](team/android667.json) used 90,218 tokens including 63,744 cached input tokens. Times below measure relay arrival to visible text and full response, not screen paint.
+
+| Entry | First text | End | Result |
+|---|---:|---:|---|
+| [Greeting](team/chat667.png) | 891 ms | 1.08 s | No method, no follow-up |
+| [Same lookup as 666](team/read667.png) | 947 ms | 2.73 s | The relay found the installed capacity body. The answer described one successful allocation without exposing metadata. It suggested queuing without a stated policy. |
+| Handbook handoff | 1,065 ms | 1.59 s | One project job. No automatic specialist call. |
+| [Talk during work](team/talk667.png) | 775 ms | 1.39 s | No method, task or question. The background tool call was truncated while this reply arrived. |
+
+A read-only question can now use one current, active non-portable role resource locally. The app checks the exact key and body digest. No second model or tool round trip. Current text drives selection. The gate can miss implicit requests and does not resolve references across turns. It does not infer complex intent from question marks alone.
+
+[Comparison](team/compare667.json) records expected, desktop first, old unique alias and new foreground in that order. Run `python3 tools/compare.py /path/to/desktop/methods.py` with the trusted desktop checkout. Its original 24 entries and reported 6/8 concern different tasks. We used its real search function on eight shared bodies. On the old ten relevant requests the results were 3/5/4 hits with 3/0/0 wrong. On six relevant and six negative conflict probes they were 2/0/6 hits with 4/2/0 wrong. These new probes target known weaknesses. They are development cases, not an independent estimate. Kotlin replay checked all 24 outputs against the Mac simulation. General recall did not improve.
+
+The relay limited background output to 500 tokens and cut a JSON argument. Resuming the same job with 1,500 produced a [114-line artifact](team/handbook667.txt) from the [brief](team/brief667.txt). The independent [Mac checks](team/audits667.json) used another 2,961 tokens, with no author report. Both missed an invented expiry and one incorrectly claimed there was no continuation instruction. Run `python3 tools/constraints.py evidence/team/brief667.txt evidence/team/handbook667.txt` to flag the four-week threshold on line 43. This offline comparison covers literal quantities only. Derived values require judgment. It is not part of the phone review. The open and return procedures also disagree about shelving exceptions.
+
+A scripted response isolated rendering. Compare [before](team/before667.png) and [after](team/after667.png). The same tap selected and deselected the same option. Fixed checkmark space and removal of an extra undo row preserved layout. No autonomous poll generation claim.
+
+Hold integration. The host exposes the final assistant text, not a revision-bound read of the specific job checkout. Never open a model-supplied absolute path. A host-provided read-only reference bound to project, job, user-visible artifact and revision is needed for automatic independent file review. The existing row checker cannot certify it.
+
+[Build 668](team/inventory668.txt) restored the [same conversation](team/restored668.png) after upgrade and [displayed the old task report](team/redacted668.png) without the private Android link. The new label states that file contents remain unverified. Old stored messages are not rewritten. New summaries remove standard local Android paths before storage. No live rerun after the small wording adjustment in 668. An independent model reviewed the screen pair and the handbook. It found stable option placement in the stills, an unguarded last slot, invented policies and ten handover rows instead of one. Still images cannot exclude transient motion.
