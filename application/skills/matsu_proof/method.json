@@ -1,25 +1,25 @@
 {
-  "description": "@capacity Capacity, simultaneous actions or shared counters @controls Checklist, flip card or control acceptance @interval Schedule boundaries or duration totals @revision Edited file, stale content or changed terms @status Preview versus installation, delivery claims",
+  "description": "@capacity: Capacity, simultaneous actions or shared counters @controls: Checklist, flip card or control acceptance @interval: Schedule boundaries or duration totals @revision: Edited file, stale content or changed terms @status: Preview versus installation, delivery claims",
   "entries": [
     {
-      "title": "@capacity Capacity, simultaneous actions or shared counters",
-      "text": "Recompute from the last confirmed state. Test exactly full, return one then request two, and two operators seeing one free place. Require serialized updates or a single ledger. Preserve the original policy. Do not silently choose partial acceptance, invent limits or let an exception contradict the main rule. Basis: Volunteer handbook failed the concurrent counterexample. Source: evidence/team/handbook.json. Review by 2027-03-28."
+      "title": "@capacity: Capacity, simultaneous actions or shared counters",
+      "text": "Recompute from the last confirmed state. Test exactly full, return one then request two, and two operators seeing one free place. Require serialized updates or a single ledger. Preserve the original policy. Do not silently choose partial acceptance, invent limits or let an exception contradict the main rule."
     },
     {
-      "title": "@controls Checklist, flip card or control acceptance",
-      "text": "Try the intended action and undo it. Count actual controls and compare with the original items. Reopen the same room to test persistence. A square printed as text fails. Report untested recovery separately. Basis: Noninteractive squares on 657. Source: evidence/voice/fail657.png. Review by 2027-03-28."
+      "title": "@controls: Checklist, flip card or control acceptance",
+      "text": "Try the intended action and undo it. Count actual controls and compare with the original items. Reopen the same room to test persistence. A square printed as text fails. Report untested recovery separately."
     },
     {
-      "title": "@interval Schedule boundaries or duration totals",
-      "text": "Use final displayed rows. Convert to one time unit. Check start, end, each duration and every adjacency. Recompute the totals without consulting the author's arithmetic. Reject a correct total if intervals overlap or there is a gap. Basis: Workshop exceeded the requested end despite correct preliminary reasoning. Source: evidence/dialogue.md. Review by 2027-03-28."
+      "title": "@interval: Schedule boundaries or duration totals",
+      "text": "Use final displayed rows. Convert to one time unit. Check start, end, each duration and every adjacency. Recompute the totals without consulting the author's arithmetic. Reject a correct total if intervals overlap or there is a gap."
     },
     {
-      "title": "@revision Edited file, stale content or changed terms",
-      "text": "Read the final file at its working path. Check one retained invariant, every retired detail, and the replacement. Compare revision again. A changed digest proves neither meaning nor usability. A summary alone proves no file change. Basis: An inline reviewer accepted a summary without access to the file. Source: evidence/team/android663.json. Review by 2027-03-28."
+      "title": "@revision: Edited file, stale content or changed terms",
+      "text": "Read the final file at its working path. Check one retained invariant, every retired detail, and the replacement. Compare revision again. A changed digest proves neither meaning nor usability. A summary alone proves no file change."
     },
     {
-      "title": "@status Preview versus installation, delivery claims",
-      "text": "Ask a reader to state what is actually running without showing the author's explanation. Compare that answer with the installed revision. A preview alone proves no installation. Withhold a release claim when the device version is unknown. Basis: Media editing desk review, reader effect unproven. Source: evidence/room.md. Review by 2027-03-28."
+      "title": "@status: Preview versus installation, delivery claims",
+      "text": "Ask a reader to state what is actually running without showing the author's explanation. Compare that answer with the installed revision. A preview alone proves no installation. Withhold a release claim when the device version is unknown."
     }
   ]
 }

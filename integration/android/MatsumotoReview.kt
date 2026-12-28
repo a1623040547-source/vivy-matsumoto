@@ -75,6 +75,14 @@ checks, "front :: hidden back" for flips. No poll unless requested. No fences, h
         val answer=raw.trim()
         if(w.optBoolean("repair")){
             require(answer.length in 1..4000)
+            // A repair must not turn optional feedback into a required-looking checklist.
+            val replacement=parseItems(answer)
+            val hadPoll=parseItems(w.getString("candidate")).any{it.kind=="poll"}
+            if(hadPoll && replacement.none{it.kind=="poll"} ||
+                replacement.any{it.kind=="check" && " :: " in it.fields.single()}){
+                w.put("repair",false).put("review","held").put("invalidCounts",true)
+                return
+            }
             w.put("repair",false).put("revised",true).put("candidate",answer).put("review","queued")
             return
         }
@@ -91,7 +99,8 @@ checks, "front :: hidden back" for flips. No poll unless requested. No fences, h
                     rendered.count{it.kind==kind}.toString()
                 }
                 val reason=detail.substringAfter('|',"").trim()
-                if(detail.substringBefore('|')!=counts || reason.length<3){
+                if(detail.substringBefore('|')!=counts || reason.length<3 ||
+                    rendered.any{it.kind=="check" && " :: " in it.fields.single()}){
                     w.put("review","held").put("reason","").put("invalidCounts",true)
                     return
                 }

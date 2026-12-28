@@ -1,0 +1,214 @@
+{
+  "probes": {
+    "sqlite": "3.43.2",
+    "dbBytes": 24576,
+    "lookup": {
+      "zh": {
+        "outputs": [
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 0,
+        "expected": 7,
+        "wrong": 0,
+        "medianUs": 2.333,
+        "pythonPeak": 14960
+      },
+      "en": {
+        "outputs": [
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 0,
+        "expected": 7,
+        "wrong": 0,
+        "medianUs": 2.291,
+        "pythonPeak": 14960
+      }
+    },
+    "ranked": {
+      "zh": {
+        "outputs": [
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 0,
+        "expected": 7,
+        "wrong": 0,
+        "medianUs": 13.5415,
+        "pythonPeak": 31302
+      },
+      "en": {
+        "outputs": [
+          "interval",
+          "none",
+          "controls",
+          "none",
+          "interval",
+          "capacity",
+          "controls",
+          "none"
+        ],
+        "hit": 1,
+        "expected": 7,
+        "wrong": 4,
+        "medianUs": 14.375,
+        "pythonPeak": 30907
+      }
+    },
+    "named": {
+      "zh": {
+        "outputs": [
+          "entry",
+          "choice",
+          "reuse",
+          "status",
+          "revision",
+          "capacity",
+          "none",
+          "none"
+        ],
+        "hit": 6,
+        "expected": 7,
+        "wrong": 0,
+        "medianUs": 123.3335,
+        "pythonPeak": 17653
+      },
+      "en": {
+        "outputs": [
+          "entry",
+          "choice",
+          "reuse",
+          "status",
+          "revision",
+          "capacity",
+          "interval",
+          "none"
+        ],
+        "hit": 7,
+        "expected": 7,
+        "wrong": 0,
+        "medianUs": 143.208,
+        "pythonPeak": 16608
+      }
+    }
+  },
+  "holdout": {
+    "sqlite": "3.43.2",
+    "dbBytes": 24576,
+    "lookup": {
+      "zh": {
+        "outputs": [
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 0,
+        "expected": 5,
+        "wrong": 0,
+        "medianUs": 2.4375,
+        "pythonPeak": 11529
+      },
+      "en": {
+        "outputs": [
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 0,
+        "expected": 5,
+        "wrong": 0,
+        "medianUs": 2.375,
+        "pythonPeak": 11424
+      }
+    },
+    "ranked": {
+      "zh": {
+        "outputs": [
+          "none",
+          "none",
+          "none",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 0,
+        "expected": 5,
+        "wrong": 0,
+        "medianUs": 14.125,
+        "pythonPeak": 23214
+      },
+      "en": {
+        "outputs": [
+          "interval",
+          "capacity",
+          "controls",
+          "interval",
+          "status",
+          "none"
+        ],
+        "hit": 2,
+        "expected": 5,
+        "wrong": 3,
+        "medianUs": 15.792,
+        "pythonPeak": 27495
+      }
+    },
+    "named": {
+      "zh": {
+        "outputs": [
+          "entry",
+          "none",
+          "reuse",
+          "interval",
+          "none",
+          "none"
+        ],
+        "hit": 3,
+        "expected": 5,
+        "wrong": 0,
+        "medianUs": 134.875,
+        "pythonPeak": 13136
+      },
+      "en": {
+        "outputs": [
+          "entry",
+          "none",
+          "reuse",
+          "none",
+          "none",
+          "none"
+        ],
+        "hit": 2,
+        "expected": 5,
+        "wrong": 0,
+        "medianUs": 155.646,
+        "pythonPeak": 12958
+      }
+    }
+  }
+}

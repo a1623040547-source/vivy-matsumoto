@@ -1,0 +1,242 @@
+[
+  {
+    "request": 1,
+    "calls": [],
+    "prompt": 356,
+    "completion": 16,
+    "cached": 0,
+    "elapsed": 1.14,
+    "ttft": 850,
+    "visible": 850,
+    "sentence": 1143
+  },
+  {
+    "request": 2,
+    "calls": [],
+    "prompt": 394,
+    "completion": 25,
+    "cached": 0,
+    "elapsed": 1.21,
+    "ttft": 654,
+    "visible": 654,
+    "sentence": 1089
+  },
+  {
+    "request": 3,
+    "calls": [],
+    "prompt": 523,
+    "completion": 19,
+    "cached": 0,
+    "elapsed": 1.16,
+    "ttft": 720,
+    "visible": 766,
+    "sentence": 1156
+  },
+  {
+    "request": 4,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 11915,
+    "completion": 20,
+    "cached": 2048,
+    "elapsed": 3.05
+  },
+  {
+    "request": 6,
+    "calls": [],
+    "prompt": 545,
+    "completion": 19,
+    "cached": 0,
+    "elapsed": 1.43,
+    "ttft": 953,
+    "visible": 1006,
+    "sentence": 1427
+  },
+  {
+    "request": 5,
+    "calls": [
+      "apply_patch"
+    ],
+    "prompt": 12431,
+    "completion": 1087,
+    "cached": 10240,
+    "elapsed": 24.16
+  },
+  {
+    "request": 7,
+    "calls": [
+      "apply_patch"
+    ],
+    "prompt": 13556,
+    "completion": 1089,
+    "cached": 12288,
+    "elapsed": 22.11
+  },
+  {
+    "request": 8,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 14695,
+    "completion": 26,
+    "cached": 12288,
+    "elapsed": 1.88
+  },
+  {
+    "request": 9,
+    "calls": [],
+    "prompt": 15672,
+    "completion": 242,
+    "cached": 14336,
+    "elapsed": 6.39
+  },
+  {
+    "request": 10,
+    "calls": [],
+    "prompt": 850,
+    "completion": 41,
+    "cached": 0,
+    "elapsed": 1.89,
+    "ttft": 880,
+    "visible": 1036,
+    "sentence": 1889
+  },
+  {
+    "request": 11,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 17380,
+    "completion": 26,
+    "cached": 14336,
+    "elapsed": 2.15
+  },
+  {
+    "request": 12,
+    "calls": [
+      "apply_patch"
+    ],
+    "prompt": 18355,
+    "completion": 495,
+    "cached": 16384,
+    "elapsed": 11.05
+  },
+  {
+    "request": 13,
+    "calls": [
+      "exec_command"
+    ],
+    "prompt": 18900,
+    "completion": 26,
+    "cached": 16384,
+    "elapsed": 1.7
+  },
+  {
+    "request": 14,
+    "calls": [],
+    "prompt": 19876,
+    "completion": 82,
+    "cached": 18432,
+    "elapsed": 3.06
+  },
+  {
+    "request": 15,
+    "calls": [],
+    "prompt": 947,
+    "completion": 70,
+    "cached": 0,
+    "elapsed": 2.59,
+    "ttft": 969,
+    "visible": 1101,
+    "sentence": 1373
+  },
+  {
+    "request": 16,
+    "calls": [],
+    "prompt": 439,
+    "completion": 26,
+    "cached": 0,
+    "elapsed": 1.47,
+    "ttft": 952,
+    "visible": 952,
+    "sentence": 1473
+  },
+  {
+    "request": 17,
+    "calls": [],
+    "prompt": 693,
+    "completion": 30,
+    "cached": 0,
+    "elapsed": 1.7,
+    "ttft": 1016,
+    "visible": 1165,
+    "sentence": 1399
+  },
+  {
+    "request": 18,
+    "calls": [],
+    "prompt": 372,
+    "completion": 50,
+    "cached": 0,
+    "elapsed": 1.84,
+    "ttft": 896,
+    "visible": 896,
+    "sentence": 1839
+  },
+  {
+    "request": 19,
+    "calls": [],
+    "prompt": 684,
+    "completion": 26,
+    "cached": 512,
+    "elapsed": 1.53,
+    "ttft": 941,
+    "visible": 1001,
+    "sentence": 1473
+  },
+  {
+    "request": 20,
+    "calls": [],
+    "prompt": 352,
+    "completion": 93,
+    "cached": 256,
+    "elapsed": 3.49,
+    "ttft": 1023,
+    "visible": 1023,
+    "sentence": 2827
+  },
+  {
+    "request": 21,
+    "calls": [],
+    "prompt": 327,
+    "completion": 23,
+    "cached": 0,
+    "elapsed": 1.43,
+    "ttft": 839,
+    "visible": 839,
+    "sentence": 1314
+  },
+  {
+    "request": 22,
+    "calls": [],
+    "prompt": 353,
+    "completion": 38,
+    "cached": 256,
+    "elapsed": 1.88,
+    "ttft": 948,
+    "visible": 948,
+    "sentence": 1874
+  },
+  {
+    "request": 23,
+    "calls": [],
+    "prompt": 681,
+    "completion": 12,
+    "cached": 0,
+    "elapsed": 1.21,
+    "ttft": 964,
+    "visible": 987,
+    "sentence": 1199
+  }
+]

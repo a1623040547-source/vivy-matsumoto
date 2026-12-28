@@ -1,0 +1,10 @@
+{
+"entry":["第一次","首次","从哪","入门","初次","开始用","first time","new user","getting started","start with","beginner","onboarding"],
+"choice":["跳过","撤回","不选","不想选","拒绝","问卷","不回答","不想回答","skip","undo","decline","without answering","survey","optional feedback"],
+"reuse":["反复","每周","每天","每日","每月","每次","重复","自动化","每年","again and again","every month","daily","weekly","repeated","every week","automate","monthly"],
+"revision":["旧版","旧价","旧内容","旧安排","删掉","改完","改好","过期内容","修订","old price","stale","remove","revised","previous version","obsolete","updated file"],
+"interval":["课间","时长","重叠","时间段","排班","分钟","排期","overlap","duration","minutes","schedule","time slot"],
+"controls":["勾选","点不动","翻面","复选框","复选","清单","点不了","复原","checkbox","checklist","flip card","tap","clickable","click"],
+"capacity":["上限","余量","超限","名额","车位","并发","同时","并行扣","parking space","capacity","concurrent","at once","simultaneous","last seat","oversell"],
+"status":["预览","已安装","安装了","宣传片","正式版","真机","上线","已发布","手机上","installed","preview","release","on my phone","deployed","promo","live yet"]
+}

@@ -46,24 +46,24 @@ HcmV?d00001
 
 diff --git a/application/skills/matsu_lens/method.json b/application/skills/matsu_lens/method.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..a741f6fc42afae115c3897f0c2d8af0a0577d193
+index 0000000000000000000000000000000000000000..55bd02ea0edd841a8050937c2362c3b69b8863f5
 --- /dev/null
 +++ b/application/skills/matsu_lens/method.json
 @@ -0,0 +1,17 @@
 +{
-+  "description": "@choice Optional feedback, refusal or skipped choice @entry First use or unclear goal @reuse Repeat work or proposed automation",
++  "description": "@choice: Optional feedback, refusal or skipped choice @entry: First use or unclear goal @reuse: Repeat work or proposed automation",
 +  "entries": [
 +    {
-+      "title": "@choice Optional feedback, refusal or skipped choice",
-+      "text": "Leave the default path usable. Try no reply, explicit refusal and undo. Do not re-ask, infer a preference from silence or interrupt a task. Test that declining has no side effects. Basis: Forced choice complaint and control inspection. Source: evidence/dialogue.md. Review by 2027-03-28."
++      "title": "@choice: Optional feedback, refusal or skipped choice",
++      "text": "Leave the default path usable. Try no reply, explicit refusal and undo. Do not re-ask, infer a preference from silence or interrupt a task. Test that declining has no side effects."
 +    },
 +    {
-+      "title": "@entry First use or unclear goal",
-+      "text": "Start at the person's entry point. Separate the action they need from the medium they suggested. With no profile, offer the smallest reversible demonstration and one observable test. Do not require a survey. Basis: GOV.UK user needs and desktop first-use review. Source: evidence/review.md. Review by 2027-03-28."
++      "title": "@entry: First use or unclear goal",
++      "text": "Start at the person's entry point. Separate the action they need from the medium they suggested. With no profile, offer the smallest reversible demonstration and one observable test. Do not require a survey."
 +    },
 +    {
-+      "title": "@reuse Repeat work or proposed automation",
-+      "text": "Identify the repeated burden from authorized observations. Try one reusable document before building software. Compare return use and maintenance. A recurring reminder requires its own explicit permission. Basis: Single task overengineering counterexample. Source: evidence/voice/android660.json. Review by 2027-03-28."
++      "title": "@reuse: Repeat work or proposed automation",
++      "text": "Identify the repeated burden from authorized observations. Try one reusable document before building software. Compare return use and maintenance. A recurring reminder requires its own explicit permission."
 +    }
 +  ]
 +}

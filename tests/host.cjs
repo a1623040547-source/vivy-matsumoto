@@ -70,9 +70,9 @@ for(const [id,title,route,action] of [
   assert.equal(resource.entries.length,methods.length)
   const read=vm.runInNewContext(kit+'\n'+intelligence+'\nsession={state:skillState({skills:[role]}),projectId:"fixture"}; a=>skillResource(a,session.state.skills[0])',{role,call:()=>({ok:true,resource})})
   for(const key of methods){
-    const result=read({namespace:id,name:'method',query:'@'+key,limit:1})
+    const result=read({namespace:id,name:'method',query:'@'+key+':',limit:1})
     assert.equal(result.total,1)
-    assert.ok(result.entries[0].title.startsWith('@'+key+' '))
+    assert.ok(result.entries[0].title.startsWith('@'+key+': '))
   }
   assert.equal(read({namespace:id,name:'method',query:'@summary_only'}).total,0)
   assert.equal(role.actionSpecs[action].effect,'read')
