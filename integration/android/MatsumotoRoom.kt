@@ -122,6 +122,34 @@ internal object MatsumotoRoom:SideRoom {
             foreground=""
             stream=""
         }
+        fun canSaveNote():Boolean {
+            val target=host.space.currentProject()
+            return port.current() && target.startsWith("/local/") && host.access.full() &&
+                runCatching { WorkspacePath.resolve(target).root.isEmpty() }.getOrDefault(false)
+        }
+        fun saveNote(){
+            val body=input.trim()
+            if(body.isEmpty() || steering || foreground.isNotEmpty() || active.isNotEmpty() ||
+                !canSaveNote() || port.blocker()!=null){
+                note=t("Vivy is unavailable. Your draft is here.","暂时无法保存，草稿已保留。")
+                return
+            }
+            val request=MatsumotoDialogue.noteAssignment(body)
+            val uid=UUID.randomUUID().toString()
+            val row=JSONObject().put("uid",uid).put("input",body).put("mode","[做]").put("reply","")
+                .put("submissionUnknown",true)
+            if(!persist(JSONArray(messages.toString()).put(row)))return
+            edit("");note="";reader.release()
+            val cursor=try{port.submitForReview(request)}catch(e:CancellationException){throw e}
+                catch(_:Exception){return}
+            if(cursor<0)return
+            active=port.job()
+            update(uid){
+                it.remove("submissionUnknown")
+                it.put("work",JSONObject().put("job",active).put("previousRound",state.optInt("round"))
+                    .put("start",cursor).put("request",request).put("localReview",true))
+            }
+        }
         fun send(){
             if(foreground.isNotEmpty()){
                 link.cancel()
@@ -363,6 +391,9 @@ internal object MatsumotoRoom:SideRoom {
                             }
                         }
                     }else if(answer.isNotEmpty() && work?.has("reply")!=true)SelectionContainer { Text(answer,color=ink,fontSize=16.sp,lineHeight=25.sp) }
+                    if(m.optBoolean("submissionUnknown"))SkillNote(t(
+                        "Check the Vivy task before retrying. Submission is uncertain.",
+                        "未确认是否已提交，请先查看 Vivy 任务，避免重复保存。"))
                     if(m.optBoolean("failed") || m.optBoolean("unstarted")){
                         Text(if(m.optBoolean("failed"))t("Reply interrupted.","回复中断。") else
                             t("Task not started. Check the current Vivy chat.","任务未启动，请检查当前 Vivy 会话。"),color=MatsuTone.error,fontSize=14.sp)
@@ -372,7 +403,9 @@ internal object MatsumotoRoom:SideRoom {
                         val result=work.optString("reply")
                         if(result.isNotEmpty()){
                             if(work.optString("review")=="summary"){
-                                SkillNote(t("Task report · File contents unverified","任务回报 · 尚未核实文件内容"))
+                                if(work.optBoolean("localReview"))key(uid){
+                                    SavedNoteCheck(port,m,host.pages.generation,zh)
+                                }else SkillNote(t("Task report · File contents unverified","任务回报 · 尚未核实文件内容"))
                                 SelectionContainer { Text(remember(result){MatsumotoReview.publicReport(result)},color=ink,fontSize=16.sp,lineHeight=23.sp) }
                             } else key(uid){
                                 MatsumotoArtifact(result,work.optJSONObject("events"),zh){field,value->
@@ -516,6 +549,9 @@ internal object MatsumotoRoom:SideRoom {
                             contentDescription=t("Room options","对话选项")
                         }) { Glyph("add",ink,Modifier.size(22.dp)) }
                         AnchoredMenu(expanded=menu,onDismissRequest={menu=false},paper=Color.White){
+                            if(menu && !pending && !steering && input.isNotBlank() && canSaveNote())
+                                DropdownMenuItem(text={Text(t("Create note & check figures locally","生成笔记并在本机核对数字"))},
+                                    onClick={menu=false;saveNote()})
                             if(last?.has("elapsedMs")==true && last.optString("mode")!="[做]") DropdownMenuItem(
                                 leadingIcon={Glyph("schedule",ink,Modifier.size(20.dp))},text={Text(t("Response timing","回复用时"))},onClick={
                                     menu=false
@@ -539,4 +575,39 @@ internal object MatsumotoRoom:SideRoom {
             },{send()})
         }
     }
+}
+
+@Composable
+private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Any?,zh:Boolean){
+    val task=message.getJSONObject("work")
+    val job=task.getString("job")
+    val start=task.getInt("start")
+    val brief=buildString {
+        append(message.getString("input"))
+        task.optJSONArray("changes")?.let { changes ->
+            for(i in 0 until changes.length())appendLine().append(changes.getString(i))
+        }
+    }
+    var status by remember(port,generation,job,start,brief,zh){mutableStateOf("")}
+    fun text(en:String,cn:String)=if(zh)cn else en
+    val missing=text("Cannot verify this saved version.","无法核对这次保存的版本。")
+    LaunchedEffect(port,generation,job,start,brief,zh){
+        val finding=try {
+            MatsumotoDelivery.local(brief,port.output(start,job),port::readOutput,port::current)
+        }catch(e:CancellationException){throw e}catch(_:Exception){null}
+        status=when(finding?.display()){
+            MatsumotoDelivery.Decision.UNTRACED_AMOUNT ->
+                text("Figures absent from your request include ","原要求中没找到的数字有 ")+
+                    finding.figures().joinToString(if(zh)"、" else ", ").ifEmpty{text("unlisted values","较长数值")}
+            MatsumotoDelivery.Decision.NO_FINDING ->
+                text("No additional recognized times or quantities. Other rules unchecked.",
+                     "识别出的时间和数量都在原要求中，其他规则未核验。")
+            else -> missing
+        }
+        if(status!=missing && finding!=null){
+            while(finding.display()!=MatsumotoDelivery.Decision.UNAVAILABLE)delay(500)
+            status=missing
+        }
+    }
+    SkillNote(status.ifEmpty{text("Checking figures locally…","正在本机核对数字…")})
 }

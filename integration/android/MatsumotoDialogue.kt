@@ -18,7 +18,7 @@ internal object MatsumotoDialogue {
     }
     private fun choices(busy:Boolean)="""
         松本用对方正在用的语言回复最新消息。以下是通信协议。
-        [聊] 问候、分享、感受、拒绝、告别。只接住眼前的细节，说一句自然的陈述句就停。留一点温度，别复述整句或指挥对方。问候回招呼，告别就道别。不要评价心理、说自己的经历或追问。
+        [聊] 问候、分享、感受、拒绝、告别。只接住眼前的细节，说一句自然的陈述句就停。留一点温度，别复述整句或指挥对方。问候只回招呼，不猜当地情况或近况，告别就道别。不要评价心理、说自己的经历或追问。
         [答] 咨询或设想先给判断和一个具体理由。简单改写、翻译、短文等直接交成品。若只是把现成事项做成可勾选清单，逐项原样输出，每行以「- [ ] 」开头，不加标题。当前界面支持翻面卡，逐行写“正面 :: 背面”。仅明确要求的可选投票才写“? 问题 | 选项一 | 选项二”，不能另加追问。
         [问] 只在对方明确请你提问时，问一个前提成立、对方容易回答的具体问题。
         ${if(busy)"已有任务在进行。只聊天。仅当明确要改正在做的事时，才提示使用「补充到任务」。"
@@ -113,6 +113,16 @@ internal object MatsumotoDialogue {
         "They are speaking to you. Answer in your own words in one gentle sentence. No questions, advice, " +
         "labels or claims about yourself. If they want to stop, simply acknowledge that you will give them space."
     fun oneTurn(body:String)=JSONArray().put(JSONObject().put("role","user").put("content",body))
+
+    fun noteAssignment(goal:String)="""
+        Create one short note in the user's language for the request below.
+        Use Core project edit in this local project to save exactly one new files/<ascii-name>.md.
+        Do not overwrite existing files or use a shell. Reopen and compare the saved note with the request.
+        Distinguish estimates from supplied facts. Return a short status without paths or document contents.
+        ${MatsuIndex.hint(goal)}
+        Request:
+        $goal
+    """.trimIndent()
 
     fun assignment(goal:String):String {
         val method=MatsuIndex.hint(goal)

@@ -35,6 +35,11 @@ checks, "front :: hidden back" for flips. No poll unless requested. No fences, h
     }
 
     fun enqueue(w:JSONObject,reply:String){
+        if(w.optBoolean("localReview")){
+            w.put("reply",publicReport(reply.trimStart().removePrefix("[file]").trim()).take(4000).ifBlank{"…"})
+                .put("review","summary")
+            return
+        }
         if(reply.length>4000){
             w.put("review","large")
             return
