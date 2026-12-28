@@ -72,17 +72,16 @@ index 0000000..1461e98
 +    }
 +}
 diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
-index f287be0..becfcf8 100644
+index f287be0..1f30c75 100644
 --- a/android/app/SideRoom.kt
 +++ b/android/app/SideRoom.kt
-@@ -10,6 +10,17 @@ internal interface SideRoom {
- /** Borrow the current Core turn without consuming another screen's draft or attachments. */
+@@ -11,4 +11,15 @@ internal interface SideRoom {
  internal class RoomPort(private val screen: ChatScreen) {
      private val host = screen.host
 +    val conversation by lazy { RoomConversation(host,this) }
 +    val inspection by lazy { RoomConversation(host,this, true) }
 +    fun resumable(start:Int,job:String):Boolean {
-+        if(!current() || start<0 || job.isBlank() || host.running) return false
++        if(!current() || start<0 || job.isBlank() || host.running || host.tasks.queue.entries().isNotEmpty()) return false
 +        val seq=start+1
 +        val row=runCatching { TurnStore.page(host,seq,seq)[seq] }.getOrNull() ?: return false
 +        return row.optString("taskId")==job && row.optBoolean("resumable")
@@ -92,4 +91,3 @@ index f287be0..becfcf8 100644
 +    }
      val thread = host.thread
      private val target = host.space.observe()
- 

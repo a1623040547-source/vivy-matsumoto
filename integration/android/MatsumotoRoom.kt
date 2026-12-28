@@ -79,7 +79,7 @@ internal object MatsumotoRoom:SideRoom {
                     val row=list.getJSONObject(it)
                     val work=row.optJSONObject("work")
                     row.has("reply") && (work==null || work.has("reply") || work.optBoolean("stopped") ||
-                        work.optString("review") in listOf("held","large"))
+                        work.optString("review") in listOf("held","large","uncertain"))
                 }?:return false
                 list.remove(victim)
             }
@@ -130,19 +130,27 @@ internal object MatsumotoRoom:SideRoom {
                 val targetJob=active
                 val target=(0 until messages.length()).map { messages.getJSONObject(it) }
                     .firstOrNull { it.optJSONObject("work")?.optString("job")==targetJob }
-                if(!link.steer(targetJob,body){status->
+                if(target==null || !update(target.getString("uid")){it.getJSONObject("work").put("awaitingChange",true)}){
                     sendingSteer=false
+                    return
+                }
+                fun settle(accepted:Boolean){
+                    sendingSteer=false
+                    update(target.getString("uid")){
+                        val w=it.getJSONObject("work")
+                        w.remove("awaitingChange")
+                        if(accepted)w.put("changes",(w.optJSONArray("changes")?:JSONArray()).put(body))
+                    }
+                }
+                if(!link.steer(targetJob,body){status->
+                    settle(status=="accepted")
                     if(status=="accepted"){
-                        if(target!=null)update(target.getString("uid")){
-                            val w=it.getJSONObject("work")
-                            w.put("changes",(w.optJSONArray("changes")?:JSONArray()).put(body))
-                        }
                         if(input==body)edit("")
                         steering=false
                         note=t("Added to the task.","已补充到当前任务。")
                     }else note=t("Check the task before trying again.","请核对任务，草稿已保留。")
                 }){
-                    sendingSteer=false
+                    settle(false)
                     note=t("This step can't accept changes yet.","当前步骤暂时不能接收补充，草稿已保留。")
                 }
                 return
@@ -219,7 +227,10 @@ internal object MatsumotoRoom:SideRoom {
                     if(port.active(job)){found=job;continue}
                     val reply=port.reply(w.getInt("start"),w.getString("request"),job)
                     if(reply!=null && !sendingSteer)update(m.getString("uid")){
-                        MatsumotoReview.enqueue(it.getJSONObject("work"),reply)
+                        val task=it.getJSONObject("work")
+                        if(task.optBoolean("awaitingChange")){
+                            task.put("review","uncertain")
+                        }else MatsumotoReview.enqueue(task,reply)
                     }
                 }
                 if(active!=found){steering=false;sendingSteer=false}
@@ -240,7 +251,12 @@ internal object MatsumotoRoom:SideRoom {
                 val timeout=launch { delay(45000);inspector.cancel() }
                 try {
                     val role=if(w.optBoolean("repair")) MatsumotoReview.repair else MatsumotoReview.inspect
-                    val response=inspector.text(role,MatsumotoReview.packet(entry)){}
+                    val packet=runCatching { MatsumotoReview.packet(entry) }.getOrNull()
+                    if(packet==null){
+                        update(uid){it.getJSONObject("work").put("review","large")}
+                        continue
+                    }
+                    val response=inspector.text(role,packet){}
                     update(uid){ MatsumotoReview.apply(it.getJSONObject("work"),response) }
                 }catch(cancel:CancellationException){throw cancel}
                 catch(e:Exception){update(uid){MatsumotoReview.recover(it.getJSONObject("work"))}}
@@ -258,7 +274,8 @@ internal object MatsumotoRoom:SideRoom {
             if(foreground.isNotBlank() && scroll.maxValue-scroll.value<360)scroll.scrollTo(scroll.maxValue)
         }
         val last=messages.optJSONObject(messages.length()-1)
-        val report=state.optJSONObject("report")?.takeIf{last?.optJSONObject("work")?.let {
+        val latestTask=(messages.length()-1 downTo 0).firstNotNullOfOrNull { messages.getJSONObject(it).optJSONObject("work") }
+        val report=state.optJSONObject("report")?.takeIf{latestTask?.let {
             it.has("reply") && it.optInt("previousRound",-1)<state.optInt("round")
         }==true}
         val feedback=state.optString("feedback")
@@ -318,6 +335,7 @@ internal object MatsumotoRoom:SideRoom {
                                 "checking","queued" -> SkillNote(if(work.optBoolean("repair"))
                                     t("Correcting the draft…","正在修订草稿…") else if(inspector.connected())
                                     t("Checking the result…","正在核对成品…") else t("Waiting for connection","等待连接"))
+                                "uncertain" -> SkillNote(t("Change unconfirmed. Check the original task in Vivy.","补充要求未确认，请在 Vivy 核对原任务。"))
                                 "large" -> SkillNote(t("Too long to check here. Full result in Vivy.","内容较长，未复核。请在 Vivy 查看全文。"))
                                 else -> {
                                     val paused=work.optString("review")=="paused"
