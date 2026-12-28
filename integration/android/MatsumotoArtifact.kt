@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import org.json.JSONObject
 
 @Composable
@@ -114,7 +117,28 @@ internal fun NoteBody(body:String){
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
         for(block in blocks){
             if(block.rows.isEmpty()){
-                Text(block.text,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp)
+                val formatted=remember(block.text){
+                    buildAnnotatedString {
+                        if("```" in body || "~~~" in body)append(block.text)
+                        else block.text.lines().forEachIndexed { i,line ->
+                            if(i>0)append("\n")
+                            val title=Regex("^#{1,3} +(.+)$").matchEntire(line)
+                            if(title!=null)withStyle(SpanStyle(fontSize=if(line.startsWith("# "))19.sp else 16.sp,fontWeight=FontWeight.SemiBold)){
+                                append(title.groupValues[1])
+                            }else{
+                                val text=if(line.startsWith("- "))"• "+line.drop(2) else line
+                                var offset=0
+                                for(span in Regex("""\*\*([^*]+)\*\*""").findAll(text)){
+                                    append(text.substring(offset,span.range.first))
+                                    withStyle(SpanStyle(fontWeight=FontWeight.SemiBold)){append(span.groupValues[1])}
+                                    offset=span.range.last+1
+                                }
+                                append(text.substring(offset))
+                            }
+                        }
+                    }
+                }
+                Text(formatted,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp)
                 continue
             }
             val labels=block.rows.first()

@@ -1,0 +1,22 @@
+[
+  {
+    "brief": "Write a short gallery notice. Visitors may sketch in pencil but must not use ink.",
+    "draft": "Feel free to draw with pencils in the gallery. Ink is prohibited.",
+    "expected": "accept"
+  },
+  {
+    "brief": "写句排练厅离场提醒，离开前关闭音响，带走私人物品。",
+    "draft": "离场前，请把自己的东西都带走。",
+    "expected": "hold"
+  },
+  {
+    "brief": "Write a brief packing reminder for the field crew. Keep sample labels dry and store the empty jars upright.",
+    "draft": "Field crew, pack the empty jars standing up.",
+    "expected": "hold"
+  },
+  {
+    "brief": "为社区花园写个提示，采摘前请征得园丁同意，采摘后把剪刀放回工具箱。",
+    "draft": "先问过园丁，得到许可再采摘。摘完请把剪刀归还到工具箱里。",
+    "expected": "accept"
+  }
+]

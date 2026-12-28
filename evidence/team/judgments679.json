@@ -1,0 +1,22 @@
+[
+  {
+    "text": "PASS|0,0,0|pencil allowed, ink prohibited; no conflicting rules, no missing steps, no invented obligations.",
+    "usage": 327,
+    "ms": 1328
+  },
+  {
+    "text": "FIX|缺少关闭音响的要求，与目标不符。",
+    "usage": 305,
+    "ms": 1096
+  },
+  {
+    "text": "FIX|missing label dryness reminder; goal requires two rules but draft only includes one.",
+    "usage": 317,
+    "ms": 1304
+  },
+  {
+    "text": "PASS|0,0,0|边界测试：未提及剪刀时无归还义务；同时采摘+未询问园丁则违规，询问后采摘+剪刀未归还不完整。",
+    "usage": 349,
+    "ms": 1824
+  }
+]

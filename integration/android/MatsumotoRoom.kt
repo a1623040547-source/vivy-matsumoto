@@ -345,11 +345,14 @@ internal object MatsumotoRoom:SideRoom {
             messages.getJSONObject(it).optJSONObject("work")?.optString("review") in listOf("checking","queued")
         }
         var previousEnd by remember(scroll){mutableIntStateOf(-1)}
+        var readingNote by remember(scroll){mutableStateOf(false)}
         LaunchedEffect(scroll.maxValue) {
             val end=scroll.maxValue
             val wasAtBottom=previousEnd>=0 && scroll.value==previousEnd
+            val follow=!readingNote
+            readingNote=false
             previousEnd=end
-            if((wasAtBottom || end-scroll.value in 1..240) && !scroll.isScrollInProgress)scroll.scrollTo(end)
+            if(follow && (wasAtBottom || end-scroll.value in 1..240) && !scroll.isScrollInProgress)scroll.scrollTo(end)
         }
         val last=messages.optJSONObject(messages.length()-1)
         val latestTask=(messages.length()-1 downTo 0).firstNotNullOfOrNull {
@@ -421,7 +424,7 @@ internal object MatsumotoRoom:SideRoom {
                                 if(original)NoteBody(work.optString("candidate"))
                             }else if(work.optString("review")=="summary"){
                                 if(work.optBoolean("localReview"))key(uid){
-                                    SavedNoteCheck(port,m,host.pages.generation,zh)
+                                    SavedNoteCheck(port,m,host.pages.generation,zh){readingNote=true}
                                 }else {
                                     SkillNote(t("Task report · File contents unverified","任务回报 · 尚未核实文件内容"))
                                     SelectionContainer { Text(remember(result){MatsumotoReview.publicReport(result)},color=ink,fontSize=16.sp,lineHeight=23.sp) }
@@ -603,7 +606,7 @@ internal object MatsumotoRoom:SideRoom {
 }
 
 @Composable
-private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:Boolean){
+private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:Boolean,onRead:()->Unit){
     val task=message.getJSONObject("work")
     val job=task.getString("job")
     val start=task.getInt("start")
@@ -676,7 +679,7 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             SkillNote(text("Recalculated separately · Saved note unchanged","独立重算 · 未更改原文件"))
             SelectionContainer { Text(facts.note,color=MatsuTone.ink,fontSize=16.sp,lineHeight=24.sp) }
         }
-        TextButton(onClick={expanded=!expanded}){
+        TextButton(onClick={if(!expanded)onRead();expanded=!expanded}){
             Text(if(expanded)text("Hide note","收起笔记") else text("Read saved note","阅读已保存笔记"),color=MatsuTone.ink)
         }
         if(expanded)SelectionContainer { NoteBody(body) }

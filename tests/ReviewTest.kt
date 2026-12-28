@@ -5,6 +5,18 @@ import org.json.JSONObject
 
 fun main(){
     val r=MatsumotoReview
+    val prompts=JSONArray(java.io.File("evidence/team/holdout679.json").readText())
+    val judgments=JSONArray(java.io.File("evidence/team/judgments679.json").readText())
+    for(i in 0 until prompts.length()){
+        val sample=prompts.getJSONObject(i)
+        val state=JSONObject().put("procedure",true)
+        val request=JSONObject().put("input",sample.getString("brief")).put("uid","holdout").put("work",state)
+        r.enqueue(state,sample.getString("draft"))
+        state.put("review","checking")
+        r.accept("lab",request,r.binding("lab",request),judgments.getJSONObject(i).getString("text"))
+        check(state.has("reply")==(sample.getString("expected")=="accept"))
+        if(!state.has("reply"))check(state.getBoolean("repair") && state.getString("review")=="queued")
+    }
     val path="/data/data/dev.example/no_backup/private-id/project/note.md"
     check(r.publicReport("已写入 [note.md]($path)，待核实。")=="已写入 note.md，待核实。")
     check(r.publicReport("Open file://$path or /data/user/0/private-id")=="Open note.md or …")
