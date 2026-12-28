@@ -168,7 +168,7 @@ internal object MatsumotoRoom:SideRoom {
                             active=port.job()
                             update(uid){
                                 it.remove("unstarted")
-                                it.put("work",JSONObject().put("job",active).put("start",cursor).put("request",request))
+                                it.put("work",JSONObject().put("job",active).put("previousRound",state.optInt("round")).put("start",cursor).put("request",request))
                             }
                         }
                     }
@@ -222,10 +222,12 @@ internal object MatsumotoRoom:SideRoom {
             if(foreground.isNotBlank() && scroll.maxValue-scroll.value<360)scroll.scrollTo(scroll.maxValue)
         }
         val last=messages.optJSONObject(messages.length()-1)
-        val report=state.optJSONObject("report")?.takeIf{last?.has("work")==true}
+        val report=state.optJSONObject("report")?.takeIf{last?.optJSONObject("work")?.let {
+            it.has("reply") && it.optInt("previousRound",-1)<state.optInt("round")
+        }==true}
         val feedback=state.optString("feedback")
         Column(Modifier.fillMaxSize().imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Column(Modifier.weight(1f).verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(14.dp)){
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(14.dp)){
                 if(messages.length()==0){
                     Spacer(Modifier.height(46.dp))
                     Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){MatsumotoScene()}
@@ -247,7 +249,7 @@ internal object MatsumotoRoom:SideRoom {
                         else SkillNote(if(clock<3)"···" else t("Waiting for a reply · ","等待回复 · ")+clock+"s")
                     }
                     val answer=m.optString("reply")
-                    if(answer.isNotEmpty())Text(answer,lineHeight=24.sp)
+                    if(answer.isNotEmpty() && work?.has("reply")!=true)Text(answer,lineHeight=24.sp)
                     if(m.optBoolean("failed") || m.optBoolean("unstarted")){
                         SkillNote(if(m.optBoolean("failed"))t("Reply interrupted.","回复中断。") else
                             t("Task not started. Check the current Vivy chat.","任务未启动，请检查当前 Vivy 会话。"))

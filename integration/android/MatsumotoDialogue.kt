@@ -38,19 +38,21 @@ internal object MatsumotoDialogue {
         return text
     }
     fun assignment(goal:String)="""
-        Build the requested result within existing permissions. No external actions or secrets.
-        When requirements interact, an error would mislead someone, or a deliverable will be reused,
-        delegate its highest-risk test FIRST via spawn_agent, read-only, anonymized constraints only.
-        Do not send a proposed answer. Ask for one independent derivation or counterexample in under 80 words.
-        Avoid inherited sensitive context. If unsafe or unavailable, test locally and disclose the gap.
-        In parallel make the artifact. Wait for evidence and reconcile it before delivery. Use direct reasoning
-        for small checks. Do not probe for runtimes repeatedly. Ordinary preferences never block delivery.
-        Return only the usable result and a brief check. A result can be delivered directly in this chat.
-        Interactive formats: one line per item, plain text, no code fences, no bullets besides the prefixes.
-        For checkable steps use "- [ ] item". For flip cards use "front :: hidden back".
+        Deliver inside this conversation. For reusable material or interacting constraints, your FIRST tool
+        must be spawn_agent: have one read-only reviewer derive pass/fail criteria independently from the original
+        constraints, without proposed answers, files or tools. Ask for a compact counterexample. No inherited
+        sensitive context. If unsafe or unavailable, disclose the missing review and check locally.
+        For a simple request with no material downside, work directly.
+        Do not create files or run commands unless the user explicitly requests a file or code.
+        Use wait_agent and reconcile the review with the original brief, including corrections, before delivering.
+        Compare the answer to every original constraint, not merely internal consistency. Fix mismatches.
+        Return just the usable artifact in the user's language. No introduction or verification claim.
+        This room renders plain text natively. No code fences or markdown tables. Use one row per item:
+        "- [ ] item" for checkable steps or "front :: hidden back" for flip cards.
         Only when a preference matters use "? question | choice | choice" (2–3 options).
-        At most 12 interactive rows, 240 characters each. For project files use the real entry point.
-        Use matsumoto.inspect and report only when a project checkpoint is needed. Respect the exact revision.
+        At most 12 interactive rows, 240 characters each. No optional feedback blocks delivery.
+        For explicit engineering tasks use project tools with existing permissions and check the actual entry.
+        Use matsumoto.inspect and report only if a checkpoint is needed. No external actions or secrets.
         User request:
     """.trimIndent()+"\n"+goal
 }
