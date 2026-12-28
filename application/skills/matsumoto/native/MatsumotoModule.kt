@@ -49,11 +49,11 @@ internal class MatsumotoModule : SkillModule, SkillPages {
     override val routes=setOf("desk","seed")
     @Composable override fun Home(host:Main,item:InstalledSkill,zh:Boolean,open:(String)->Unit) {
         Column(Modifier.fillMaxWidth().padding(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            SkillTitle(if(zh)"一起做一件事" else "Make something together")
-            SkillNote(if(zh)"看成果、换个方向，或者留给伙伴继续。" else "Review the result or change direction. Your feedback is optional.")
+            SkillTitle(if(zh)"松本" else "Matsumoto")
+            SkillNote(if(zh)"查看成果、核对依据，或在聊天里继续修改。" else "Review the result or change direction. Your feedback is optional.")
             Button(onClick={open("desk")},modifier=Modifier.fillMaxWidth()){Text(if(zh)"项目工作台" else "Project desk")}
             OutlinedButton(onClick={open("seed")},modifier=Modifier.fillMaxWidth()){Text(if(zh)"心种 · 保存或恢复" else "Heartseed · Save or restore")}
-            Text(if(zh)"伙伴的房间" else "Companion rooms")
+            Text(if(zh)"项目工具" else "Project tools")
         }
     }
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {

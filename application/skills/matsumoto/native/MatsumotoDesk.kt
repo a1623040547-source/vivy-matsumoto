@@ -24,8 +24,8 @@ import java.util.UUID
     var show by remember { mutableStateOf(false) }
     var clear by remember { mutableStateOf(false) }
     var warning by remember { mutableStateOf("") }
-    val ink=Color(0xFF12463E)
-    val cream=Color(0xFFFFF3CF)
+    val ink=MatsuTone.ink
+    var compare by remember(s.optInt("round")){ mutableStateOf(false) }
     fun edit(change:(JSONObject)->Unit) {
         runCatching { store.edit(s.optInt("revision"),change) }
             .onSuccess { s=it;warning="" }.onFailure {
@@ -51,13 +51,13 @@ import java.util.UUID
     val active=s.optBoolean("allowed")
     val schedule=s.optInt("schedule",-1)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.fillMaxWidth().background(ink,RoundedCornerShape(22.dp)).padding(20.dp),
+        Column(Modifier.fillMaxWidth().padding(vertical=8.dp),
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Text(if(report==null)t("YOUR PROJECT","当前工程") else t("ROUND ","第 ")+s.optInt("round")+t(""," 轮"),color=cream,fontSize=13.sp)
-            Text(report?.optString("goal") ?: t("What would you like to improve?","想让什么变得更好？"),
-                color=Color.White,fontWeight=FontWeight.Bold,fontSize=23.sp,lineHeight=30.sp)
-            Text(report?.optString("result") ?: t("Describe one goal in chat. Come back for the result and its evidence.","在聊天里说出一个目标，在这里查看成果和依据。"),color=Color.White.copy(alpha=.89f))
-            if(report!=null) Text(t("Next · ","下一步 · ")+report.optString("next"),color=cream)
+            Text(if(report==null)t("YOUR PROJECT","当前工程") else t("ROUND ","第 ")+s.optInt("round")+t(""," 轮"),color=MatsuTone.muted,fontSize=13.sp)
+            Text(report?.optString("goal") ?: t("Start in chat","从聊天开始"),
+                color=ink,fontWeight=FontWeight.Bold,fontSize=23.sp,lineHeight=30.sp)
+            Text(report?.optString("result") ?: t("Describe one goal in chat. Come back for the result and its evidence.","在聊天里说出一个目标，在这里查看成果和依据。"),color=ink)
+            if(report!=null) Text(t("Next · ","下一步 · ")+report.optString("next"),color=MatsuTone.muted)
         }
         if(report!=null) {
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -71,12 +71,15 @@ import java.util.UUID
             SkillNote(report.getString("evidence"))
             SkillNote(t("Project revision · ","工程版本 · ")+s.optString("sourceRevision").take(16))
         }
-        Text(t("Which direction?  ·  Optional","更想试哪一种？  ·  可跳过"),fontWeight=FontWeight.SemiBold)
+        TextButton(onClick={compare=!compare}) {
+            Text(if(compare)t("Hide options","收起方案") else t("Compare directions","比较方案"),color=ink)
+        }
+        if(compare){
         val hint=model?.optString("hint").orEmpty()
         listOf("A","B","C").sortedBy { if(it==hint) 0 else 1 }.forEach { key ->
             val i=key[0]-'A'
             val selected=pick==key
-            Row(Modifier.fillMaxWidth().background(if(selected)cream else Color(0xFFEAF1EC),RoundedCornerShape(15.dp))
+            Row(Modifier.fillMaxWidth().background(if(selected)MatsuTone.line else MatsuTone.soft,RoundedCornerShape(15.dp))
                 .clickable { edit { MatsuModel.vote(it,if(selected) "" else key,System.currentTimeMillis()) } }.padding(14.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text(if(selected)"✓" else key,color=ink,fontSize=20.sp,fontWeight=FontWeight.Bold)
@@ -87,6 +90,7 @@ import java.util.UUID
             }
         }
         if(pick.isNotEmpty()) SkillNote(t("Tap again to undo. This choice is available to this project’s Agent.","再点一次撤回。当前工程的 Agent 可读取这次选择。"))
+        }
         Button(onClick={
             draft(t("Use Matsumoto for this project. Read workflow and inspect. Check the actual result independently and return evidence via report. My goal → ",
                 "请用松本推进当前工程，读 workflow 和 inspect，独立核验后用 report 回传成果与依据。我的目标是")+

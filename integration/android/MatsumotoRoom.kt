@@ -1,6 +1,12 @@
 package app.vivy.android
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +34,10 @@ internal object MatsumotoRoom:SideRoom {
     private const val id="matsumoto"
     @Composable override fun Content(host:Main,port:RoomPort,zh:Boolean) {
         fun t(en:String,cn:String)=if(zh)cn else en
-        val ink=Color(0xff13473e)
+        val ink=MatsuTone.ink
+        val clipboard=LocalClipboardManager.current
+        val focus=LocalFocusManager.current
+        val icon=remember(host){host.skills.artwork("matsumoto","icon")}
         val project=remember { host.skills.target().getString("id") }
         val store=remember { MatsuStore(host) }
         val prefs=remember { SkillUserSpace(host,id).data }
@@ -40,7 +49,7 @@ internal object MatsumotoRoom:SideRoom {
         var input by remember(draftKey) { mutableStateOf(prefs.getString(draftKey,"").orEmpty()) }
         var menu by remember { mutableStateOf(false) }
         fun edit(value:String) {
-            input = value.take(1600)
+            input = value
             val editor = prefs.edit()
             if (input.isBlank()) editor.remove(draftKey) else editor.putString(draftKey,input)
             editor.apply()
@@ -163,7 +172,7 @@ internal object MatsumotoRoom:SideRoom {
             val style=runCatching { MatsumotoDialogue.style(store.collect()) }.getOrDefault("")
             val start=SystemClock.elapsedRealtime()
             if(!persist(JSONArray(messages.toString()).put(JSONObject().put("uid",uid).put("input",body))))return
-            edit("");note="";confirm=false;foreground=uid;stream="";clock=0L
+            focus.clearFocus();edit("");note="";confirm=false;foreground=uid;stream="";clock=0L
             scope.launch {
                 var first=0L
                 try{
@@ -288,13 +297,13 @@ internal object MatsumotoRoom:SideRoom {
         }
         LaunchedEffect(messages.length(),foreground,active){
             delay(140)
-            if(messages.length()>1)scroll.scrollTo(scroll.maxValue)
+            if(messages.length()>0 && (foreground.isNotEmpty() || scroll.value==0))scroll.scrollTo(scroll.maxValue)
         }
         val pending=foreground.isNotEmpty() || active.isNotEmpty() || (0 until messages.length()).any {
             messages.getJSONObject(it).optJSONObject("work")?.optString("review") in listOf("checking","queued")
         }
         LaunchedEffect(scroll.maxValue) {
-            if(foreground.isNotBlank() && scroll.maxValue-scroll.value<360)scroll.scrollTo(scroll.maxValue)
+            if(scroll.maxValue-scroll.value in 1..240 && !scroll.isScrollInProgress)scroll.scrollTo(scroll.maxValue)
         }
         val last=messages.optJSONObject(messages.length()-1)
         val latestTask=(messages.length()-1 downTo 0).firstNotNullOfOrNull {
@@ -304,27 +313,33 @@ internal object MatsumotoRoom:SideRoom {
             it.has("reply") && it.optInt("previousRound",-1)<state.optInt("round")
         }==true}
         val feedback=state.optString("feedback")
-        Column(Modifier.fillMaxSize().imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(14.dp)){
                 if(messages.length()==0){
-                    Spacer(Modifier.height(46.dp))
-                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){MatsumotoScene()}
+                    Spacer(Modifier.height(88.dp))
+                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){SkillIcon(icon,"M",Modifier.size(64.dp))}
                 }
                 if(confirm) AlertDialog(onDismissRequest={confirm=false},containerColor=Color.White,
                     title={Text(t("Clear this conversation?","清空本页对话？"))},
                     text={Text(t("Vivy chat and project records are kept.","Vivy 会话与项目记录将保留。"))},
                     confirmButton={TextButton(onClick={reader.release();persist(JSONArray());confirm=false}){
-                        Text(t("Clear","清空"),color=Color(0xffa43127))}},
+                        Text(t("Clear","清空"),color=MatsuTone.error)}},
                     dismissButton={TextButton(onClick={confirm=false}){Text(t("Cancel","取消"),color=ink)}})
                 for(i in 0 until messages.length()){
                     val m=messages.getJSONObject(i)
-                    Text(m.getString("input"),Modifier.align(Alignment.End).widthIn(max=278.dp)
-                        .background(Color(0xffe6f0eb),RoundedCornerShape(18.dp,18.dp,5.dp,18.dp)).padding(horizontal=14.dp,vertical=10.dp),color=ink)
+                    SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
+                        Text(m.getString("input"),Modifier
+                        .background(MatsuTone.soft,RoundedCornerShape(21.dp)).padding(horizontal=16.dp,vertical=11.dp),color=ink,fontSize=16.sp,lineHeight=23.sp)
+                    }
                     val uid=m.optString("uid")
                     val work=m.optJSONObject("work")
                     if(uid==foreground && foreground.isNotEmpty()){
                         if(stream.isNotEmpty())Text(stream,lineHeight=24.sp)
-                        else SkillNote(if(clock<3)"···" else t("Waiting for a reply · ","等待回复 · ")+clock+"s")
+                        else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                            CircularProgressIndicator(Modifier.size(16.dp),color=ink,strokeWidth=2.dp)
+                            Text(if(clock<3)t("Thinking…","思考中…") else t("Waiting for a reply · ","等待回复 · ")+clock+"s",
+                                color=MatsuTone.muted,fontSize=14.sp)
+                        }
                     }
                     val answer=m.optString("reply")
                     if(m.optBoolean("inlineChecks") && work==null){
@@ -338,24 +353,19 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                             }
                         }
-                    }else if(answer.isNotEmpty() && work?.has("reply")!=true)Text(answer,lineHeight=24.sp)
+                    }else if(answer.isNotEmpty() && work?.has("reply")!=true)SelectionContainer { Text(answer,color=ink,fontSize=16.sp,lineHeight=25.sp) }
                     if(m.optBoolean("failed") || m.optBoolean("unstarted")){
-                        SkillNote(if(m.optBoolean("failed"))t("Reply interrupted.","回复中断。") else
-                            t("Task not started. Check the current Vivy chat.","任务未启动，请检查当前 Vivy 会话。"))
-                        TextButton(onClick={restore(m.getString("input"))}){ Text(t("Restore text","放回输入框")) }
+                        Text(if(m.optBoolean("failed"))t("Reply interrupted.","回复中断。") else
+                            t("Task not started. Check the current Vivy chat.","任务未启动，请检查当前 Vivy 会话。"),color=MatsuTone.error,fontSize=14.sp)
+                        TextButton(onClick={restore(m.getString("input"))}){ Glyph("edit",ink,Modifier.size(17.dp));Spacer(Modifier.width(8.dp));Text(t("Restore text","放回输入框"),color=ink) }
                     }
                     if(work!=null){
                         val result=work.optString("reply")
                         if(result.isNotEmpty()){
-                            if(work.optString("review")=="checked"){
-                                var detail by remember(uid) { mutableStateOf(false) }
-                                TextButton(onClick={detail=!detail}){
-                                    Text(if(work.optBoolean("revised"))t("Revised · See check","已修订 · 看复核依据")
-                                         else t("See check","看复核依据"))
-                                }
-                                if(detail) SkillNote(work.optString("evidence"))
-                            }
-                            key(uid){
+                            if(work.optString("review")=="summary"){
+                                SkillNote(t("Task report · Check the deliverable in Vivy","任务回报 · 请在 Vivy 查看实际交付物"))
+                                SelectionContainer { Text(result,color=ink,fontSize=16.sp,lineHeight=23.sp) }
+                            } else key(uid){
                                 MatsumotoArtifact(result,work.optJSONObject("events"),zh){field,value->
                                     update(uid){
                                         val target=it.getJSONObject("work")
@@ -404,36 +414,52 @@ internal object MatsumotoRoom:SideRoom {
                             }){Text(t("Check Vivy · Stop waiting and keep text","请先核对 Vivy · 结束等待并保留输入"))}
                         }
                     }
-                    if(answer.isNotBlank() && i==messages.length()-1 && work==null){
+                    val readable=work?.optString("reply")?.ifBlank{answer} ?: answer
+                    val checked=work?.optString("review")=="checked"
+                    if(readable.isNotBlank() && (checked || i==messages.length()-1 && work==null)){
+                        var detail by remember(uid){ mutableStateOf(false) }
                         val speaking=audioId==uid && (reader.state==PreviewAudio.Loading || reader.state==PreviewAudio.Reading)
-                        TextButton(onClick={
-                            if(speaking)reader.release() else{
-                                audioId=uid
-                                reader.read(host,answer,if(answer.any{it.code in 0x4e00..0x9fff})Locale.SIMPLIFIED_CHINESE else Locale.ENGLISH)
+                        val unavailable=reader.state==PreviewAudio.Unavailable && audioId==uid
+                        Column {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                MatsuAction("copy",t("Copy","复制")){
+                                    clipboard.setText(AnnotatedString(readable))
+                                    note=t("Copied","已复制")
+                                }
+                                MatsuAction(if(speaking)"stop" else "voice",
+                                    if(speaking)t("Stop","停止") else if(unavailable)t("Retry","重试朗读") else t("Listen","朗读"),speaking){
+                                    if(speaking)reader.release() else {
+                                        audioId=uid
+                                        reader.read(host,readable,if(readable.any{it.code in 0x4e00..0x9fff})Locale.SIMPLIFIED_CHINESE else Locale.ENGLISH)
+                                    }
+                                }
+                                if(checked) {
+                                    MatsuAction("plan",t("See check","看复核依据"),detail){detail=!detail}
+                                    if(work?.optBoolean("revised")==true)Text(t("Revised","已修订"),fontSize=13.sp,color=MatsuTone.muted)
+                                }
                             }
-                        },contentPadding=PaddingValues(0.dp)){
-                            Text(if(speaking)t("Stop","停止") else if(reader.state==PreviewAudio.Unavailable && audioId==uid)
-                                t("Offline voice unavailable · Retry","离线语音不可用 · 重试") else t("Listen","朗读"),
-                                color=MaterialTheme.colorScheme.onSurface.copy(alpha=.65f),fontSize=13.sp)
+                            if(detail)SelectionContainer { Text(work?.optString("evidence").orEmpty(),color=MatsuTone.muted,fontSize=14.sp,lineHeight=21.sp) }
+                            if(unavailable)Text(t("Offline voice unavailable. Tap the speaker to retry.","离线语音不可用，点扬声器重试。"),color=MatsuTone.muted,fontSize=13.sp)
                         }
                     }
                 }
                 if(report!=null){
-                    Column(Modifier.fillMaxWidth().background(ink,RoundedCornerShape(20.dp)).padding(18.dp),
+                    Column(Modifier.fillMaxWidth().border(1.dp,MatsuTone.line,RoundedCornerShape(18.dp)).padding(16.dp),
                         verticalArrangement=Arrangement.spacedBy(10.dp)){
-                        Text(if(feedback=="good")t("★  Accepted","★  已认可") else
-                            t("Project update · ","项目进展 · ")+state.optInt("round"),color=Color(0xffffd298))
-                        Text(report.getString("result"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=19.sp)
-                        Text(t("Next · ","接下来 · ")+report.getString("next"),color=Color.White)
+                        Text(if(feedback=="good")t("Accepted","已认可") else
+                            t("Project update · ","项目进展 · ")+state.optInt("round"),color=MatsuTone.muted,fontSize=13.sp)
+                        Text(report.getString("result"),color=ink,fontWeight=FontWeight.SemiBold,fontSize=18.sp,lineHeight=26.sp)
+                        Text(t("Next · ","接下来 · ")+report.getString("next"),color=ink)
                     }
                     SkillNote(t("Shared project report · ","项目共享报告 · ")+report.getString("goal"))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                         listOf("good","revise").forEachIndexed{i,value->
                             OutlinedButton(onClick={change {it.put("feedback",if(feedback==value)"" else value)}}){
-                                Text((if(feedback==value)"✓ " else "")+if(i==0)t("Good","好") else t("Revise","再改改"))
+                                if(feedback==value)Glyph("check",ink,Modifier.size(16.dp))
+                                Text(if(i==0)t("Good","好") else t("Revise","再改改"),color=ink)
                             }
                         }
-                        TextButton(onClick={evidence=!evidence}){Text(t("Evidence","依据"))}
+                        MatsuAction("plan",t("Evidence","依据"),evidence){evidence=!evidence}
                     }
                     if(evidence)SkillNote(report.getString("evidence"))
                 }
@@ -464,36 +490,39 @@ internal object MatsumotoRoom:SideRoom {
             }
             if(active.isNotEmpty()){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                    Text(progress.ifBlank{t("Task running","任务进行中")},Modifier.weight(1f),fontSize=13.sp,maxLines=2)
+                    Text(progress.ifBlank{t("Task running","任务进行中")},Modifier.weight(1f),fontSize=13.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                     TextButton(onClick={steering=!steering;note=""},enabled=!sendingSteer){
-                        Text(if(steering)t("Back to chat","返回聊天") else t("Steer task","补充到任务"))
+                        Text(if(steering)t("Back to chat","返回聊天") else t("Steer task","补充到任务"),color=ink)
                     }
                 }
             }
             if(steering)SkillNote(t("Send to the running task","发送给当前任务"))
-            if(note.isNotEmpty()) SkillNote(note)
-            MatsumotoComposer(input,zh,foreground.isNotEmpty(),{edit(it);note=""},{
+            if(note.isNotEmpty()) Row(verticalAlignment=Alignment.CenterVertically){
+                Text(note,Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
+                MatsuAction("close",t("Dismiss","关闭提示")){note=""}
+            }
+            MatsumotoComposer(input,zh,foreground.isNotEmpty(),{if(it.length<=1600){edit(it);note=""}else note=t("Limit: 1,600 characters. Draft kept.","最多 1600 字，原草稿已保留。")},{
                     Box {
-                        IconButton(onClick={menu=true},modifier=Modifier.semantics {
+                        IconButton(onClick={focus.clearFocus();menu=true},modifier=Modifier.semantics {
                             contentDescription=t("Room options","对话选项")
-                        }) { Text("+",color=MaterialTheme.colorScheme.onSurface,fontSize=25.sp) }
+                        }) { Glyph("add",ink,Modifier.size(22.dp)) }
                         AnchoredMenu(expanded=menu,onDismissRequest={menu=false},paper=Color.White){
                             if(last?.has("elapsedMs")==true) DropdownMenuItem(
-                                text={Text(t("Response timing","回复用时"))},onClick={
+                                leadingIcon={Glyph("schedule",ink,Modifier.size(20.dp))},text={Text(t("Response timing","回复用时"))},onClick={
                                     menu=false
                                     note=t("First text ","首段文字 ")+last.optLong("firstMs")+" ms  ·  "+
                                         t("Full reply ","完整回复 ")+last.optLong("elapsedMs")+" ms"
                                 })
-                            DropdownMenuItem(text={Text(t("Project desk","工作台"))},onClick={
+                            DropdownMenuItem(leadingIcon={Glyph("folder",ink,Modifier.size(20.dp))},text={Text(t("Project desk","工作台"))},onClick={
                                 menu=false
                                 host.pages.open(t("Project desk","工作台")){MatsumotoDesk(host,zh)}
                             })
-                            DropdownMenuItem(text={Text(t("Heartseed","心种"))},onClick={
+                            DropdownMenuItem(leadingIcon={Glyph("layers",ink,Modifier.size(20.dp))},text={Text(t("Heartseed","心种"))},onClick={
                                 menu=false
                                 host.pages.open(t("Heartseed","心种")){SeedPage(host,zh)}
                             })
                             if(messages.length()>0 && !pending) DropdownMenuItem(
-                                text={Text(t("Clear conversation","清空本页对话"),color=Color(0xffa43127))},
+                                leadingIcon={Glyph("delete",MatsuTone.error,Modifier.size(20.dp))},text={Text(t("Clear conversation","清空本页对话"),color=MatsuTone.error)},
                                 onClick={menu=false;confirm=true})
                         }
                     }

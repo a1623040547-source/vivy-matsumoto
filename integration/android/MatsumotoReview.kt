@@ -27,6 +27,12 @@ checks, "front :: hidden back" for flips. No poll unless requested. No fences, h
             w.put("review","large")
             return
         }
+        // A summary cannot certify a file. Only in-room controls go to the row inspector.
+        if(w.has("job") && (reply.trimStart().startsWith("[file]") || parseItems(reply).all{it.kind=="text"})){
+            w.put("reply",reply.trimStart().removePrefix("[file]").trim().ifBlank{reply})
+                .put("review","summary")
+            return
+        }
         w.put("candidate",reply).put("review","queued")
     }
 

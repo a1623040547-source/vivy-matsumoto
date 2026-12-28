@@ -30,6 +30,11 @@ fun main(){
     check(parseItems("- [ ] one :: note").single().kind=="check")
     r.apply(w.put("review","checking"),"PASS|2,0,0|two items confirmed")
     check(w.getString("reply").contains("beta") && !w.has("candidate"))
+    for(summary in listOf("Updated a file", "[file] demo.md\n- [ ] example")){
+        val report=JSONObject().put("job","example")
+        r.enqueue(report,summary)
+        check(report.getString("review")=="summary" && !report.has("evidence"))
+    }
     val large=JSONObject()
     r.enqueue(large,"x".repeat(4001))
     check(!large.has("reply") && large.getString("review")=="large")

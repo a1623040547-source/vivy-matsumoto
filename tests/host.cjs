@@ -57,3 +57,20 @@ const split='5|A:2:2|B:4:3'
 assert.equal(sendReport({...basic,split}).split,split)
 assert.throws(()=>sendReport({...basic,split:'wrong\nshape'}))
 console.log('PASS optional split, initial revision and single-line transport')
+for(const [id,title,route,action] of [
+  ['matsu_lens','Product discovery','discovery','scope'],
+  ['matsu_proof','Delivery review','delivery','readback']]){
+  const role=JSON.parse(combined[folder+id+'/skill.json'])
+  assert.equal(role.name,title)
+  assert.equal(role.ui.home,route)
+  const pack=vm.runInNewContext(kit+'\nskillPackage(combined,id)',{combined,id})
+  pack.validate()
+  assert.equal(pack.resource('method').entries.length,3)
+  assert.equal(role.actionSpecs[action].effect,'read')
+  const child=vm.runInNewContext(kit+'\n'+intelligence+'\nsession={state:skillState({skills:[role]}),projectId:"fixture"};a=>environment.invoke({op:"skill",...a})',{role})
+  const listing=child({action:'list'}).skills[0]
+  assert.equal(listing.id,id)
+  assert.ok(listing.actions.includes(action))
+  assert.equal(child({action:'describe',namespace:id,name:action}).name,action)
+}
+console.log('PASS independent product and review discovery, methods and active actions')
