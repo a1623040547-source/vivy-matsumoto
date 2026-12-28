@@ -1,0 +1,68 @@
+{
+  "model": "kimi-k2.6",
+  "blindSha256": "e05ec8d9101585e92abd25963a99aaebf8d73639fbd00f6afd450240a516d9a9",
+  "tests": [
+    {
+      "build": 679,
+      "host": "8c5dc53",
+      "module": "581c9e3",
+      "apk": "6ce2b25c3dfd44d7c5c6a71602731dc6d8338966e40c722f89a5e93e4d5273cf",
+      "screenHashes": {
+        "cold679": "4286022d7be96bb0ec9953995f60f1cf164e2bd8248df12b86a4d8ab27898735",
+        "coldtop679": "67c80009725150b924e1d887da862eed0fb948e5fa9d579dd6fb99bfdfd48036",
+        "committed679": "be87b0d4363d3d5d7a4898355db1057dbbcac891da5d09af68b17610e8395968",
+        "confirm679": "8e3ec83847109e5c4c084f85b9641c44cbf2172a7493e09c2229926350b6ae21",
+        "expanded679": "d69fc55312262a9f617848ed2d4f3f1ba2fa1bba9da685cc4693abb59b77149d",
+        "greet679": "f6c83287555dc653bcbd782f466c1ed3209a6e03c3111ecc83cd485a90816813",
+        "home679": "6549b5e02b76ea61ef27404d80c402d7e617eab4b7bd230077cab5343a1cd3ac",
+        "open679": "de0bf9fcbe7dbdc45c8b43b835dc750f1f72ee8d22a3a61a7a3dbaa3f6b22213",
+        "saved679": "a6278a558cd3b1107c342206f5dc67d7ac2e7cdff7d117f05157f72b1a4582c2",
+        "sent679": "3a47ce83d1774cc1d6d7b4b98758efcd12323be6883385ff895def564f56310f",
+        "table679": "6b5940022bcec7df551509993ddfda304743b99a34f3ece1bb70c21b4052c1e0"
+      }
+    },
+    {
+      "build": 681,
+      "host": "855afae",
+      "module": "6b2c336",
+      "apk": "37d1bea6b12bde65fab9e85232432114f088d44a5f36d08677a1b4a420f88a2f",
+      "screenHashes": {
+        "cold681": "c80a3b950da802626d0d399a86477f48ef3ef522017cb83e92c04d878736e5f2",
+        "coldtop681": "fe608d8554d44acbd293ddf3c419bc0dea4638578fd62433ee85e97338463601",
+        "expanded681": "e98f4f2be3736223965c62e1d2ba1288e243c293a036b79a5de01481606b42e2",
+        "open681": "d6da7cd0212d021f8c954cabe097cb26b5cc296567139088adf48cf81e77312d",
+        "proposal681": "6d98e1859453283b35205b2a11ae1aee676b2c6dab4fbfd0075c87dd9d225f26",
+        "saved681": "710bed8ba2729a89fff6c157b31c30b60ce5fe7c6b0d7f4e9a9afa15163546e8",
+        "savedtable681": "dc2d4649c9b4b74c0e1031c70de7c0390885abfe66f566abf5d036a791e5c259"
+      }
+    }
+  ],
+  "brief": "Write a reusable attendance table. Sum late arrivals per team. Review at 4 or more, else clear. Any appeal overrides both with Pending. Classify Blue 2,2 Gold 1,2 Red 3,3 appeal.",
+  "proposal": "# Attendance Table Policy\n\n## Late Arrival Threshold\n- Sum late arrivals per team.\n- Review at 4 or more lates.\n- Clear at 0–3 lates.\n\n## Appeal Override\n- Any appeal overrides the late result with **Pending**.\n\n## Classification\n| Class | Late arrivals | Appeal |\n|-------|---------------|--------|\n| Blue  | 2             | 2      |\n| Gold  | 1             | 2      |\n| Red   | 3             | 3      |\n\n## Outcome Examples\n- Blue: 2 lates + 2 appeals = 4 → Review, then appeal → Pending\n- Gold: 1 late + 2 appeals = 3 → Clear, then appeal → Pending\n- Red: 3 lates + 3 appeals = 6 → Review, then appeal → Pending\n- Boundary: 3 lates → Clear; 4 lates → Review\n- Exception: any appeal present → Pending regardless of count\n",
+  "firstCorrection": "Sum each group. Total ≥ 4 → Review. Otherwise → clear. A group marked “appeal” always takes Pending.\n\nBlue · 2 + 2 = 4 → Review\nGold · 1 + 2 = 3 → clear\nRed · 3 + 3 = 6 · appeal → Pending",
+  "initialColdSha256": "afcfe43b93ab6a0c9da9e271f9784ea584dd60233c5ddbb3f13237ff661beb27",
+  "androidCollision": "saved=true staleEditRejected=true staleReceiptRejected=true preserved=true siblings=true",
+  "projectTokens": 56048,
+  "projectCached": 30720,
+  "chat": [
+    {
+      "answer": "[候] Good to see you again.",
+      "ttft": 1013,
+      "visible": 1013,
+      "sentence": 1455,
+      "elapsed": 1455,
+      "prompt": 421,
+      "completion": 12
+    },
+    {
+      "answer": "[聊] There's something about shutting the door behind you that makes the weight of it all drop a little.",
+      "ttft": 981,
+      "visible": 981,
+      "sentence": 1495,
+      "elapsed": 1495,
+      "prompt": 429,
+      "completion": 25
+    }
+  ],
+  "finalVisible": "Attendance table\n\n• Sum late arrivals per team.\n• Review at 4 or more, else clear.\n• Any appeal overrides both with Pending.\nTeam\nCalculation\nDecision\nBlue\n2 + 2 = 4\nReview\nGold\n1 + 2 = 3\nclear\nRed\n3 + 3 = 6\nPending · appeal"
+}
