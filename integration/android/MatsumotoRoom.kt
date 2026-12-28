@@ -148,6 +148,16 @@ internal object MatsumotoRoom:SideRoom {
                     if(evidence)SkillNote(report.getString("evidence"))
                 }
                 if(report!=null) {
+                    key(state.optInt("round")) {
+                        report.optJSONObject("allocation")?.let { plan ->
+                            SplitTrial(plan,state.optJSONArray("trialCounts"),zh) { counts ->
+                                change { it.put("trialCounts",counts) }
+                            }
+                        }
+                        DirectionSurvey(report,state.optString("choice"),zh) { choice ->
+                            change { MatsuModel.vote(it,choice,System.currentTimeMillis()) }
+                        }
+                    }
                     val result = report.getString("result")
                     val options = listOf(result,result+"\n"+report.getString("evidence"),
                         t("Next · ","接下来 · ")+report.getString("next"))
@@ -168,7 +178,7 @@ internal object MatsumotoRoom:SideRoom {
                     placeholder={Text(t("Tell me your goal","说说你的目标"))},modifier=Modifier.weight(1f),shape=RoundedCornerShape(22.dp))
                 Button(enabled=input.isNotBlank()&&!pending(),onClick={
                     val body=input.trim()
-                    val request=t("Matsumoto · ","松本 · ")+body
+                    val request="Matsumoto project. For a decision with constraints or an artifact at risk, use Core spawn_agent for a blind independent check of the hardest claim. Give only the constraints, no proposed answer. Wait for evidence, reconcile and disclose gaps. For a deliverable inspect then save via matsumoto.report (use split for equal shares with independent caps). For simple chat reply directly. User goal:\n"+body
                     val start=port.submit(request)
                     if(start<0)note=when(port.blocker()){
                         "draft" -> t("Finish your draft in Vivy first. Your message is saved here.","请先处理 Vivy 会话中未发送的草稿。本页输入已保留。")

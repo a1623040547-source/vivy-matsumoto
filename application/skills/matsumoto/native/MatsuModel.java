@@ -68,6 +68,34 @@ public final class MatsuModel {
         ReportError(String code) { super(code); }
     }
 
+    // Independent upper bounds only. A feasible improving transfer exists iff
+    // a donor exceeds an unsaturated recipient by at least two units.
+    static JSONObject allocation(String value) throws JSONException {
+        String[] parts=value.split("[|]",-1);
+        if(value.length()>240 || parts.length<3 || parts.length>7 || !parts[0].matches("[1-9][0-9]{0,2}"))
+            throw new ReportError("invalid_split_format");
+        int total=Integer.parseInt(parts[0]), sum=0, cost=0, high=0, low=1000;
+        JSONArray rows=new JSONArray();
+        Set<String> names=new HashSet<>();
+        for(int i=1;i<parts.length;i++) {
+            String[] row=parts[i].split(":",-1);
+            if(row.length!=3 || !row[0].matches("[\\p{L}\\p{N} _-]{1,20}") ||
+                row[0].trim().isEmpty() || !names.add(row[0].trim().toLowerCase(Locale.ROOT)) ||
+                !row[1].matches("0|[1-9][0-9]{0,2}") || !row[2].matches("0|[1-9][0-9]{0,2}"))
+                throw new ReportError("invalid_split_row");
+            int cap=Integer.parseInt(row[1]), n=Integer.parseInt(row[2]);
+            if(n>cap) throw new ReportError("split_over_cap");
+            sum+=n;
+            cost+=n*n;
+            high=Math.max(high,n);
+            if(n<cap) low=Math.min(low,n);
+            rows.put(new JSONObject().put("name",row[0].trim()).put("cap",cap).put("n",n));
+        }
+        if(sum!=total) throw new ReportError("split_wrong_total");
+        if(high-low>1) throw new ReportError("split_move_one_high_to_low");
+        return new JSONObject().put("total",total).put("cost",cost).put("rows",rows);
+    }
+
     static void publish(JSONObject state,JSONObject request) throws JSONException {
         if (request.getInt("revision")!=state.optInt("revision")) throw new IllegalStateException();
         JSONObject report=new JSONObject();
@@ -81,6 +109,11 @@ public final class MatsuModel {
             if(field.length()==1 && !options.add(value)) throw new ReportError("duplicate_options");
             report.put(field,value);
         }
+        if(request.has("split")) {
+            if(!(request.opt("split") instanceof String)) throw new ReportError("invalid_split_format");
+            report.put("allocation",allocation(request.getString("split")));
+        }
+        state.remove("trialCounts");
         state.put("report",report).put("round",state.optInt("round")+1)
             .put("feedback","").put("choice","").remove("forecast");
         if(state.optBoolean("enabled") && state.has("model"))
