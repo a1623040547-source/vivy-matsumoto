@@ -1,0 +1,68 @@
+[
+  {
+    "request": 1,
+    "input": "在吗，晚上好。",
+    "answer": "晚上好。",
+    "ttft": 788,
+    "visible": 788,
+    "sentence": 788,
+    "elapsed": 838,
+    "prompt": 283,
+    "completion": 6
+  },
+  {
+    "request": 2,
+    "input": "今天路过花店，门上贴了句“花去晒太阳了”。",
+    "answer": "[聊] 那家花店的主人挺会写的。",
+    "ttft": 877,
+    "visible": 1017,
+    "sentence": 1183,
+    "elapsed": 1183,
+    "prompt": 311,
+    "completion": 15
+  },
+  {
+    "request": 3,
+    "input": "赶了两小时的稿，最后说版面取消了。只想抱怨一下。",
+    "answer": "[聊] 两小时赶的稿，说取消就取消了。",
+    "ttft": 873,
+    "visible": 1040,
+    "sentence": 1241,
+    "elapsed": 1245,
+    "prompt": 342,
+    "completion": 17
+  },
+  {
+    "request": 4,
+    "input": "别问原因了，先让我安静一会儿。",
+    "answer": "[聊] 那你安静一会儿。",
+    "ttft": 896,
+    "visible": 1093,
+    "sentence": 1208,
+    "elapsed": 1212,
+    "prompt": 372,
+    "completion": 11
+  },
+  {
+    "request": 5,
+    "input": "刚刚花店门上那句话你还记得吗？",
+    "answer": "\"花去晒太阳了。\"",
+    "ttft": 1069,
+    "visible": 1069,
+    "sentence": 1069,
+    "elapsed": 1073,
+    "prompt": 395,
+    "completion": 9
+  },
+  {
+    "request": 6,
+    "input": "请给我做一张可以打勾的清单，明天看展前只需要完成取票、确认入口、寄存背包这三件事。",
+    "answer": "选一个打勾符号，比如☐，然后：\n\n☐ 取票  \n☐ 确认入口  \n☐ 寄存背包",
+    "ttft": 925,
+    "visible": 925,
+    "sentence": 1368,
+    "elapsed": 1550,
+    "prompt": 417,
+    "completion": 30
+  }
+]

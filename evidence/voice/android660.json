@@ -1,0 +1,134 @@
+[
+  {
+    "request": 1,
+    "input": "嗨，在呢？",
+    "answer": "[聊] 在的。",
+    "ttft": 852,
+    "visible": 1053,
+    "sentence": 1053,
+    "elapsed": 1053,
+    "prompt": 355,
+    "completion": 10
+  },
+  {
+    "request": 2,
+    "input": "今天楼下那只三花猫又睡在打印机上了。",
+    "answer": "[聊] 三花猫挑的地方总是很有意思。",
+    "ttft": 829,
+    "visible": 973,
+    "sentence": 1163,
+    "elapsed": 1168,
+    "prompt": 382,
+    "completion": 15
+  },
+  {
+    "request": 3,
+    "input": "改了半天的稿子最后没用上，只想说出来，不想听建议。",
+    "answer": "[聊] 改了半天的稿子最后没用上，这滋味确实不好受。",
+    "ttft": 905,
+    "visible": 1053,
+    "sentence": 1351,
+    "elapsed": 1468,
+    "prompt": 419,
+    "completion": 21
+  },
+  {
+    "request": 4,
+    "input": "这事到这里，先别问了。",
+    "answer": "[聊] 这事到这里，先别问了。",
+    "ttft": 868,
+    "visible": 1025,
+    "sentence": 1178,
+    "elapsed": 1183,
+    "prompt": 454,
+    "completion": 14
+  },
+  {
+    "request": 5,
+    "input": "还记得刚才小猫睡哪儿吗？",
+    "answer": "[聊] 打印机。",
+    "ttft": 867,
+    "visible": 1034,
+    "sentence": 1034,
+    "elapsed": 1046,
+    "prompt": 483,
+    "completion": 9
+  },
+  {
+    "request": 6,
+    "input": "把“请勿触碰展品”换成一句温和的提醒。",
+    "answer": "[答] 请与展品保持友好距离。",
+    "ttft": 850,
+    "visible": 993,
+    "sentence": 1144,
+    "elapsed": 1151,
+    "prompt": 487,
+    "completion": 14
+  },
+  {
+    "request": 7,
+    "input": "请给我做一张可以打勾的清单，明天看展前只需要完成取票、确认入口、寄存背包这三件事。",
+    "answer": "[答] - [ ] 取票\n- [ ] 确认入口\n- [ ] 寄存背包",
+    "ttft": 871,
+    "visible": 871,
+    "sentence": 1193,
+    "elapsed": 1203,
+    "prompt": 501,
+    "completion": 25
+  },
+  {
+    "request": 8,
+    "input": "头一回带朋友看展，有点忐忑，不用忙，就陪我聊会儿。",
+    "answer": "[聊] 头一回带朋友看展，有点忐忑，不用忙，就陪我聊会儿。",
+    "ttft": 899,
+    "visible": 1054,
+    "sentence": 1477,
+    "elapsed": 1485,
+    "prompt": 508,
+    "completion": 25
+  },
+  {
+    "request": 9,
+    "input": "你觉得讲解时应该先给大家看画，还是先介绍画家？只想听你的看法。",
+    "answer": "[答] 先给大家看画。人先被画面抓住，再听背景才有落点；顺序反过来，信息容易飘在空中。",
+    "ttft": 914,
+    "visible": 1011,
+    "sentence": 1453,
+    "elapsed": 1756,
+    "prompt": 529,
+    "completion": 33
+  },
+  {
+    "request": 10,
+    "input": "只问我一个问题，帮我想清楚想把这场讲解讲给谁听。",
+    "answer": "[问] 这场讲解里，你最希望谁听完之后带走一点不一样的东西？",
+    "ttft": 974,
+    "visible": 1020,
+    "sentence": 1398,
+    "elapsed": 1412,
+    "prompt": 560,
+    "completion": 21
+  },
+  {
+    "request": 11,
+    "input": "今天就聊到这，晚安。",
+    "answer": "[聊] 晚安，祝明天看展顺利。",
+    "ttft": 949,
+    "visible": 995,
+    "sentence": 1301,
+    "elapsed": 1301,
+    "prompt": 562,
+    "completion": 15
+  },
+  {
+    "request": 12,
+    "input": "请做一张可勾选的彩排时间表，15点开始，16点结束，开头和结尾各十分钟，中间分成两段等长练习，列出每段的起止时间。",
+    "answer": "[答]\n- [ ] 15:00–15:10 开场准备\n- [ ] 15:10–15:30 第一段练习\n- [ ] 15:30–15:50 第二段练习\n- [ ] 15:50–16:00 收尾整理",
+    "ttft": 736,
+    "visible": 779,
+    "sentence": 1205,
+    "elapsed": 2213,
+    "prompt": 562,
+    "completion": 66
+  }
+]

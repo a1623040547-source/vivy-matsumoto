@@ -1,0 +1,112 @@
+[
+  {
+    "request": 1,
+    "input": "在吗，晚上好。",
+    "answer": "[聊] 晚上好。",
+    "ttft": 749,
+    "visible": 892,
+    "sentence": 892,
+    "elapsed": 904,
+    "prompt": 317,
+    "completion": 10
+  },
+  {
+    "request": 2,
+    "input": "今天路过花店，门上贴了句“花去晒太阳了”。",
+    "answer": "[聊] 花店老板是个会过日子的人。",
+    "ttft": 896,
+    "visible": 1041,
+    "sentence": 1203,
+    "elapsed": 1237,
+    "prompt": 349,
+    "completion": 14
+  },
+  {
+    "request": 3,
+    "input": "赶了两小时的稿，最后说版面取消了。只想抱怨一下。",
+    "answer": "[聊] 两小时的稿，说没就没了。",
+    "ttft": 973,
+    "visible": 1067,
+    "sentence": 1286,
+    "elapsed": 1287,
+    "prompt": 383,
+    "completion": 15
+  },
+  {
+    "request": 4,
+    "input": "别问原因了，先让我安静一会儿。",
+    "answer": "[聊] 版面取消了，那两小时还在。",
+    "ttft": 880,
+    "visible": 1077,
+    "sentence": 1193,
+    "elapsed": 1218,
+    "prompt": 415,
+    "completion": 14
+  },
+  {
+    "request": 5,
+    "input": "刚刚花店门上那句话你还记得吗？",
+    "answer": "[聊] 记得，花去晒太阳了。",
+    "ttft": 909,
+    "visible": 1055,
+    "sentence": 1287,
+    "elapsed": 1291,
+    "prompt": 445,
+    "completion": 14
+  },
+  {
+    "request": 6,
+    "input": "请给我做一张可以打勾的清单，明天看展前只需要完成取票、确认入口、寄存背包这三件事。",
+    "answer": "[做] 做一张打勾清单，列好取票、确认入口、寄存背包三件事。",
+    "ttft": 862,
+    "visible": 1013,
+    "sentence": 1404,
+    "elapsed": 1526,
+    "prompt": 468,
+    "completion": 24
+  },
+  {
+    "request": 8,
+    "input": "明天头一次带人看展，心里没底。先不动清单，就陪我聊两句吧。",
+    "answer": "[聊] 头一次带人看展，紧张是自然的。",
+    "ttft": 815,
+    "visible": 970,
+    "sentence": 1214,
+    "elapsed": 1222,
+    "prompt": 478,
+    "completion": 17
+  },
+  {
+    "request": 10,
+    "input": "你觉得讲解时应该先给大家看画，还是先介绍画家？只想听你的看法。",
+    "answer": "[答] 先给大家看画。人眼会先被画面抓住，有了直观感受再听画家的故事，印象会更深。",
+    "ttft": 917,
+    "visible": 1123,
+    "sentence": 1592,
+    "elapsed": 1773,
+    "prompt": 491,
+    "completion": 31
+  },
+  {
+    "request": 11,
+    "input": "只问我一个问题，帮我想清楚想把这场讲解讲给谁听。",
+    "answer": "[答] 先给大家看画。眼睛会被画面直接抓住，有了感受再听画家的故事，印象会更深。",
+    "ttft": 849,
+    "visible": 936,
+    "sentence": 1469,
+    "elapsed": 1549,
+    "prompt": 512,
+    "completion": 29
+  },
+  {
+    "request": 12,
+    "input": "今天到这里吧，晚安。",
+    "answer": "[聊] 晚安，明天看展顺利。",
+    "ttft": 884,
+    "visible": 929,
+    "sentence": 1192,
+    "elapsed": 1194,
+    "prompt": 525,
+    "completion": 14
+  }
+]
