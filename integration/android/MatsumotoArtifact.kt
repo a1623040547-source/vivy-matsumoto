@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import org.json.JSONObject
@@ -51,7 +52,8 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
                         .clickable(role=Role.Button,onClickLabel=hint){record(id,if(active)0 else 1)}
                         .heightIn(min=52.dp).padding(14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
                         if(!flip)Text(if(active)"✓" else "○",color=pine)
-                        Text(if(flip && active)item.fields[1] else title,Modifier.weight(1f),color=pine,lineHeight=22.sp)
+                        Text(if(flip && active)item.fields[1] else title,Modifier.weight(1f),color=pine,lineHeight=22.sp,
+                            textDecoration=if(active && !flip)TextDecoration.LineThrough else TextDecoration.None)
                         if(flip) Text(hint,color=pine,fontSize=12.sp)
                     }
                 }

@@ -137,6 +137,7 @@ internal object MatsumotoRoom:SideRoom {
                 return
             }
             val uid=UUID.randomUUID().toString()
+            reader.release()
             val history=MatsumotoDialogue.history(messages,body)
             val busy=active.isNotBlank()
             val start=SystemClock.elapsedRealtime()
@@ -155,7 +156,7 @@ internal object MatsumotoRoom:SideRoom {
                     val reply=MatsumotoDialogue.visible(raw,true)
                     check(reply.isNotBlank())
                     val elapsed=SystemClock.elapsedRealtime()-start
-                    val work=!busy && raw.trimStart().substringBefore('\n').trim()=="WORK"
+                    val work=!busy && MatsumotoDialogue.task(raw)
                     if(!update(uid){
                         it.put("reply",reply).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
@@ -217,7 +218,11 @@ internal object MatsumotoRoom:SideRoom {
             if(messages.length()>1)scroll.scrollTo(scroll.maxValue)
         }
         val pending=foreground.isNotEmpty() || active.isNotEmpty()
-        val report=state.optJSONObject("report")
+        LaunchedEffect(scroll.maxValue) {
+            if(foreground.isNotBlank() && scroll.maxValue-scroll.value<360)scroll.scrollTo(scroll.maxValue)
+        }
+        val last=messages.optJSONObject(messages.length()-1)
+        val report=state.optJSONObject("report")?.takeIf{last?.has("work")==true}
         val feedback=state.optString("feedback")
         Column(Modifier.fillMaxSize().imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Column(Modifier.weight(1f).verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(14.dp)){
@@ -233,8 +238,8 @@ internal object MatsumotoRoom:SideRoom {
                     dismissButton={TextButton(onClick={confirm=false}){Text(t("Cancel","取消"),color=ink)}})
                 for(i in 0 until messages.length()){
                     val m=messages.getJSONObject(i)
-                    Text(m.getString("input"),Modifier.align(Alignment.End).fillMaxWidth(.88f)
-                        .background(Color(0xffe6f0eb),RoundedCornerShape(18.dp)).padding(14.dp),color=ink)
+                    Text(m.getString("input"),Modifier.align(Alignment.End).widthIn(max=278.dp)
+                        .background(Color(0xffe6f0eb),RoundedCornerShape(18.dp,18.dp,5.dp,18.dp)).padding(horizontal=14.dp,vertical=10.dp),color=ink)
                     val uid=m.optString("uid")
                     val work=m.optJSONObject("work")
                     if(uid==foreground && foreground.isNotEmpty()){
@@ -272,7 +277,7 @@ internal object MatsumotoRoom:SideRoom {
                             }){Text(t("Check Vivy · Stop waiting and keep text","请先核对 Vivy · 结束等待并保留输入"))}
                         }
                     }
-                    if(answer.isNotBlank() && i==messages.length()-1){
+                    if(answer.isNotBlank() && i==messages.length()-1 && work==null){
                         val speaking=audioId==uid && (reader.state==PreviewAudio.Loading || reader.state==PreviewAudio.Reading)
                         TextButton(onClick={
                             if(speaking)reader.release() else{
@@ -346,6 +351,12 @@ internal object MatsumotoRoom:SideRoom {
                             contentDescription=t("Room options","对话选项")
                         }) { Text("+",color=MaterialTheme.colorScheme.onSurface,fontSize=25.sp) }
                         AnchoredMenu(expanded=menu,onDismissRequest={menu=false},paper=Color.White){
+                            if(last?.has("elapsedMs")==true) DropdownMenuItem(
+                                text={Text(t("Response timing","回复用时"))},onClick={
+                                    menu=false
+                                    note=t("First text ","首段文字 ")+last.optLong("firstMs")+" ms  ·  "+
+                                        t("Full reply ","完整回复 ")+last.optLong("elapsedMs")+" ms"
+                                })
                             DropdownMenuItem(text={Text(t("Project desk","工作台"))},onClick={
                                 menu=false
                                 host.pages.open(t("Project desk","工作台")){MatsumotoDesk(host,zh)}
