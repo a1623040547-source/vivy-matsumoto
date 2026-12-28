@@ -1,0 +1,16 @@
+{
+  "inspect": {
+    "action": "inspect",
+    "ok": true,
+    "namespace": "matsumoto",
+    "revision": 3,
+    "round": 2
+  },
+  "report": {
+    "action": "report",
+    "ok": true,
+    "namespace": "matsumoto",
+    "revision": 4,
+    "round": 3
+  }
+}

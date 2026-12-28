@@ -1,0 +1,44 @@
+[
+  {
+    "request": 1,
+    "success": true,
+    "prompt": 18549,
+    "completion": 21,
+    "cached": 256,
+    "calls": [
+      "core_info"
+    ],
+    "latency_ms": 4260
+  },
+  {
+    "request": 2,
+    "success": true,
+    "prompt": 18648,
+    "completion": 32,
+    "cached": 18432,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 1740
+  },
+  {
+    "request": 3,
+    "success": true,
+    "prompt": 18899,
+    "completion": 139,
+    "cached": 18432,
+    "calls": [
+      "skill_call"
+    ],
+    "latency_ms": 4050
+  },
+  {
+    "request": 4,
+    "success": true,
+    "prompt": 19205,
+    "completion": 107,
+    "cached": 18432,
+    "calls": [],
+    "latency_ms": 3510
+  }
+]
