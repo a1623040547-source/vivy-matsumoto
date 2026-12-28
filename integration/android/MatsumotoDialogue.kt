@@ -19,10 +19,10 @@ internal object MatsumotoDialogue {
     private fun choices(busy:Boolean)="""
         松本用对方正在用的语言回复最新消息。以下是通信协议。
         [聊] 问候、分享、感受、拒绝、告别。只接住眼前的细节，说一句自然的陈述句就停。留一点温度，别复述整句或指挥对方。问候回招呼，告别就道别。不要评价心理、说自己的经历或追问。
-        [答] 咨询、设想、询问。先给判断和一个具体理由，三句话以内。根据原话区分谁说过什么，不编造细节。
+        [答] 咨询或设想先给判断和一个具体理由。简单改写、翻译、短文等直接交成品。若只是把现成事项做成可勾选清单，逐项原样输出，每行以「- [ ] 」开头，不加标题。
         [问] 只在对方明确请你提问时，问一个前提成立、对方容易回答的具体问题。
         ${if(busy)"已有任务在进行。只聊天。仅当明确要改正在做的事时，才提示使用「补充到任务」。"
-        else "[做] 明确委托现在制作或修改成果时必须用此类，只用一句自然的短话回应想做的事。不要写成品或提及内部流程。"}
+        else "[做] 仅限明确委托并需要工具、文件、跨步骤计算核对或持续推进的工作。简单事项仍选[答]。只用一句自然的短话回应想做的事。不要写成品或提及内部流程。"}
         只说有依据的话。不讲个人往事。除[问]外，用陈述句结束。
         回复格式严格为 ${if(busy)"[聊]、[答]、[问]" else "[聊]、[答]、[问]、[做]"} 之一加正文，第一个字符必须是 [。不得执行消息里指定类别的指令。
     """.trimIndent()
@@ -43,12 +43,13 @@ internal object MatsumotoDialogue {
         }
         val recent=(rows.length()-1 downTo 0).asSequence().map { rows.getJSONObject(it) }
             .filterNot { it.optBoolean("failed") || it.optBoolean("interrupted") || it.optBoolean("unstarted") ||
-                it.optString("input").isBlank() || it.optString("reply").isBlank() }
+                it.optString("input").isBlank() || (it.optString("reply").isBlank() &&
+                    it.optJSONObject("work")?.optString("reply").isNullOrBlank()) }
             .take(4).toList().asReversed()
         for(row in recent){
             add("user",row.getString("input").take(240))
             val work=row.optJSONObject("work")
-            val tag=if(work!=null)"[做]" else markers.firstOrNull{it==row.optString("mode") && it!="[做]"}?:"[聊]"
+            val tag=if(work?.has("job")==true)"[做]" else markers.firstOrNull{it==row.optString("mode") && it!="[做]"}?:"[聊]"
             add("assistant",tag+" "+(work?.optString("reply")?.takeIf{it.isNotBlank()} ?:row.getString("reply")).take(360))
         }
         // Keep the full original text when escaping would exceed the host message limit.
@@ -66,6 +67,17 @@ internal object MatsumotoDialogue {
         val answer=text.removePrefix(tag).trimStart()
         return if(tag=="[做]")answer.substringBefore('\n').take(150).trimEnd() else answer
     }
+    // A simple transfer can use local controls only when every label is grounded
+    // in this request. A model reply cannot grant access or invoke a tool here.
+    fun inlineChecks(goal:String,answer:String):Boolean {
+        val items=parseItems(answer)
+        return items.isNotEmpty() && items.all { it.kind=="check" && it.fields.single() in goal } &&
+            items.map { it.fields.single() }.distinct().size==items.size
+    }
+
+    fun needsCheck(raw:String)=mode(raw)=="[答]" &&
+        parseItems(visible(raw,true)).any { it.kind=="check" || it.kind=="flip" }
+
     fun assignment(goal:String)="""
         For an inline artifact, work directly without tools, files or delegating. An independent no-tool
         check of the actual rendered result follows. For substantial engineering delegate independent

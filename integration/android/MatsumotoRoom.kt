@@ -181,6 +181,12 @@ internal object MatsumotoRoom:SideRoom {
                     if(!update(uid){
                         it.put("reply",reply).put("mode",MatsumotoDialogue.mode(raw)).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
+                        else if(MatsumotoDialogue.inlineChecks(body,reply))it.put("inlineChecks",true)
+                        else if(MatsumotoDialogue.needsCheck(raw)){
+                            val inspection=JSONObject().put("inspectionOnly",true)
+                            MatsumotoReview.enqueue(inspection,reply)
+                            it.put("work",inspection).put("reply","")
+                        }
                     })return@launch
                     if(work && link.visible() && view.isShown && view.hasWindowFocus()){
                         val request=MatsumotoDialogue.assignment(body)
@@ -284,7 +290,9 @@ internal object MatsumotoRoom:SideRoom {
             if(foreground.isNotBlank() && scroll.maxValue-scroll.value<360)scroll.scrollTo(scroll.maxValue)
         }
         val last=messages.optJSONObject(messages.length()-1)
-        val latestTask=(messages.length()-1 downTo 0).firstNotNullOfOrNull { messages.getJSONObject(it).optJSONObject("work") }
+        val latestTask=(messages.length()-1 downTo 0).firstNotNullOfOrNull {
+            messages.getJSONObject(it).optJSONObject("work")?.takeIf { task->task.has("job") }
+        }
         val report=state.optJSONObject("report")?.takeIf{latestTask?.let {
             it.has("reply") && it.optInt("previousRound",-1)<state.optInt("round")
         }==true}
@@ -312,7 +320,18 @@ internal object MatsumotoRoom:SideRoom {
                         else SkillNote(if(clock<3)"···" else t("Waiting for a reply · ","等待回复 · ")+clock+"s")
                     }
                     val answer=m.optString("reply")
-                    if(answer.isNotEmpty() && work?.has("reply")!=true)Text(answer,lineHeight=24.sp)
+                    if(m.optBoolean("inlineChecks") && work==null){
+                        key(uid){
+                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh){field,value->
+                                update(uid){row->
+                                    if(row.optString("reply")==answer){
+                                        val events=row.optJSONObject("events")?:JSONObject()
+                                        row.put("events",events.put(field,value))
+                                    }
+                                }
+                            }
+                        }
+                    }else if(answer.isNotEmpty() && work?.has("reply")!=true)Text(answer,lineHeight=24.sp)
                     if(m.optBoolean("failed") || m.optBoolean("unstarted")){
                         SkillNote(if(m.optBoolean("failed"))t("Reply interrupted.","回复中断。") else
                             t("Task not started. Check the current Vivy chat.","任务未启动，请检查当前 Vivy 会话。"))
