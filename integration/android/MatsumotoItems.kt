@@ -18,7 +18,7 @@ internal fun parseItems(text:String):List<MatsuItem> {
                 !line.startsWith(">") && !line.startsWith("#") && !line.contains('`') -> MatsuItem("flip",line.split(" :: ").map{it.trim()}).takeIf{it.fields.size==2}
             else -> null
         }
-        if(item!=null && item.fields.none {it.isEmpty() || it.contains(" :: ") || it.contains(" | ")}){
+        if(item!=null && item.fields.none {it.isEmpty() || (item.kind!="check" && (it.contains(" :: ") || it.contains(" | ")))}){
             if(++count>12)return fallback
             items.add(item)
         }else if(items.lastOrNull()?.kind=="text"){
