@@ -1,4 +1,6 @@
-# Matsumoto
+# Matsumoto 1.0.0
+
+Matsumoto, Lens and Proof share product version 1.0.0 during initial development. Git revisions and internal build numbers identify test artifacts. Protocol and Heartseed versions evolve separately.
 
 Matsumoto is a project companion for Vivy on Android. Describe what you want, compare directions, and review the work in your project. You can change course without assigning jobs to individual agents.
 

@@ -1,5 +1,5 @@
 {
- "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"0.2.1",
+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"1.0.0",
  "id":"matsu_proof","name":"Tide lighthouse","nameZh":"潮汐灯塔","icon":"icon.png", "iconSampling":"nearest",
  "description":"Bind a verification to a project file digest and test the entry path independently.",
  "descriptionZh":"独立验收工程入口，核对交付文件指纹与版本。",

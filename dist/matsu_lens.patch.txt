@@ -141,12 +141,12 @@ index 0000000000000000000000000000000000000000..d85f0d8aeb9206be3d092920c2c2fae0
 +}
 diff --git a/application/skills/matsu_lens/skill.json b/application/skills/matsu_lens/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..af92f1509df7230fd0aca3923563c034980c9bb1
+index 0000000000000000000000000000000000000000..d720e1072b445cb57d4cfabf3c4cba6951cb797a
 --- /dev/null
 +++ b/application/skills/matsu_lens/skill.json
 @@ -0,0 +1,10 @@
 +{
-+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"LensModule","version":"0.2.1",
++ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"LensModule","version":"1.0.0",
 + "id":"matsu_lens","name":"Sky observatory","nameZh":"星空观测站","icon":"icon.png", "iconSampling":"nearest",
 + "description":"Check whether a comparison is optional, reversible and easy to understand.",
 + "descriptionZh":"检查方案比较能否跳过、能否纠错、是否会阻塞工作。",
