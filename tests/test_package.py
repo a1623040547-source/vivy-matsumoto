@@ -21,8 +21,8 @@ class PackageTest(unittest.TestCase):
                 self.assertEqual(manifest['id'], name)
                 expected = {
                     'matsumoto': {'inspect', 'report', 'refresh', 'recurring'},
-                    'matsu_lens': {'compare'},
-                    'matsu_proof': {'fingerprint_file'},
+                    'matsu_lens': {'compare', 'scope'},
+                    'matsu_proof': {'fingerprint_file', 'readback'},
                 }
                 self.assertCountEqual(manifest['actions'], expected[name])
                 self.assertEqual(set(manifest['actionSpecs']), expected[name])

@@ -46,12 +46,35 @@ xl#ItjZ=<9IHyQ%~78ZCtZ~fqj#-D!(i-7E9>~sCCNItv+JY2n9{<S?c;lD7wdaVEe
 literal 0
 HcmV?d00001
 
+diff --git a/application/skills/matsu_proof/method.json b/application/skills/matsu_proof/method.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba56ce16ae61f3c5c30501730454d82bd153942d
+--- /dev/null
++++ b/application/skills/matsu_proof/method.json
+@@ -0,0 +1,17 @@
++{
++  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
++  "entries": [
++    {
++      "title": "Independent review",
++      "text": "Open the final version at the real entry point. Without the author’s explanation state the reader’s next action. Recompute one critical constraint and try one failure. Report expected, observed, version and what remains unknown."
++    },
++    {
++      "title": "Revision",
++      "text": "Retest the correction and an unchanged invariant. Before claiming delivery compare the revision again. A lexical match may hide a contradictory instruction. Verify meaning separately. If stale, stop and reopen."
++    },
++    {
++      "title": "Recovery",
++      "text": "Fix the smallest failed condition. Stop after two failed repairs. Keep the last usable revision and disclose any unverified behavior. Never treat an unavailable interpreter as a successful execution."
++    }
++  ]
++}
 diff --git a/application/skills/matsu_proof/native/ProofModule.kt b/application/skills/matsu_proof/native/ProofModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..273b72edb08760f5fd891289c15f6e619704a672
+index 0000000000000000000000000000000000000000..00bd441955f770a9e0b5b93581e04e2ce510e2ab
 --- /dev/null
 +++ b/application/skills/matsu_proof/native/ProofModule.kt
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,97 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.Canvas
@@ -72,25 +95,27 @@ index 0000000000000000000000000000000000000000..273b72edb08760f5fd891289c15f6e61
 +internal class ProofModule:SkillModule,SkillPages {
 +    override val id="matsu_proof"
 +    override val routes=setOf("harbor")
-+    override val actions=setOf("fingerprint_file")
++    override val actions=setOf("fingerprint_file","readback")
 +    private fun key(host:Main)=host.skills.target().getString("id")
 +    override fun execute(guide:SkillGuide,request:JSONObject) {
 +        if(!guide.current())return
 +        val host=guide.host
 +        val path=request.optString("path")
-+        if(request.optString("action")!="fingerprint_file" || path.isBlank() || path.length>240 ||
++        if(request.optString("action") !in actions || path.isBlank() || path.length>240 ||
 +            path.startsWith("/") || ".." in path) return guide.fail("invalid")
 +        val snapshot=runCatching{host.skills.workspace.pin()}.getOrNull() ?: return guide.fail("unavailable")
 +        kotlin.concurrent.thread(name="Proof") {
 +            val digest=runCatching {
 +                val bytes=requireNotNull(snapshot.files()[path])
 +                val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-+                JSONObject().put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
++                val check=if(request.optString("action")=="readback")Readback.inspect(bytes,request,hash) else JSONObject()
++                check.put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
 +            }.getOrNull()
 +            host.runOnUiThread {
 +                if(guide.current()) {
 +                    if(!snapshot.current()) guide.fail("stale")
 +                    else if(digest==null) guide.fail("missing")
++                    else if(request.optString("action")=="readback")guide.finish(JSONObject().put("ok",true).put("data",digest))
 +                    else runCatching {
 +                        val p=SkillUserSpace(host,id).data
 +                        val k=key(host)
@@ -133,6 +158,10 @@ index 0000000000000000000000000000000000000000..273b72edb08760f5fd891289c15f6e61
 +            }
 +            SkillTitle(if(zh)"潮汐灯塔" else "Tide lighthouse")
 +            SkillNote(if(zh)"每次文件指纹变化，灯塔会多一束光。指纹只确认内容，不代表测试通过。" else "A changed fingerprint adds light. A hash identifies bytes, never a passing test.")
++            SkillNote(if(zh)"内容回读 · 对照要求，确认新版本保留了必要内容，删掉了过时说法。还要从实际入口检查能否使用。" else "Check required and retired details against the actual revision. Test the entry point separately.")
++            TextButton(onClick={draft(if(zh)"对当前项目已授权的非敏感文本成品用 matsu_proof 的 readback 检查应保留和已废弃的细节，再独立复述读者下一步。说明未测项，不修改文件。" else "Use matsu_proof readback on the authorized non-sensitive text deliverable. Check retained and removed details, retell the reader action and disclose limits. No file edits.")}){
++                Text(if(zh)"拟好内容回读请求" else "Draft a content check")
++            }
 +            if(n>0) {
 +                Text("SHA-256  ·  "+state.optString("last").take(16)+"…")
 +                TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
@@ -143,19 +172,108 @@ index 0000000000000000000000000000000000000000..273b72edb08760f5fd891289c15f6e61
 +        }
 +    }
 +}
+diff --git a/application/skills/matsu_proof/native/Readback.kt b/application/skills/matsu_proof/native/Readback.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba674bb4a5615ce0d897457874a55d91b0c73666
+--- /dev/null
++++ b/application/skills/matsu_proof/native/Readback.kt
+@@ -0,0 +1,33 @@
++package app.vivy.android
++
++import org.json.JSONObject
++import org.json.JSONArray
++import java.nio.ByteBuffer
++import java.nio.charset.StandardCharsets
++
++/** Literal regression checks on bounded UTF-8 files. No document content is returned. */
++internal object Readback {
++    fun inspect(data:ByteArray,request:JSONObject,digest:String):JSONObject {
++        require(data.size in 1..262144)
++        val text=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString()
++        require('\u0000' !in text)
++        fun items(name:String):List<String>{
++            val field=request.optString(name)
++            if(field.isEmpty())return emptyList()
++            val entries=field.split('|').map{it.trim()}
++            require(entries.size<=12 && entries.all{it.length in 1..120} && entries.distinct().size==entries.size)
++            return entries
++        }
++        val keep=items("include")
++        val omit=items("exclude")
++        require(keep.isNotEmpty() && keep.none{a->omit.any{it in a}})
++        val missing=keep.indices.filter{keep[it] !in text}
++        val retained=omit.indices.filter{omit[it] in text}
++        val prior=request.optString("previous")
++        require(prior.isEmpty() || prior.matches(Regex("[0-9a-f]{64}")))
++        return JSONObject().put("missingZeroBased",JSONArray(missing)).put("forbiddenZeroBased",JSONArray(retained))
++            .put("literalMatch",missing.isEmpty() && retained.isEmpty())
++            .put("revisionCheck",when(prior){""->"no_prior";digest->"unchanged";else->"changed"})
++            .put("unverified","meaning, usability, execution and independent review")
++    }
++}
 diff --git a/application/skills/matsu_proof/skill.json b/application/skills/matsu_proof/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..fed52444ea497ad9037c495f13cdedcdf2417b3c
+index 0000000000000000000000000000000000000000..31a32f7274a1928ea3a3b529c5cc1d7604c60549
 --- /dev/null
 +++ b/application/skills/matsu_proof/skill.json
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,60 @@
 +{
-+ "schema":2,"hostApi":1,"runtime":"compiled","nativeEntry":"ProofModule","version":"1.0.0",
-+ "id":"matsu_proof","name":"Tide lighthouse","nameZh":"潮汐灯塔","icon":"icon.png", "iconSampling":"nearest",
-+ "description":"Bind a verification to a project file digest and test the entry path independently.",
-+ "descriptionZh":"独立验收工程入口，核对交付文件指纹与版本。",
-+ "ui":{"home":"harbor","pages":["harbor"]},
-+ "actions":["fingerprint_file"],
-+ "actionSpecs":{"fingerprint_file":{"description":"Hash a known project-relative deliverable. Saves its current SHA-256 and change count locally. Never hash sensitive files.","effect":"localWrite","fields":["path"],"required":["path"],"outputs":{"data":"data"}}},
-+ "agentGuide":"For independent acceptance, obtain a known non-sensitive artifact path via project_list. Use fingerprint_file on that path only. Reproduce the user journey, test one failure, compare preview and export, check the revision again. Keep changed or untested results open. A digest is never a functional verdict. Record actual version, reproducible actions and unresolved issues. Do not access credentials or send artifacts."
++  "schema": 2,
++  "hostApi": 1,
++  "runtime": "compiled",
++  "nativeEntry": "ProofModule",
++  "version": "1.0.0",
++  "id": "matsu_proof",
++  "name": "Tide lighthouse",
++  "nameZh": "潮汐灯塔",
++  "icon": "icon.png",
++  "iconSampling": "nearest",
++  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
++  "descriptionZh": "交付验收。按原始要求回读成品，检查修订前后应保留和应删除的内容。",
++  "ui": {
++    "home": "harbor",
++    "pages": [
++      "harbor"
++    ]
++  },
++  "actions": [
++    "fingerprint_file",
++    "readback"
++  ],
++  "actionSpecs": {
++    "fingerprint_file": {
++      "description": "Hash a known project-relative deliverable. Saves its current SHA-256 and change count locally. Never hash sensitive files.",
++      "effect": "localWrite",
++      "fields": [
++        "path"
++      ],
++      "required": [
++        "path"
++      ],
++      "outputs": {
++        "data": "data"
++      }
++    },
++    "readback": {
++      "description": "path: known project file. include: exact required snippets joined by |. Optional exclude: obsolete snippets joined by |. Optional previous: prior SHA-256. UTF-8 up to 256 KiB. Returns zero-based mismatch positions, not a semantic verdict.",
++      "effect": "read",
++      "fields": [
++        "path",
++        "include",
++        "exclude",
++        "previous"
++      ],
++      "required": [
++        "path",
++        "include"
++      ],
++      "outputs": {
++        "data": "data"
++      }
++    }
++  },
++  "agentGuide": "Use readback on a non-sensitive final project text file. Test literals taken from the brief, not invented by the author. No private data. Read method when a change affects another person. fingerprint_file identifies other versions. Missing evidence is not acceptance.",
++  "resources": {
++    "method": "method.json"
++  }
 +}

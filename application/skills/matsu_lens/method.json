@@ -1,0 +1,17 @@
+{
+  "description": "Product discovery and interaction review. Select a reversible delivery and test the audience journey.",
+  "entries": [
+    {
+      "title": "Start from use",
+      "text": "Name the intended reader, action and observable finish. Separate a stated need from a guess. If no profile, use a reversible default without a questionnaire. For a recurring need look for existing work first. Explicit means the user requested continued use."
+    },
+    {
+      "title": "Prototype the uncertainty",
+      "text": "Choose the smallest test of the uncertain part. Optional feedback must not block delivery. Give a reader the result without your rationale. Ask what changed and what they can actually do now. A preview is not an installation."
+    },
+    {
+      "title": "Cost boundary",
+      "text": "No delegation for a simple answer. For disputed or consequential output request one independent check with constraints and final artifact only. Keep private material local. Read back corrections before expanding scope."
+    }
+  ]
+}

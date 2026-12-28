@@ -1,0 +1,17 @@
+{
+  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
+  "entries": [
+    {
+      "title": "Independent review",
+      "text": "Open the final version at the real entry point. Without the author’s explanation state the reader’s next action. Recompute one critical constraint and try one failure. Report expected, observed, version and what remains unknown."
+    },
+    {
+      "title": "Revision",
+      "text": "Retest the correction and an unchanged invariant. Before claiming delivery compare the revision again. A lexical match may hide a contradictory instruction. Verify meaning separately. If stale, stop and reopen."
+    },
+    {
+      "title": "Recovery",
+      "text": "Fix the smallest failed condition. Stop after two failed repairs. Keep the last usable revision and disclose any unverified behavior. Never treat an unavailable interpreter as a successful execution."
+    }
+  ]
+}

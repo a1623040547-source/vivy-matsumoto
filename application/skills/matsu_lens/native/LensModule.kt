@@ -19,10 +19,15 @@ import java.security.MessageDigest
 internal class LensModule:SkillModule,SkillPages {
     override val id="matsu_lens"
     override val routes=setOf("sky")
-    override val actions=setOf("compare")
+    override val actions=setOf("compare","scope")
     private fun key(host:Main)=host.skills.target().getString("id")
     override fun execute(guide:SkillGuide,request:JSONObject) {
         if(!guide.current())return
+        if(request.optString("action")=="scope"){
+            val plan=runCatching{Discovery.plan(request)}.getOrNull()
+            if(plan==null)guide.fail("invalid") else guide.finish(JSONObject().put("ok",true).put("data",plan))
+            return
+        }
         val data=runCatching {
             require(request.getString("action")=="compare")
             val labels=listOf("a","b","c").map{(request.get(it) as String).trim().lowercase()}
@@ -76,6 +81,10 @@ internal class LensModule:SkillModule,SkillPages {
             }
             SkillTitle(if(zh)"星空观测站" else "Sky observatory")
             SkillNote(if(zh)"每次比较设计改变，夜空就多一颗星。试着不回答问题，看看作品能否继续完成。" else "Changed comparisons add stars. Try skipping the question. Can the work still finish?")
+            SkillNote(if(zh)"产品研判 · 先看谁要用、用完能做什么。需求还不清楚时，只试最小的一步。" else "Product discovery · Identify the audience and what they can do. Test the smallest uncertainty first.")
+            TextButton(onClick={draft(if(zh)"请用 matsu_lens 的 scope 根据本项目中已确认的用途判断交付形式，区分事实和假设，给一项可执行的验收标准。只分析，不修改。" else "Use matsu_lens scope on confirmed project needs. Separate assumptions and give one test. No edits.")}) {
+                Text(if(zh)"拟好选型请求" else "Draft a scope review")
+            }
             if(n>0) TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除比较记录" else "Clear comparisons")}
             Button(onClick={draft(if(zh)"请用 matsu_lens 复验当前方案，检查跳过、纠错和无反馈时能否继续，列出实测与未知。" else "Use matsu_lens to verify skip, correction and completion without feedback. Separate observations from unknowns.")}) {
                 Text(if(zh)"拟好体验检查请求" else "Draft an experience check")

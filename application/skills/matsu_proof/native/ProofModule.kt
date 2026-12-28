@@ -18,25 +18,27 @@ import java.security.MessageDigest
 internal class ProofModule:SkillModule,SkillPages {
     override val id="matsu_proof"
     override val routes=setOf("harbor")
-    override val actions=setOf("fingerprint_file")
+    override val actions=setOf("fingerprint_file","readback")
     private fun key(host:Main)=host.skills.target().getString("id")
     override fun execute(guide:SkillGuide,request:JSONObject) {
         if(!guide.current())return
         val host=guide.host
         val path=request.optString("path")
-        if(request.optString("action")!="fingerprint_file" || path.isBlank() || path.length>240 ||
+        if(request.optString("action") !in actions || path.isBlank() || path.length>240 ||
             path.startsWith("/") || ".." in path) return guide.fail("invalid")
         val snapshot=runCatching{host.skills.workspace.pin()}.getOrNull() ?: return guide.fail("unavailable")
         kotlin.concurrent.thread(name="Proof") {
             val digest=runCatching {
                 val bytes=requireNotNull(snapshot.files()[path])
                 val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-                JSONObject().put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
+                val check=if(request.optString("action")=="readback")Readback.inspect(bytes,request,hash) else JSONObject()
+                check.put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
             }.getOrNull()
             host.runOnUiThread {
                 if(guide.current()) {
                     if(!snapshot.current()) guide.fail("stale")
                     else if(digest==null) guide.fail("missing")
+                    else if(request.optString("action")=="readback")guide.finish(JSONObject().put("ok",true).put("data",digest))
                     else runCatching {
                         val p=SkillUserSpace(host,id).data
                         val k=key(host)
@@ -79,6 +81,10 @@ internal class ProofModule:SkillModule,SkillPages {
             }
             SkillTitle(if(zh)"潮汐灯塔" else "Tide lighthouse")
             SkillNote(if(zh)"每次文件指纹变化，灯塔会多一束光。指纹只确认内容，不代表测试通过。" else "A changed fingerprint adds light. A hash identifies bytes, never a passing test.")
+            SkillNote(if(zh)"内容回读 · 对照要求，确认新版本保留了必要内容，删掉了过时说法。还要从实际入口检查能否使用。" else "Check required and retired details against the actual revision. Test the entry point separately.")
+            TextButton(onClick={draft(if(zh)"对当前项目已授权的非敏感文本成品用 matsu_proof 的 readback 检查应保留和已废弃的细节，再独立复述读者下一步。说明未测项，不修改文件。" else "Use matsu_proof readback on the authorized non-sensitive text deliverable. Check retained and removed details, retell the reader action and disclose limits. No file edits.")}){
+                Text(if(zh)"拟好内容回读请求" else "Draft a content check")
+            }
             if(n>0) {
                 Text("SHA-256  ·  "+state.optString("last").take(16)+"…")
                 TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}

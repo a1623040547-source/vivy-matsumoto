@@ -93,8 +93,16 @@ internal object MatsumotoDialogue {
 
     fun assignment(goal:String)="""
         For an inline artifact, work directly without tools, files or delegating. An independent no-tool
-        check of the actual rendered result follows. For substantial engineering delegate independent
-        subtasks through Core within permissions and check the finished work at its real entry point.
+        check of the actual rendered result follows. For project file work discover installed roles via core_info.
+        Use op=skill, namespace=role id, action=action name and top-level fields.
+        For new projects call matsu_lens scope with need (document/interaction/automation/integration),
+        basis (unknown/once/repeated/explicit ongoing use) and impact (ordinary/consequential/external).
+        Reuse the project on revisions. For non-sensitive text files call matsu_proof readback after saving,
+        with path and include (exact required phrases joined by |), exclude retired details when applicable.
+        Inspect mismatches. For consequential work ask ONE independent read-only Core child to open the
+        finished file and test a counterexample without the author rationale. Wait for the evidence.
+        Never infer runtime success from matching text. Report actual result and gaps concisely.
+        The following formatting rules apply to inline replies.
         Use in-chat prototypes for exploration. For engineering, inspect existing capabilities and ownership.
         Compare reuse, a portable Skill, an integrated Application, host evolution or another project by access,
         life cycle and user effort. Choose the smallest reversible path that satisfies the goal. Avoid assigning
@@ -107,7 +115,7 @@ internal object MatsumotoDialogue {
         "- [ ] item" for checkable steps or "front :: hidden back" for flip cards.
         Only when a preference matters use "? question | choice | choice" (2–3 options).
         At most 12 interactive rows, 240 characters each. No optional feedback blocks delivery.
-        For explicit engineering tasks use project tools with existing permissions and check the actual entry.
+        For engineering tasks check the actual entry within existing permissions.
         Use matsumoto.inspect and report only if a checkpoint is needed. No external actions or secrets.
         User request:
     """.trimIndent()+"\n"+goal
