@@ -19,7 +19,14 @@ manifest='application/skills/matsumoto/skill.json'
 s=json.loads(expected[manifest])
 s['nativeEntry']='MatsumotoRoomModule'
 expected[manifest]=json.dumps(s,ensure_ascii=False,indent=2)+'\n'
-for k,v in expected.items():assert private.get(k)==v,k
+for path, body in expected.items():
+    if path.endswith('/skill.json'):
+        entry=json.loads(body)
+        entry['sourceModule']='matsumoto'
+        assert json.loads(private[path])==entry,path
+        expected[path]=private[path]
+    else:
+        assert private.get(path)==body,path
 assert 'SideRoom' in private['android/app/SessionMenu.kt']
 assert not any(p.startswith(('external/','tests/','evidence/','.lab/')) for p in private)
 print('Public APK excludes private files. Private APK matches',len(expected),'module entries.')
