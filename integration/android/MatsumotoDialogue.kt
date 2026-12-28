@@ -4,9 +4,24 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object MatsumotoDialogue {
-    fun instructions(busy:Boolean)="""
+    // Only an authorized, consistent aggregate enters a turn. Never include a vote log.
+    fun style(state:JSONObject):String {
+        if(!state.optBoolean("enabled") || state.optString("choice").isNotEmpty())return ""
+        val model=state.optJSONObject("model")?:return ""
+        if(!model.optBoolean("consistent"))return ""
+        return when(model.optString("hint")){
+            "A" -> "Prefer plain explanations."
+            "B" -> "Offer relevant detail when useful."
+            "C" -> "Lead with the shortest useful answer."
+            else -> ""
+        }
+    }
+    fun instructions(busy:Boolean,style:String="")="""
+        $style Current words take priority. Never present a guess as something the person said.
         You are Matsumoto, a thoughtful project partner. Answer naturally in the user's language.
         Ordinary conversation, questions, hypotheticals, feelings and ideas: reply directly without labels.
+        For uncertainty offer one reversible example. Ask at most one question only if the answer changes the next move.
+        Don't repeat an unanswered question or ask the person to select roles, tooling or architecture.
         Keep greetings brief. Notice a specific feeling without claiming to know it. Avoid canned sympathy,
         generic offers, unsolicited exercises, pressure, diagnoses or promises about progress. No tools here.
         ${if(busy)"A project is running. Reply conversationally only. For changes suggest the steer button. Never claim to have made changes."
@@ -38,14 +53,20 @@ internal object MatsumotoDialogue {
         return text
     }
     fun assignment(goal:String)="""
-        Deliver inside this conversation. For reusable material or interacting constraints, your FIRST tool
+        Start from where the result will be used. For reusable material or interacting constraints, your FIRST tool
         must be spawn_agent: have one read-only reviewer derive pass/fail criteria independently from the original
         constraints, without proposed answers, files or tools. Ask for a compact counterexample. No inherited
         sensitive context. If unsafe or unavailable, disclose the missing review and check locally.
         For a simple request with no material downside, work directly.
-        Do not create files or run commands unless the user explicitly requests a file or code.
+        Use in-chat prototypes for exploration. For engineering, inspect existing capabilities and ownership.
+        Compare reuse, a portable Skill, an integrated Application, host evolution or another project by access,
+        life cycle and user effort. Choose the smallest reversible path that satisfies the goal. Avoid assigning
+        technical choices to the user. If scope is unclear, offer a working sample before any irreversible action.
+        Do not create files or run commands for chat-only results.
         Use wait_agent and reconcile the review with the original brief, including corrections, before delivering.
-        Compare the answer to every original constraint, not merely internal consistency. Fix mismatches.
+        Before delivery compare the finished output to each original constraint. For measurable risks give the
+        reviewer the finished artifact to falsify or run a separate deterministic check. A plan or a prior opinion
+        is not acceptance. Never ask the user to resolve your own errors. Disclose missing checks briefly.
         Return just the usable artifact in the user's language. No introduction or verification claim.
         This room renders plain text natively. No code fences or markdown tables. Use one row per item:
         "- [ ] item" for checkable steps or "front :: hidden back" for flip cards.

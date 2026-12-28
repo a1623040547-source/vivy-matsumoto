@@ -21,5 +21,18 @@ fun main(){
     for(text in listOf("just text","a :: b :: c","- [ ] ", "    - [ ] code","? one | two","~~~\n- [ ] code\n~~~","- [ ] "+"x".repeat(241),"- [ ] row\n".repeat(13))){
         check(parseItems(text)==listOf(MatsuItem("text",listOf(text))))
     }
+    val model=JSONObject().put("consistent",true).put("hint","B").put("raw","PRIVATE")
+    val state=JSONObject().put("model",model)
+    check(MatsumotoDialogue.style(state)=="")
+    state.put("enabled",true)
+    check(MatsumotoDialogue.style(state).startsWith("Offer"))
+    check(!MatsumotoDialogue.instructions(false,MatsumotoDialogue.style(state)).contains("PRIVATE"))
+    check(MatsumotoDialogue.instructions(false,MatsumotoDialogue.style(state)).length<2000)
+    state.put("choice","A")
+    check(MatsumotoDialogue.style(state)=="")
+    val deck=parseItems("- Format: \"front :: hidden back\" per card.\nword :: answer")
+    check(deck.map{it.kind}==listOf("text","flip"))
+    check(itemKey(deck[1],1)!=itemKey(deck[1],2))
+    check(itemKey(deck[1],1)!=itemKey(MatsuItem("flip", listOf("x","y")),1))
     println("PASS bounded history, stream labels, optional items and fallback")
 }

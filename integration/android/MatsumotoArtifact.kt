@@ -21,18 +21,32 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
     val pine=Color(0xff185448)
     val shape=RoundedCornerShape(15.dp)
     val total=items.count{it.kind=="check"}
+    var notes by remember(reply) { mutableStateOf(false) }
+    val flips=items.count{it.kind=="flip"}
+    val fold=flips>1 && items.first().kind=="text" && items.first().fields.first().length>120
+    // v1 used item indices. A preamble parsed as a card could shift every index.
+    val legacy=if(fold || items.any{it.kind=="text" && it.fields[0].contains(" :: ")})null else events
+    fun value(i:Int):Int{
+        val key=itemKey(items[i],i)
+        return if(events?.has(key)==true)events.getInt(key) else legacy?.optInt("i$i")?:0
+    }
+    if(fold) TextButton(onClick={notes=!notes}){
+        Text(if(notes){if(zh)"收起说明" else "Hide notes"}else{
+            if(zh)"草稿 · 查看说明和限制" else "Draft · Notes and limitations"
+        })
+    }
     if(total>0){
-        val done=items.indices.count{items[it].kind=="check" && events?.optInt("i$it")==1}
+        val done=items.indices.count{items[it].kind=="check" && value(it)==1}
         Text((if(done==total)"★  " else "")+"$done / $total",color=pine,fontWeight=FontWeight.SemiBold)
     }
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         items.forEachIndexed { i,item->
-            val id="i$i"
-            val choice=events?.optInt(id)?:0
+            val id=itemKey(item,i)
+            val choice=value(i)
             val active=choice==1
             val title=item.fields.first()
             when(item.kind){
-                "text" -> Text(title.replace("**",""),lineHeight=24.sp)
+                "text" -> if(i!=0 || !fold || notes) Text(title.replace("**",""),lineHeight=24.sp)
                 "poll" -> {
                     Text(title,fontWeight=FontWeight.Medium)
                     item.fields.drop(1).forEachIndexed { index,label->
