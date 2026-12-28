@@ -34,7 +34,7 @@ internal object MatsumotoDialogue {
         $style
     """.trimIndent()+if(framed(body,busy).length>1600)"\n"+choices(busy) else ""
 
-    private fun framed(body:String,busy:Boolean)="对方说："+JSONObject.quote(body)+"\n"+choices(busy)
+    private fun framed(body:String,busy:Boolean)=choices(busy)+"\n对方说："+JSONObject.quote(body)+"\n只回复这条。"
 
     fun history(rows:JSONArray,goal:String,busy:Boolean=false):JSONArray {
         val input=JSONArray()

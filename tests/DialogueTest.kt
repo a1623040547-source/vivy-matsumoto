@@ -32,6 +32,8 @@ fun main(){
     val past=JSONArray().put(JSONObject().put("input","before").put("reply","yes").put("mode","[答]"))
     check(MatsumotoDialogue.history(past,"after").getJSONObject(1).getString("content")=="[答] yes")
     check(MatsumotoDialogue.mode(" [答] yes")=="[答]")
+    val quoted=MatsumotoDialogue.history(past,"text with \"quotes\"").getJSONObject(2).getString("content")
+    check(quoted.endsWith(JSONObject.quote("text with \"quotes\"")+"\n只回复这条。"))
     val model=JSONObject().put("consistent",true).put("hint","B").put("raw","PRIVATE")
     val state=JSONObject().put("model",model)
     check(MatsumotoDialogue.style(state)=="")
