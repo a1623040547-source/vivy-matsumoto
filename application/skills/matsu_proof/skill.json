@@ -5,16 +5,16 @@
   "nativeEntry": "ProofModule",
   "version": "1.0.0",
   "id": "matsu_proof",
-  "name": "Tide lighthouse",
-  "nameZh": "潮汐灯塔",
+  "name": "Delivery review",
+  "nameZh": "交付验收",
   "icon": "icon.png",
   "iconSampling": "nearest",
   "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
   "descriptionZh": "交付验收。按原始要求回读成品，检查修订前后应保留和应删除的内容。",
   "ui": {
-    "home": "harbor",
+    "home": "delivery",
     "pages": [
-      "harbor"
+      "delivery"
     ]
   },
   "actions": [

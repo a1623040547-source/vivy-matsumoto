@@ -5,16 +5,16 @@
   "nativeEntry": "LensModule",
   "version": "1.0.0",
   "id": "matsu_lens",
-  "name": "Sky observatory",
-  "nameZh": "星空观测站",
+  "name": "Product discovery",
+  "nameZh": "产品研判",
   "icon": "icon.png",
   "iconSampling": "nearest",
   "description": "Product discovery and interaction review. Select a reversible delivery and test the audience journey.",
   "descriptionZh": "产品研判。按实际用途选择交付形式，检查能否跳过、纠错和继续。",
   "ui": {
-    "home": "sky",
+    "home": "discovery",
     "pages": [
-      "sky"
+      "discovery"
     ]
   },
   "actions": [

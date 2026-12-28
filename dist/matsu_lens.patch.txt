@@ -1,49 +1,45 @@
 diff --git a/application/skills/matsu_lens/icon.png b/application/skills/matsu_lens/icon.png
 new file mode 100644
-index 0000000000000000000000000000000000000000..12243e399e408b614a86926ceb5553ee3ee6e402
+index 0000000000000000000000000000000000000000..d9c49245b37f6ff2b6e9a12dcd6a1526c2b14248
 GIT binary patch
-literal 2142
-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
-H$h`JH9dv(A
+literal 1999
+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
 
 literal 0
 HcmV?d00001
@@ -114,23 +110,17 @@ index 0000000000000000000000000000000000000000..82c63f922eef7a9eed14c8918a30b9f8
 +}
 diff --git a/application/skills/matsu_lens/native/LensModule.kt b/application/skills/matsu_lens/native/LensModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..af2d445d1ce9b061363220c0dcc79f4f172c3cc5
+index 0000000000000000000000000000000000000000..7def735a183e6ff9af3e9e092db2ff99587b2733
 --- /dev/null
 +++ b/application/skills/matsu_lens/native/LensModule.kt
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,72 @@
 +package app.vivy.android
 +
-+import androidx.compose.foundation.Canvas
-+import androidx.compose.foundation.background
 +import androidx.compose.foundation.layout.*
-+import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.material3.*
 +import androidx.compose.runtime.*
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Size
-+import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.unit.dp
 +import org.json.JSONObject
 +import org.json.JSONArray
@@ -138,7 +128,7 @@ index 0000000000000000000000000000000000000000..af2d445d1ce9b061363220c0dcc79f4f
 +
 +internal class LensModule:SkillModule,SkillPages {
 +    override val id="matsu_lens"
-+    override val routes=setOf("sky")
++    override val routes=setOf("discovery")
 +    override val actions=setOf("compare","scope")
 +    private fun key(host:Main)=host.skills.target().getString("id")
 +    override fun execute(guide:SkillGuide,request:JSONObject) {
@@ -180,31 +170,15 @@ index 0000000000000000000000000000000000000000..af2d445d1ce9b061363220c0dcc79f4f
 +        val n=state.optInt("count")
 +        val draft=remember{host.skills.workspace.chatDraft()}
 +        Column(verticalArrangement=Arrangement.spacedBy(16.dp)) {
-+            Box(Modifier.fillMaxWidth().height(164.dp).background(Color(0xFF2A284C),RoundedCornerShape(20.dp))) {
-+                Canvas(Modifier.fillMaxSize().padding(12.dp)) {
-+                    val u=size.height/32
-+                    fun block(x:Int,y:Int,w:Int,h:Int,c:Long) {
-+                        drawRect(Color(c),Offset(x*u,y*u),Size(w*u,h*u))
-+                    }
-+                    block(6,5,7,9,0xFFFFDA91)
-+                    block(5,7,1,5,0xFFFFDA91)
-+                    block(9,4,5,7,0xFF2A284C)
-+                    for(i in 0 until minOf(n,12)){
-+                        val x=15+i*7%29
-+                        val y=4+i*5%14
-+                        block(x-1,y,3,1,0xFFF8B5D9)
-+                        block(x,y-1,1,3,0xFFFFF4D6)
-+                    }
-+                    for(i in 0..10)block(i*4,24+i%3,4,4,0xFF8A87D5)
-+                }
-+                SkillIcon(host.skills.artwork(id,"icon"),"L",Modifier.align(Alignment.BottomEnd).padding(20.dp).size(74.dp))
++            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
++                SkillIcon(host.skills.artwork(id,"icon"),"P",Modifier.size(44.dp))
++                SkillTitle(if(zh)"产品研判" else "Product discovery")
 +            }
-+            SkillTitle(if(zh)"星空观测站" else "Sky observatory")
-+            SkillNote(if(zh)"每次比较设计改变，夜空就多一颗星。试着不回答问题，看看作品能否继续完成。" else "Changed comparisons add stars. Try skipping the question. Can the work still finish?")
-+            SkillNote(if(zh)"产品研判 · 先看谁要用、用完能做什么。需求还不清楚时，只试最小的一步。" else "Product discovery · Identify the audience and what they can do. Test the smallest uncertainty first.")
++            SkillNote(if(zh)"先看使用者要完成什么，选成本最低的验证方式。再检查方案是否容易区分，跳过反馈能否继续。" else "Choose the smallest test of the actual need. Check distinct options and whether work continues without feedback.")
 +            TextButton(onClick={draft(if(zh)"请用 matsu_lens 的 scope 根据本项目中已确认的用途判断交付形式，区分事实和假设，给一项可执行的验收标准。只分析，不修改。" else "Use matsu_lens scope on confirmed project needs. Separate assumptions and give one test. No edits.")}) {
 +                Text(if(zh)"拟好选型请求" else "Draft a scope review")
 +            }
++            if(n>0) SkillNote(if(zh)"方案比较变更记录 · $n" else "Recorded changes · $n")
 +            if(n>0) TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除比较记录" else "Clear comparisons")}
 +            Button(onClick={draft(if(zh)"请用 matsu_lens 复验当前方案，检查跳过、纠错和无反馈时能否继续，列出实测与未知。" else "Use matsu_lens to verify skip, correction and completion without feedback. Separate observations from unknowns.")}) {
 +                Text(if(zh)"拟好体验检查请求" else "Draft an experience check")
@@ -214,7 +188,7 @@ index 0000000000000000000000000000000000000000..af2d445d1ce9b061363220c0dcc79f4f
 +}
 diff --git a/application/skills/matsu_lens/skill.json b/application/skills/matsu_lens/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e22dc5c126a5b87bcd37fba7b2824062859c414
+index 0000000000000000000000000000000000000000..955ebbacb3358383f04dba8b8f016589387fc6bc
 --- /dev/null
 +++ b/application/skills/matsu_lens/skill.json
 @@ -0,0 +1,70 @@
@@ -225,16 +199,16 @@ index 0000000000000000000000000000000000000000..8e22dc5c126a5b87bcd37fba7b282406
 +  "nativeEntry": "LensModule",
 +  "version": "1.0.0",
 +  "id": "matsu_lens",
-+  "name": "Sky observatory",
-+  "nameZh": "星空观测站",
++  "name": "Product discovery",
++  "nameZh": "产品研判",
 +  "icon": "icon.png",
 +  "iconSampling": "nearest",
 +  "description": "Product discovery and interaction review. Select a reversible delivery and test the audience journey.",
 +  "descriptionZh": "产品研判。按实际用途选择交付形式，检查能否跳过、纠错和继续。",
 +  "ui": {
-+    "home": "sky",
++    "home": "discovery",
 +    "pages": [
-+      "sky"
++      "discovery"
 +    ]
 +  },
 +  "actions": [

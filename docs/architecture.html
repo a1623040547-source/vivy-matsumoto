@@ -56,7 +56,7 @@ main{width:92%;padding:17px 0 28px}header{padding-bottom:13px}.brand{font-size:2
 .island{min-width:0;display:grid;grid-template-columns:72px 1fr;align-items:center;gap:14px;position:relative;padding:18px;isolation:isolate;overflow:hidden;min-height:138px;border-radius:14px}
 .island h3{font-size:17px}.island p{font-size:13px;color:inherit;margin-top:6px;line-height:1.55}
 .island svg{width:72px;height:auto}.island code{display:block;font-size:12px;color:inherit;opacity:.9;line-height:1.4;margin-top:4px}
-.sky{background:#26254d;color:#ffefca}.sea{background:#d4f3ec;color:#153f48}.studio{background:#f8ead4;color:#163f37;grid-template-columns:52px 1fr}
+.studio{background:#f8ead4;color:#163f37;grid-template-columns:52px 1fr}
 .studio svg{width:52px}.island .land{width:100%;position:absolute;bottom:0;inset-inline-start:0;z-index:-1;height:100%}.road{color:#357561;font:22px/1 monospace;text-align:center}
 .world .small{margin-top:14px}.island .bear{image-rendering:pixelated}
 @media(max-width:1100px){.island{display:flex;flex-direction:column;text-align:center;gap:8px;min-height:100%;padding:18px 12px 24px}.island svg:not(.land){width:48px}.atlas{grid-template-columns:1fr 36px 1fr 36px 1fr}}
@@ -89,21 +89,7 @@ main{width:92%;padding:17px 0 28px}header{padding-bottom:13px}.brand{font-size:2
 <section class="world" aria-label="伙伴空间">
 <div class="head"><h2>松本与伙伴</h2><span class="tag ok">原生组合</span></div>
 <div class="atlas">
-<div class="island sky">
-<svg class="land" viewBox="0 0 330 144" preserveAspectRatio="none" aria-hidden="true"><path fill="#454182" d="M0 114H18V103H36V111H52V124H82V129H145V136H220V124H255V115H281V120H312V104H330V144H0Z"/><path fill="#6159A0" d="M0 127H33V134H75V140H221V134H269V128H298V118H330V144H0Z"/><path fill="#ffe98f" d="M16 15H19V18H16ZM286 11H290V15H286ZM311 26H314V29H311ZM64 7H66V9H64Z"/></svg>
-<svg class="bear" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
-  <path fill="#23244F" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
-  <path fill="#4B478F" d="M1 16H3V15H6V17H11V16H19V14H22V13H24V21H23V23H21V24H3V23H1V21H0V17H1Z"/>
-  <path fill="#FFE686" d="M12 1H13V3H15V4H13V6H12V4H10V3H12Z M3 3H4V4H3Z M20 2H21V3H20Z M1 13H2V14H1Z M21 18H22V19H21Z"/>
-  <path fill="#F5A45E" d="M3 6H4V5H8V6H9V8H15V6H16V5H20V6H21V10H20V11H19V13H20V19H18V21H16V22H8V21H6V19H4V13H5V11H4V10H3Z"/>
-  <path fill="#AC4B49" d="M5 7H7V9H5Z M17 7H19V9H17Z"/>
-  <path fill="#FFF0BE" d="M10 15H14V16H16V20H8V16H10Z"/>
-  <path fill="#28234B" d="M7 12H9V15H7Z M10 16H14V18H13V19H11V18H10Z M14 10H18V11H20V16H19V17H14V16H13V11H14Z"/>
-  <path fill="#8DDAE5" d="M15 11H18V12H19V15H18V16H15V15H14V12H15Z"/>
-  <path fill="#28234B" d="M15 12H17V15H15Z M18 16H20V18H22V20H20V19H19V18H18Z"/>
-  <path fill="#FFFFFF" d="M17 12H18V13H17Z"/>
-</svg>
-<div><h3>星空观测站</h3><code>matsu_lens</code><p>体验有疑问时，找出犹豫点，设计能推翻猜想的对照。</p></div>
+<div class="island"><img width="48" height="48" src="data:image/png;base64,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" alt=""><div><h3>产品研判</h3><code>matsu_lens</code><p>按实际用途选择交付形式，检查选项、撤回和跳过。</p></div>
 </div>
 <span class="road" aria-hidden="true">↔</span>
 <div class="island studio"><svg class="bear" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
@@ -125,23 +111,7 @@ main{width:92%;padding:17px 0 28px}header{padding-bottom:13px}.brand{font-size:2
 </svg>
 <div><h3>松本工作室</h3><code>matsumoto</code><p>接收目标，按需找伙伴，汇总结果与未测项。</p></div></div>
 <span class="road" aria-hidden="true">↔</span>
-<div class="island sea">
-<svg class="land" viewBox="0 0 330 144" preserveAspectRatio="none" aria-hidden="true"><path fill="#95d8c7" d="M0 119H26V123H56V125H88V121H119V128H151V129H210V124H248V132H287V122H310V116H330V144H0Z"/><path fill="#5fb4b1" d="M0 128H37V133H103V136H163V130H196V133H229V138H269V135H309V126H330V144H0Z"/><path fill="#fff" d="M22 130H49V132H22ZM237 139H253V141H237ZM271 13H285V9H304V15H315V18H271Z"/></svg>
-<svg class="bear" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">
-  <path fill="#3CA7AD" d="M3 0H21V1H23V3H24V21H23V23H21V24H3V23H1V21H0V3H1V1H3Z"/>
-  <path fill="#154D64" d="M0 15H4V14H8V16H18V14H21V15H24V21H23V23H21V24H3V23H1V21H0Z"/>
-  <path fill="#FFE881" d="M7 2H13V3H16V4H13V5H7Z"/>
-  <path fill="#FFF8DC" d="M16 3H20V6H21V9H22V12H14V9H15V6H16Z"/>
-  <path fill="#DF5035" d="M17 1H19V2H21V3H15V2H17Z M15 5H21V7H15Z M14 9H22V11H14Z"/>
-  <path fill="#154D64" d="M17 3H19V5H17Z M13 11H23V13H13Z"/>
-  <path fill="#FFE881" d="M17 3H19V4H17Z"/>
-  <path fill="#FCE9BB" d="M2 7H3V6H7V7H8V9H12V7H13V6H17V7H18V11H17V12H16V13H18V19H16V21H14V22H6V21H4V19H2V13H4V12H3V11H2Z"/>
-  <path fill="#D96A45" d="M4 8H6V10H4Z M14 8H16V10H14Z"/>
-  <path fill="#F7B269" d="M8 15H12V16H14V20H6V16H8Z"/>
-  <path fill="#143D48" d="M5 13H7V16H5Z M13 13H15V16H13Z M8 16H12V18H11V19H9V18H8Z"/>
-  <path fill="#9FEEDE" d="M19 16H23V17H19Z M18 20H21V21H18Z M1 4H4V5H1Z"/>
-</svg>
-<div><h3>潮汐灯塔</h3><code>matsu_proof</code><p>交付前核对文件指纹，独立走一遍用户入口和失败路径。</p></div></div>
+<div class="island"><img width="48" height="48" src="data:image/png;base64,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" alt=""><div><h3>交付验收</h3><code>matsu_proof</code><p>核对文件内容与版本，再从实际入口测试失败路径。</p></div></div>
 </div>
 <p class="small">每轮先通过 core_info 核对伙伴是否可用。简单任务直接推进。缺少独立复核时，注明缺口，不把文件一致当作功能通过。</p>
 </section>

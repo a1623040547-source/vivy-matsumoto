@@ -1,6 +1,6 @@
 # Matsumoto 1.0.0
 
-Matsumoto, Lens and Proof share product version 1.0.0 during initial development. Git revisions and internal build numbers identify test artifacts. Protocol and Heartseed versions evolve separately.
+Matsumoto, Product discovery and Delivery review share product version 1.0.0 during initial development. Git revisions and internal build numbers identify test artifacts. Protocol and Heartseed versions evolve separately.
 
 Matsumoto is a project companion for Vivy on Android. Describe what you want, compare directions, and review the work in your project. You can change course without assigning jobs to individual agents.
 
@@ -8,7 +8,7 @@ Matsumoto is a project companion for Vivy on Android. Describe what you want, co
 
 ## Using Matsumoto
 
-Open **Applications → Matsumoto** in a project with a configured Vivy connection. Pick a direction if you have a preference, add your goal to the chat draft, and review it before sending. The project workspace brings together feedback, interaction review (Lens), and checks on the delivered files (Proof). A report describes what the agent observed. Open the result to see what actually changed.
+Open **Applications → Matsumoto** in a project with a configured Vivy connection. Pick a direction if you have a preference, add your goal to the chat draft, and review it before sending. The project workspace brings together feedback, product discovery, and review of delivered files. A report describes what the agent observed. Open the result to see what actually changed.
 
 In builds with the optional [conversation module](integration/README.md), the sidebar opens a conversation directly. Its history belongs to the project and current Vivy thread. Vivy runs the task with the current connection and permissions. During work, ordinary messages remain in chat. Use **Steer task** to change the running task. The + menu opens the desk, response timing and Heartseed. [Field practice](docs/behavior.md) covers independent checks and feedback boundaries.
 
@@ -18,7 +18,7 @@ Preference learning is off by default. An explicit choice takes precedence over 
 
 ## Development
 
-The Android packages live in [application/skills](application/skills). Lens and Proof are dependencies of Matsumoto. Each package uses the host's native Skill assembly and PNG renderer. The private conversation module requires an authorized checkout. The standalone packages do not register that sidebar entry.
+The Android packages live in [application/skills](application/skills). Product discovery and Delivery review are dependencies of Matsumoto. Each package uses the host's native Skill assembly and PNG renderer. The private conversation module requires an authorized checkout. The standalone packages do not register that sidebar entry.
 
 Use Python 3.9+, Node.js, a JDK, and a separate Vivy checkout. Browser checks use Chrome and playwright-core. For the package comparison, point APK at the original host build and INSTALLED_JSON at the installed source snapshot from an isolated device.
 

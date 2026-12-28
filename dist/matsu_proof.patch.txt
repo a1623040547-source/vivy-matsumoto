@@ -1,47 +1,44 @@
 diff --git a/application/skills/matsu_proof/icon.png b/application/skills/matsu_proof/icon.png
 new file mode 100644
-index 0000000000000000000000000000000000000000..29ac25297a8b7a7a81da5567fe2b33a9595cde4f
+index 0000000000000000000000000000000000000000..be24b88d27b627f9ad93600ef607a7683f76a019
 GIT binary patch
-literal 2145
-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
+literal 1915
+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
+DO>6?9
 
 literal 0
 HcmV?d00001
@@ -71,30 +68,24 @@ index 0000000000000000000000000000000000000000..ba56ce16ae61f3c5c30501730454d82b
 +}
 diff --git a/application/skills/matsu_proof/native/ProofModule.kt b/application/skills/matsu_proof/native/ProofModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..00bd441955f770a9e0b5b93581e04e2ce510e2ab
+index 0000000000000000000000000000000000000000..263a8af19840bbcb49a02c9ced7d67d33f5b1b7d
 --- /dev/null
 +++ b/application/skills/matsu_proof/native/ProofModule.kt
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,76 @@
 +package app.vivy.android
 +
-+import androidx.compose.foundation.Canvas
-+import androidx.compose.foundation.background
 +import androidx.compose.foundation.layout.*
-+import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.material3.*
 +import androidx.compose.runtime.*
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Size
-+import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.unit.dp
 +import org.json.JSONObject
 +import java.security.MessageDigest
 +
 +internal class ProofModule:SkillModule,SkillPages {
 +    override val id="matsu_proof"
-+    override val routes=setOf("harbor")
++    override val routes=setOf("delivery")
 +    override val actions=setOf("fingerprint_file","readback")
 +    private fun key(host:Main)=host.skills.target().getString("id")
 +    override fun execute(guide:SkillGuide,request:JSONObject) {
@@ -138,30 +129,15 @@ index 0000000000000000000000000000000000000000..00bd441955f770a9e0b5b93581e04e2c
 +        val n=state.optInt("count")
 +        val draft=remember{host.skills.workspace.chatDraft()}
 +        Column(verticalArrangement=Arrangement.spacedBy(16.dp)) {
-+            Box(Modifier.fillMaxWidth().height(164.dp).background(Color(0xFF153849),RoundedCornerShape(20.dp))) {
-+                Canvas(Modifier.fillMaxSize().padding(12.dp)) {
-+                    val u=size.height/32
-+                    fun block(x:Int,y:Int,w:Int,h:Int,c:Long) {
-+                        drawRect(Color(c),Offset(x*u,y*u),Size(w*u,h*u))
-+                    }
-+                    block(7,13,8,15,0xFFFFEDC5)
-+                    block(7,18,8,4,0xFFF88764)
-+                    block(6,11,10,2,0xFFF88764)
-+                    block(8,7,6,4,if(n>0)0xFFFFD679 else 0xFF7296A8)
-+                    block(7,6,8,1,0xFFF88764)
-+                    block(9,4,4,2,0xFFF88764)
-+                    block(5,27,13,2,0xFF68ACB8)
-+                    for(i in 0 until minOf(12,n))block(17+i*2,8+i%3,1,1,0xFFFFD679)
-+                    for(i in 0..6)block(i*7,30-i%2,5,1,0xFF68ACB8)
-+                }
-+                SkillIcon(host.skills.artwork(id,"icon"),"P",Modifier.align(Alignment.BottomEnd).padding(20.dp).size(74.dp))
++            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
++                SkillIcon(host.skills.artwork(id,"icon"),"D",Modifier.size(44.dp))
++                SkillTitle(if(zh)"交付验收" else "Delivery review")
 +            }
-+            SkillTitle(if(zh)"潮汐灯塔" else "Tide lighthouse")
-+            SkillNote(if(zh)"每次文件指纹变化，灯塔会多一束光。指纹只确认内容，不代表测试通过。" else "A changed fingerprint adds light. A hash identifies bytes, never a passing test.")
-+            SkillNote(if(zh)"内容回读 · 对照要求，确认新版本保留了必要内容，删掉了过时说法。还要从实际入口检查能否使用。" else "Check required and retired details against the actual revision. Test the entry point separately.")
++            SkillNote(if(zh)"对照原始要求回读文件，找出遗漏和过时内容。指纹只能识别版本，功能还要实际试用。" else "Check the final file for omissions and retired details. A fingerprint identifies a revision. Test behavior separately.")
 +            TextButton(onClick={draft(if(zh)"对当前项目已授权的非敏感文本成品用 matsu_proof 的 readback 检查应保留和已废弃的细节，再独立复述读者下一步。说明未测项，不修改文件。" else "Use matsu_proof readback on the authorized non-sensitive text deliverable. Check retained and removed details, retell the reader action and disclose limits. No file edits.")}){
 +                Text(if(zh)"拟好内容回读请求" else "Draft a content check")
 +            }
++            if(n>0) SkillNote(if(zh)"指纹变更记录 · $n" else "Recorded changes · $n")
 +            if(n>0) {
 +                Text("SHA-256  ·  "+state.optString("last").take(16)+"…")
 +                TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
@@ -213,7 +189,7 @@ index 0000000000000000000000000000000000000000..ba674bb4a5615ce0d897457874a55d91
 +}
 diff --git a/application/skills/matsu_proof/skill.json b/application/skills/matsu_proof/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..31a32f7274a1928ea3a3b529c5cc1d7604c60549
+index 0000000000000000000000000000000000000000..816ebda7b0401d5c451e5446e0a91b1f208eb96b
 --- /dev/null
 +++ b/application/skills/matsu_proof/skill.json
 @@ -0,0 +1,60 @@
@@ -224,16 +200,16 @@ index 0000000000000000000000000000000000000000..31a32f7274a1928ea3a3b529c5cc1d76
 +  "nativeEntry": "ProofModule",
 +  "version": "1.0.0",
 +  "id": "matsu_proof",
-+  "name": "Tide lighthouse",
-+  "nameZh": "潮汐灯塔",
++  "name": "Delivery review",
++  "nameZh": "交付验收",
 +  "icon": "icon.png",
 +  "iconSampling": "nearest",
 +  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
 +  "descriptionZh": "交付验收。按原始要求回读成品，检查修订前后应保留和应删除的内容。",
 +  "ui": {
-+    "home": "harbor",
++    "home": "delivery",
 +    "pages": [
-+      "harbor"
++      "delivery"
 +    ]
 +  },
 +  "actions": [
