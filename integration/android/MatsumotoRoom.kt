@@ -220,9 +220,8 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }
                     if(foreground!=uid || !port.current())return@launch
-                    val method=runCatching {
-                        MatsuIndex.read(body,source=::asset)
-                    }.getOrDefault("")
+                    val lookup=runCatching { MatsuIndex.lookup(body,source=::asset) }.getOrNull()
+                    val method=lookup?.body.orEmpty()
                     val original=link.text(MatsumotoDialogue.instructions(busy,style,body,method),history,display)
                     if(foreground!=uid || !port.current())return@launch
                     val repeated=MatsumotoDialogue.echo(body,original,true)
@@ -245,7 +244,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     })return@launch
                     if(work && link.visible() && view.isShown && view.hasWindowFocus()){
-                        val request=MatsumotoDialogue.assignment(body,hint(body))
+                        val request=MatsumotoDialogue.assignment(body,runCatching { lookup?.projectHint?.invoke() }.getOrNull().orEmpty())
                         val cursor=port.submit(request)
                         if(cursor>=0){
                             active=port.job()
@@ -435,6 +434,7 @@ internal object MatsumotoRoom:SideRoom {
                                     val paused=work.optString("review")=="paused"
                                     SkillNote(if(paused)t("Check interrupted. Draft saved.","复核中断，草稿已保存。")
                                         else if(work.optBoolean("invalidCounts"))t("Could not confirm the controls.","未能确认页面控件数量。")
+                                        else if(work.optBoolean("procedure"))t("Draft only. Some rules could not be verified.","草稿中仍有规则未能核实。")
                                         else t("Unverified · ","未通过复核 · ")+work.optString("reason"))
                                     if(paused)TextButton(onClick={
                                         update(uid){it.getJSONObject("work").put("review","queued")}
@@ -611,7 +611,7 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
         status=when(finding?.display()){
             MatsumotoDelivery.Decision.UNTRACED_AMOUNT ->
-                text("Figures absent from your request include ","原要求中没找到的数字有 ")+
+                text("Check this wording against the brief · ","请对照原要求核对这些写法 · ")+
                     finding.figures().joinToString(if(zh)"、" else ", ").ifEmpty{text("unlisted values","较长数值")}
             MatsumotoDelivery.Decision.NO_FINDING ->
                 text("No extra times or quantities detected. Omissions and rules unchecked.",

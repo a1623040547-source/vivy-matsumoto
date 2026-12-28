@@ -117,8 +117,8 @@ internal object MatsumotoDialogue {
     fun noteAssignment(goal:String,method:String="")="""
         Create one short note in the user's language for the request below.
         Use Core project edit in this local project to save exactly one new files/<ascii-name>.md.
-        Inspect only required project guidance and the destination. Do not overwrite existing files or use a shell. Reopen and compare the saved note with the request.
-        Test conflicting actions and exceptions. Omit unsupported rules, benefits and penalties. Return a short status without paths or document contents.
+        Reuse current project instructions and listing when supplied. Resolve missing or changed evidence once. Paths mentioned in app guidance do not imply a dependency for this note. Do not overwrite existing files or use a shell. Reopen the saved note. Check those outcomes against its actual text.
+        Derive explicit constraints from the request. Test conflicts, boundaries and exceptions. Compute an outcome for every supplied example. Omit unsupported rules, benefits and penalties. Return a short status without paths or document contents.
         $method
         Request:
         $goal

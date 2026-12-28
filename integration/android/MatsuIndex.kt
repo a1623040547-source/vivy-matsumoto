@@ -65,14 +65,14 @@ internal object MatsuIndex {
         val subjects=clauses.map { rank(it,day).firstOrNull()?.entry }
         return null in subjects || subjects.distinct().size>1
     }
-    private fun suggestion(goal:String,day:Long):Entry? {
-        if(!inquiry.containsMatchIn(goal) || divided(goal,day))return null
-        val hits=rank(goal,day)
+    private fun eligible(goal:String,day:Long)=
+        if(inquiry.containsMatchIn(goal) && !divided(goal,day))rank(goal,day) else emptyList()
+    private fun suggestion(hits:List<Hit>):Entry? {
         val best=hits.firstOrNull()?:return null
         if(best.evidence<2 || best.score < 1.6*(hits.getOrNull(1)?.score?:0.0))return null
         return best.entry
     }
-    fun supported(goal:String,day:Long)=suggestion(goal,day)?.tag?.substring(1)?.dropLast(1).orEmpty()
+    fun supported(goal:String,day:Long)=suggestion(eligible(goal,day))?.tag?.substring(1)?.dropLast(1).orEmpty()
     private fun select(hits:List<Hit>):Entry? {
         val best=hits.firstOrNull()?:return null
         val next=hits.getOrNull(1)
@@ -81,9 +81,22 @@ internal object MatsuIndex {
         return best.entry
     }
     fun read(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
-        if(!inquiry.containsMatchIn(goal) || divided(goal,day))return ""
-        val match=select(rank(goal,day))?:return ""
-        return verified(match,source)
+        return lookup(goal,day,source).body
+    }
+    // Owned only by the submitting turn. A later turn must check the installed resource again.
+    class Lookup(val body:String,val projectHint:()->String)
+    fun lookup(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):Lookup {
+        val hits=eligible(goal,day)
+        val direct=select(hits)
+        val optional=suggestion(hits)
+        val body=direct?.let{verified(it,source)}.orEmpty()
+        return Lookup(body){
+            when {
+                optional==null -> ""
+                optional==direct -> if(body.isEmpty())"" else describe(optional)
+                else -> if(verified(optional,source).isEmpty())"" else describe(optional)
+            }
+        }
     }
     private fun verified(match:Entry,source:(String)->String?):String {
         val raw=source(match.role)?:return ""
@@ -96,8 +109,11 @@ internal object MatsuIndex {
         return if(actual==match.digest)body else ""
     }
     fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
-        val match=suggestion(goal,day)?:return ""
+        val match=suggestion(eligible(goal,day))?:return ""
         if(verified(match,source).isEmpty())return ""
+        return describe(match)
+    }
+    private fun describe(match:Entry):String {
         return "Optional index "+match.role+"/"+match.tag+
             ". Only if independently supported by the user's goal, read resource args "+
             "{name:method,query:"+match.tag+",limit:1}. Require total 1. Skip on conflict."
