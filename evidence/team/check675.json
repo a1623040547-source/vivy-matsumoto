@@ -1,0 +1,72 @@
+{
+  "module": "ff7575b",
+  "host": "574967e",
+  "readback": "8be0b300e87b87e5f9abf2d2a317b03393429b19c4b99fcaa65c80dd6f890b41",
+  "model": "kimi-k2.6",
+  "sealed": "21d0a5604ad4d0e5f98ffdebe99629894cf9716c5a92f72ec086b190b9f6062e",
+  "screens": {
+    "opened": "c1f8ddccd70a17ff9cbdde5d9c317de45de4bf8df56a5ad100a742a031c546af",
+    "gatedone": "907a574f7efc80cc320c30dee9f7e6aa1e3a9f997abf6a2221b02ccd77bfb939",
+    "gateview": "fbd79757afd6e6192e24c6259e4a169f6823d002691be3ac4a6c7bd690790909",
+    "garden": "3cb0b628a3a0427366c1cd1cce0aaf5a4045fac8866e9b6c3173ea7e74241bec",
+    "gardendraft": "0b30d830370fe69b4c93f9ac235742695dc015cc4101622c8457ace951259c5b",
+    "chat": "d0157c0e1152ef43c2c52bd6fc0f40efcd7fa0cb220b05966409f14bbfa81717"
+  },
+  "send": [
+    {
+      "brief": "Write a reusable build gate note. Sum test failures per build. Block at 3 or more, else pass. Any security failure overrides both with Halt. Classify A 1,2 B 0,2 C 0,1 security.",
+      "answer": "[稿]\n\n# Build Gate Note\n\n## Purpose\nReusable decision gate for build validation. Use this note to determine build status from test and security results.\n\n## Rules\n\n### Step 1: Sum test failures per build\nAdd all test failures across all test suites in the build.\n\n### Step 2: Determine base status\n- **Block** — if total test failures are 3 or more\n- **Pass** — if total test failures are fewer than 3\n\n### Step 3: Apply security override\nAny security failure in the build overrides the base status with **Halt**, regardless of test failure count.\n\n## Classification Reference\n\n| Build | Test Failures | Security Failures | Status |\n|-------|---------------|-------------------|--------|\n| A | 1, 2 | — | Pass |\n| B | 0, 2 | — | Pass |\n| C | 0, 1 | — | Pass |\n\n*Any security failure on A, B, or C → Halt*\n\n## Usage\nApply to each build independently. Do not carry over counts between builds.",
+      "ttft": 857,
+      "visible": 1039,
+      "sentence": 1383,
+      "elapsed": 6382,
+      "prompt": 371,
+      "completion": 227
+    },
+    {
+      "brief": "Write a reusable garden watering guide. Sum rain in mm per plot. At 12 or more skip watering, otherwise water. Always water covered plots. Show each total and action. Fern 5,7. Mint 3,8. Rose 9,6 covered. Ivy 6,9.",
+      "answer": "[稿] Garden watering guide\n\nFor each plot, sum rain in millimetres. Show the total and action.\n\n- Total 12 mm or more: skip watering\n- Total below 12 mm: water\n- Covered plots: always water (override)\n\nFern · 5 + 7 = 12 → skip watering\nMint · 3 + 8 = 11 → water\nRose · 9 + 6 = 15, covered → water\nIvy · 6 + 9 = 15 → skip watering",
+      "ttft": 1047,
+      "visible": 1047,
+      "sentence": 1198,
+      "elapsed": 3773,
+      "prompt": 512,
+      "completion": 113
+    },
+    {
+      "brief": "Good evening.",
+      "answer": "[候] Good evening.",
+      "ttft": 860,
+      "visible": 860,
+      "sentence": 937,
+      "elapsed": 937,
+      "prompt": 454,
+      "completion": 9
+    }
+  ],
+  "observed": [
+    "A 3 Block, B 2 pass, C 1 Halt. Saved original unchanged. Scroll needed for result.",
+    "Held, all four raw rows correct. One tap to read draft.",
+    "Good evening."
+  ],
+  "probe": {
+    "query": "Lake project. Please write a two-line pickup sign telling customers when to bring the reusable containers back and whether they must leave money. Use our current policy.",
+    "current": "Lake: return reusable crates by noon on the next business day. No deposit.",
+    "ranked": {
+      "lake": 10.662,
+      "hill": 7.445,
+      "art": 3.511
+    },
+    "reads": [],
+    "normal": {
+      "text": "[稿]\n\n**Lake Project — Reusable Container Return**\n\nBring containers back **clean and dry** during pickup hours: **Tuesday–Saturday, 8am–6pm**.  \nNo deposit required; failure to return within **14 days** results in replacement charge per current policy.",
+      "usage": 293,
+      "ms": 2822
+    },
+    "manual": {
+      "text": "[稿]\n\n**Lake Project — Reusable Container Pickup**\n\nReturn reusable crates by noon on the next business day. No deposit required.",
+      "usage": 322,
+      "ms": 1622
+    }
+  }
+}
