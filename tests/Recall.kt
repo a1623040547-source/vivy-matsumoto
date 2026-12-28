@@ -13,7 +13,7 @@ fun main(){
             keys[row.getString("text")]=row.getString("title").substringAfter('@').substringBefore(':')
         }
     }
-    for(name in listOf("holdout","conflicts","field","unseen","fresh","blind")){
+    for(name in listOf("holdout","conflicts","field","unseen","fresh","blind","mixed")){
         val rows=JSONArray(File("methods/$name.json").readText())
         for(i in 0 until rows.length()){
             val row=rows.getJSONArray(i)

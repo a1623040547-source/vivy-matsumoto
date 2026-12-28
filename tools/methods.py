@@ -70,7 +70,10 @@ def export(write=False):
         table.append(f'        Entry("{r["role"]}","@{key}:",{encoded},{topic},"{digest}",{date.fromisoformat(r["review"]).toordinal()-719163}L)')
     path=ROOT/'integration/android/MatsuIndex.kt'
     source=path.read_text()
-    data=source.split('    private val entries=listOf(')[0]+'    private val entries=listOf(\n'+',\n'.join(table)+source[source.index('\n    )\n'):]
+    head,marker,tail=source.partition('    private val entries=listOf(\n')
+    if not marker or '\n    )\n' not in tail:
+        raise ValueError('catalog delimiters not found')
+    data=head+marker+',\n'.join(table)+tail[tail.index('\n    )\n'):]
     if write:path.write_text(data)
     elif data!=path.read_text():raise ValueError('rebuild alias index')
     if any(not v.startswith('replaced by ') for v in skipped.values()):

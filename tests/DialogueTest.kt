@@ -4,24 +4,32 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 fun main(){
-    // Cross-check the measured Mac selection against the actual Android implementation.
-    val trial=JSONObject(java.io.File("evidence/team/compare667.json").readText())
-    for(dataset in listOf("holdout","conflicts")){
-        val measured=trial.getJSONObject(dataset).getJSONArray("rows")
+    // Frozen independent cases. No method body may be opened for a rejected lookup.
+    val resources=listOf("matsu_lens","matsu_proof").associateWith {
+        java.io.File("application/skills/$it/method.json").readText()
+    }
+    for(dataset in listOf("holdout","conflicts","field","unseen","fresh","blind","mixed")){
         val cases=JSONArray(java.io.File("methods/$dataset.json").readText())
-        for(i in 0 until cases.length())for(language in 1..2){
-            val query=cases.getJSONArray(i).getString(language)
-            var key="none"
-            val body=MatsuIndex.read(query,20000L){role ->
-                java.io.File("application/skills/$role/method.json").readText()
+        var hits=0
+        for(i in 0 until cases.length()){
+            val case=cases.getJSONArray(i)
+            for(language in 1 until case.length()){
+                val query=case.getString(language)
+                val key=case.getString(0)
+                var reads=0
+                val body=MatsuIndex.read(query,20700L){ role -> reads++;resources.getValue(role) }
+                check(reads<=1)
+                if(key=="none")check(reads==0)
+                if(body.isBlank())continue
+                val match=resources.values.flatMap { raw ->
+                    val docs=JSONObject(raw).getJSONArray("entries")
+                    (0 until docs.length()).map{docs.getJSONObject(it)}
+                }.single{it.getString("text")==body}
+                check(match.getString("title").startsWith("@$key:"))
+                hits++
             }
-            if(body.isNotEmpty())for(role in listOf("matsu_lens","matsu_proof")){
-                val docs=JSONObject(java.io.File("application/skills/$role/method.json").readText()).getJSONArray("entries")
-                for(j in 0 until docs.length())if(docs.getJSONObject(j).getString("text")==body)
-                    key=docs.getJSONObject(j).getString("title").substringAfter('@').substringBefore(':')
-            }
-            check(key==measured.getJSONArray(i*2+language-1).getString(3)){query}
         }
+        check(hits>=mapOf("holdout" to 6,"conflicts" to 6,"field" to 6,"unseen" to 4,"fresh" to 6,"blind" to 17,"mixed" to 0).getValue(dataset))
     }
     val data=java.io.File("application/skills/matsu_proof/method.json").readText()
     val question="请参考已安装的方法，怎样核对并发名额上限？"

@@ -56,6 +56,15 @@ internal object MatsuIndex {
         }.sortedByDescending { it.score }
     }
     internal fun candidates(goal:String,day:Long)=rank(goal,day).map{it.entry.tag to it.score}
+    // An explicit additional request can be out of vocabulary. Do not let the longer
+    // clause win merely because it has more terms. Preserve a single shared subject.
+    private val additional=Regex("""(?:[。！？；，,;.!?]\s*(?:再|另外|此外|另请|还要|同时还|also\b|in addition\b|separately\b|además\b|aparte\b|\p{L}+\s+también\b)|\b(?:and also|as well as|por otro lado)\b)""",RegexOption.IGNORE_CASE)
+    private fun divided(goal:String,day:Long):Boolean {
+        val clauses=additional.split(goal,limit=3)
+        if(clauses.size==1)return false
+        val subjects=clauses.map { rank(it,day).firstOrNull()?.entry }
+        return null in subjects || subjects.distinct().size>1
+    }
     private fun select(hits:List<Hit>):Entry? {
         val best=hits.firstOrNull()?:return null
         val next=hits.getOrNull(1)
@@ -64,7 +73,7 @@ internal object MatsuIndex {
         return best.entry
     }
     fun read(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
-        if(!inquiry.containsMatchIn(goal))return ""
+        if(!inquiry.containsMatchIn(goal) || divided(goal,day))return ""
         val match=select(rank(goal,day))?:return ""
         val raw=source(match.role)?:return ""
         val rows=org.json.JSONObject(raw).getJSONArray("entries")
@@ -76,6 +85,7 @@ internal object MatsuIndex {
         return if(actual==match.digest)body else ""
     }
     fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L):String {
+        if(divided(goal,day))return ""
         val hits=rank(goal,day)
         val match=select(hits)
         if(match==null){

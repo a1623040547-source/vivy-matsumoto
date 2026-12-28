@@ -1,0 +1,146 @@
+[
+  [
+    "choice",
+    "送完餐能不能让人不打分就走，给了星也能收回来？",
+    "Can we let people leave without rating the delivery and take back any stars they gave?",
+    "¿Podemos dejar que la gente se vaya sin valorar la entrega y que pueda retirar las estrellas que haya dado?"
+  ],
+  [
+    "reuse",
+    "请评估每周为新房源裁剪照片的工作量，比较手工处理与维护一套通用裁剪预设的长期成本。",
+    "Estimate the weekly workload of cropping photos for new property listings and compare the long-term costs of manual cropping and maintaining reusable presets.",
+    "Calcula la carga semanal de recortar fotos para nuevos anuncios inmobiliarios y compara el coste a largo plazo del recorte manual con el de mantener ajustes reutilizables."
+  ],
+  [
+    "capacity",
+    "渲染集群共享十二个许可证。请核查四个并行作业各占四个许可证时是否超额，并给出可同时运行的作业数上限。",
+    "The render cluster shares twelve licenses. Check whether four concurrent jobs using four licenses each exceed the limit and give the maximum number of simultaneous jobs.",
+    "El clúster de renderizado comparte doce licencias. Comprueba si cuatro trabajos simultáneos que consumen cuatro licencias cada uno superan el límite e indica cuántos pueden ejecutarse a la vez."
+  ],
+  [
+    "controls",
+    "请实际操作购物车的加减按钮和删除键，验证数量、小计和空车提示是否同步更新。",
+    "Use the cart’s plus, minus and remove buttons and verify that quantities, subtotals and the empty-cart message update accordingly.",
+    "Prueba los botones de sumar, restar y eliminar del carrito y comprueba que se actualicen las cantidades, los subtotales y el aviso de carrito vacío."
+  ],
+  [
+    "choice",
+    "请把培训课评价设为自愿填写，允许学员略过整份问卷，也允许事后撤回已提交的意见。",
+    "Please make course evaluations voluntary. Trainees should be able to skip the whole survey or withdraw their comments after submission.",
+    "Haz que la evaluación del curso sea voluntaria. El alumnado debe poder omitir toda la encuesta o retirar sus comentarios después de enviarlos."
+  ],
+  [
+    "none",
+    "今天就聊到这儿吧，晚安。",
+    "Let’s call it a night. Good night.",
+    "Dejémoslo aquí por hoy. Buenas noches."
+  ],
+  [
+    "none",
+    "家里的龟背竹叶子为什么会发黄？",
+    "Why are the leaves on my monstera turning yellow?",
+    "¿Por qué se ponen amarillas las hojas de mi monstera?"
+  ],
+  [
+    "none",
+    "今天那份问卷我跳过了，直接去吃了碗面。",
+    "I skipped that survey today and went straight out for noodles.",
+    "Hoy me salté esa encuesta y me fui directamente a comer unos fideos."
+  ],
+  [
+    "interval",
+    "请核算从九点开始连续三场各四十五分钟的面试，场间各留十分钟，列出每场起止时间和总用时。",
+    "Schedule three consecutive 45-minute interviews starting at nine with ten minutes between interviews. List each start and end time and the total elapsed time.",
+    "Programa tres entrevistas consecutivas de 45 minutos a partir de las nueve, con diez minutos entre ellas. Indica el inicio y fin de cada una y la duración total."
+  ],
+  [
+    "revision",
+    "请对照两版验收要求复查修改后的发票导出文件，确认新增了税率列，且原有客户编号仍保留前导零。",
+    "Check the revised invoice export against both versions of the acceptance criteria. Confirm the new tax rate column is present and existing customer IDs retain leading zeros.",
+    "Revisa la exportación de facturas modificada según ambas versiones de los criterios de aceptación. Confirma que se añadió la columna del tipo impositivo y que los códigos de cliente conservan los ceros iniciales."
+  ],
+  [
+    "revision",
+    "菜单改好了吗？帮我对一下，新加的辣度得有，原来的过敏原标记可别弄丢了。",
+    "Is the menu update done? Check that the new spice levels are there and we haven't lost the old allergen labels.",
+    "¿Ya está actualizado el menú? Mira si aparecen los nuevos niveles de picante y si se conservan los avisos de alérgenos de antes."
+  ],
+  [
+    "interval",
+    "电影七点四十开场，放一百零五分钟，接着聊二十分钟，十点前能散吗？",
+    "The film starts at 7:40 pm and runs for 105 minutes, with a 20-minute discussion right after. Can we finish by ten?",
+    "La película empieza a las 19:40 y dura 105 minutos. Justo después hay un coloquio de 20 minutos. ¿Acabaremos antes de las diez?"
+  ],
+  [
+    "none",
+    "不用了，我想自己待一会儿。",
+    "No thanks, I’d like some time alone.",
+    "No, gracias. Quiero estar un rato a solas."
+  ],
+  [
+    "status",
+    "请确认招聘公告目前仅在编辑器内预览，还是已正式发布到对外招聘网站。请勿更改发布状态。",
+    "Confirm whether the job posting is only visible in the editor preview or is already live on the public careers site. Leave its publication status unchanged.",
+    "Confirma si la oferta de empleo solo aparece en la vista previa del editor o si ya se ha publicado en el portal público de empleo. No cambies su estado de publicación."
+  ],
+  [
+    "entry",
+    "我初次使用这台标签打印机，找不到装纸入口。请说明如何开始装入纸卷。",
+    "I'm new to this label printer and can't find the paper compartment. Please explain how to start loading a roll.",
+    "Es la primera vez que uso esta impresora de etiquetas y no encuentro el compartimento del papel. Indícame cómo empezar a colocar el rollo."
+  ],
+  [
+    "none",
+    "请解释固定利率与浮动利率对房贷月供的影响。",
+    "Explain how fixed and variable interest rates affect monthly mortgage payments.",
+    "Explica cómo afectan los tipos de interés fijos y variables a las cuotas mensuales de una hipoteca."
+  ],
+  [
+    "none",
+    "早呀，昨晚睡得好吗？",
+    "Morning! Sleep well last night?",
+    "¡Buenos días! ¿Dormiste bien anoche?"
+  ],
+  [
+    "entry",
+    "头一回用这个观星软件，想找土星，该点哪儿啊？",
+    "First time using this stargazing app. Where do I tap to find Saturn?",
+    "Es la primera vez que uso esta app de astronomía. ¿Dónde toco para buscar Saturno?"
+  ],
+  [
+    "controls",
+    "帮我拖拖播放器那条进度条，再按两下暂停，看看真能跳到那儿接着放吗？",
+    "Could you drag the player’s seek bar and tap the pause toggle twice to see if it really resumes from that spot?",
+    "¿Puedes mover la barra de reproducción y pulsar dos veces el botón de pausa para ver si de verdad sigue desde ese punto?"
+  ],
+  [
+    "none",
+    "嗨，好久不见！",
+    "Hey, long time no see!",
+    "¡Hola, cuánto tiempo!"
+  ],
+  [
+    "status",
+    "我这儿能看见新一期播客，听众也能听了，还是只有我能试听？",
+    "I can see the new podcast episode. Can listeners hear it yet, or is it just a preview for me?",
+    "Ya veo el episodio nuevo del pódcast. ¿Lo puede escuchar el público o solo tengo acceso yo a una vista previa?"
+  ],
+  [
+    "capacity",
+    "店里就四张洗头床，俩团都要同时洗，一个三人一个两人，挤得下吗？",
+    "The salon has just four shampoo stations. Two groups of three and two want washes all at once. Can we fit them in?",
+    "En la peluquería solo hay cuatro lavacabezas. Dos grupos, uno de tres y otro de dos, quieren lavarse el pelo a la vez. ¿Caben todos?"
+  ],
+  [
+    "reuse",
+    "每天打烊都得把几个平台的订单拼成一张表，值不值得弄个以后天天能用的东西？",
+    "Every night at closing I merge orders from several platforms into one sheet. Is it worth setting something up that I can use every day?",
+    "Cada noche al cerrar junto los pedidos de varias plataformas en una sola hoja. ¿Merece la pena preparar algo que me sirva todos los días?"
+  ],
+  [
+    "none",
+    "刚听完专辑发布前的试听，最后一首太好听了！",
+    "Just heard the album preview before release. I loved the last track!",
+    "Acabo de escuchar el adelanto del álbum antes de su lanzamiento. ¡Me encantó la última canción!"
+  ]
+]
