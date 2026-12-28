@@ -179,7 +179,7 @@ internal object MatsumotoRoom:SideRoom {
                     val elapsed=SystemClock.elapsedRealtime()-start
                     val work=!busy && MatsumotoDialogue.task(raw)
                     if(!update(uid){
-                        it.put("reply",reply).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
+                        it.put("reply",reply).put("mode",MatsumotoDialogue.mode(raw)).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
                     })return@launch
                     if(work && link.visible() && view.isShown && view.hasWindowFocus()){
