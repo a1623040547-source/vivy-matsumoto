@@ -38,7 +38,8 @@ internal object MatsumotoRoom:SideRoom {
         val clipboard=LocalClipboardManager.current
         val focus=LocalFocusManager.current
         val icon=remember(host){host.skills.artwork("matsumoto","icon")}
-        val project=remember(port) { host.skills.target().getString("id") }
+        val target=remember(port){host.skills.target()}
+        val project=target.getString("id")
         val store=remember { MatsuStore(host) }
         val prefs=remember { SkillUserSpace(host,id).data }
         var wording by remember { mutableStateOf(prefs.getString("wording."+project,"").orEmpty()) }
@@ -122,11 +123,8 @@ internal object MatsumotoRoom:SideRoom {
             foreground=""
             stream=""
         }
-        fun canSaveNote():Boolean {
-            val target=host.space.currentProject()
-            return port.current() && target.startsWith("/local/") && host.access.full() &&
-                runCatching { WorkspacePath.resolve(target).root.isEmpty() }.getOrDefault(false)
-        }
+        fun canSaveNote()=port.current() && host.skills.fullAccess && !target.optBoolean("unavailable") &&
+            target.optString("path").startsWith("/local/") && target.optString("root").isEmpty()
         fun saveNote(){
             val body=input.trim()
             if(body.isEmpty() || steering || foreground.isNotEmpty() || active.isNotEmpty() ||
@@ -578,7 +576,7 @@ internal object MatsumotoRoom:SideRoom {
 }
 
 @Composable
-private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Any?,zh:Boolean){
+private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:Boolean){
     val task=message.getJSONObject("work")
     val job=task.getString("job")
     val start=task.getInt("start")
