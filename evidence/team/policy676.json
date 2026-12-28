@@ -20,5 +20,36 @@
     "usage": 385,
     "ms": 1751
   },
-  "corrected_export": "Sum each group. Total ≥ 3 → Block. Otherwise → pass. A group marked “security” always takes Halt.\n\nA · 1 + 2 = 3 → Block\nB · 0 + 2 = 2 → pass\nC · 0 + 1 = 1 · security → Halt"
+  "corrected_export": "Sum each group. Total ≥ 3 → Block. Otherwise → pass. A group marked “security” always takes Halt.\n\nA · 1 + 2 = 3 → Block\nB · 0 + 2 = 2 → pass\nC · 0 + 1 = 1 · security → Halt",
+  "requestSha256": "f5287301ecf74014300f8bd23cf207abf5ddb0c0be2514ee9883f34df86f1b9a",
+  "android": {
+    "module": "79d4801",
+    "host": "9f4252b",
+    "apkSha256": "ff7ddc5d5159f28a0bd65aa1330b91853013c3be7635d4804f7c97cef32deb7d",
+    "responses": [
+      {
+        "answer": "[稿] Sum rain in mm per plot. Total ≥ 12 → skip watering. Otherwise → water. Covered plots always water.\n\nFern · 5 + 7 = 12 → skip watering\nMint · 3 + 8 = 11 → water\nRose · 9 + 6 = 15 · covered → water\nIvy · 6 + 9 = 15 → skip watering",
+        "ttft": 924,
+        "visible": 924,
+        "sentence": 1476,
+        "elapsed": 2914,
+        "prompt": 531,
+        "completion": 87
+      },
+      {
+        "answer": "[候] Good evening.",
+        "ttft": 708,
+        "visible": 708,
+        "sentence": 755,
+        "elapsed": 755,
+        "prompt": 473,
+        "completion": 9
+      }
+    ],
+    "screens": {
+      "opened": "c9ddb5e96aea34bb47110c385c4553326f82ba0122c93b8e354413586f9cc071",
+      "result": "318aaa165e4b56d54c7a69d2f9b3105740a6b33218b3a972e25dfaa7132a61dc",
+      "hello": "7a2dbd3b4d2265bc7dd18c0577003031cddc0642c4e0badcdaa05f930e6f04a5"
+    }
+  }
 }
