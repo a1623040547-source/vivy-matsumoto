@@ -83,6 +83,9 @@ internal object MatsuIndex {
     fun read(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
         if(!inquiry.containsMatchIn(goal) || divided(goal,day))return ""
         val match=select(rank(goal,day))?:return ""
+        return verified(match,source)
+    }
+    private fun verified(match:Entry,source:(String)->String?):String {
         val raw=source(match.role)?:return ""
         val rows=org.json.JSONObject(raw).getJSONArray("entries")
         val row=(0 until rows.length()).map { rows.getJSONObject(it) }
@@ -92,8 +95,9 @@ internal object MatsuIndex {
             .joinToString("") { "%02x".format(it) }
         return if(actual==match.digest)body else ""
     }
-    fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L):String {
+    fun hint(goal:String,day:Long=System.currentTimeMillis()/86400000L,source:(String)->String?):String {
         val match=suggestion(goal,day)?:return ""
+        if(verified(match,source).isEmpty())return ""
         return "Optional index "+match.role+"/"+match.tag+
             ". Only if independently supported by the user's goal, read resource args "+
             "{name:method,query:"+match.tag+",limit:1}. Require total 1. Skip on conflict."

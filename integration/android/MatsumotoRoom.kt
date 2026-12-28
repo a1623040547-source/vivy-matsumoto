@@ -123,6 +123,13 @@ internal object MatsumotoRoom:SideRoom {
             foreground=""
             stream=""
         }
+        fun asset(role:String):String? {
+            val library=host.skills.library
+            val item=library.forTurn().singleOrNull { it.id==role && !it.portable && "method" in it.resources }
+                ?:return null
+            return library.assets(item).getString("application/skills/$role/method.json")
+        }
+        fun hint(body:String)=runCatching { MatsuIndex.hint(body,source=::asset) }.getOrDefault("")
         fun canSaveNote()=port.current() && host.skills.fullAccess && !target.optBoolean("unavailable") &&
             target.optString("path").startsWith("/local/") && target.optString("root").isEmpty()
         fun saveNote(){
@@ -132,7 +139,7 @@ internal object MatsumotoRoom:SideRoom {
                 note=t("Vivy is unavailable. Your draft is here.","暂时无法保存，草稿已保留。")
                 return
             }
-            val request=MatsumotoDialogue.noteAssignment(body)
+            val request=MatsumotoDialogue.noteAssignment(body,hint(body))
             val uid=UUID.randomUUID().toString()
             val row=JSONObject().put("uid",uid).put("input",body).put("mode","[做]").put("reply","")
                 .put("submissionUnknown",true)
@@ -210,12 +217,7 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     if(foreground!=uid || !port.current())return@launch
                     val method=runCatching {
-                        MatsuIndex.read(body){ role ->
-                            val library=host.skills.library
-                            val item=library.forTurn().singleOrNull { it.id==role && !it.portable && "method" in it.resources }
-                                ?:return@read null
-                            library.assets(item).getString("application/skills/$role/method.json")
-                        }
+                        MatsuIndex.read(body,source=::asset)
                     }.getOrDefault("")
                     val original=link.text(MatsumotoDialogue.instructions(busy,style,body,method),history,display)
                     if(foreground!=uid || !port.current())return@launch
@@ -239,7 +241,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     })return@launch
                     if(work && link.visible() && view.isShown && view.hasWindowFocus()){
-                        val request=MatsumotoDialogue.assignment(body)
+                        val request=MatsumotoDialogue.assignment(body,hint(body))
                         val cursor=port.submit(request)
                         if(cursor>=0){
                             active=port.job()
@@ -548,7 +550,8 @@ internal object MatsumotoRoom:SideRoom {
                         }) { Glyph("add",ink,Modifier.size(22.dp)) }
                         AnchoredMenu(expanded=menu,onDismissRequest={menu=false},paper=Color.White){
                             if(menu && !pending && !steering && input.isNotBlank() && canSaveNote())
-                                DropdownMenuItem(text={Text(t("Create note & check figures locally","生成笔记并在本机核对数字"))},
+                                DropdownMenuItem(text={Text(t("Send to Vivy to create note","发给 Vivy 生成笔记"))},
+                                    supportingText={Text(t("Check times and quantities on device","在本机对照原要求检查时间和数量"))},
                                     onClick={menu=false;saveNote()})
                             if(last?.has("elapsedMs")==true && last.optString("mode")!="[做]") DropdownMenuItem(
                                 leadingIcon={Glyph("schedule",ink,Modifier.size(20.dp))},text={Text(t("Response timing","回复用时"))},onClick={
@@ -586,10 +589,11 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
             for(i in 0 until changes.length())appendLine().append(changes.getString(i))
         }
     }
-    var status by remember(port,generation,job,start,brief,zh){mutableStateOf("")}
+    var retry by remember(job){mutableIntStateOf(0)}
+    var status by remember(port,generation,job,start,brief,zh,retry){mutableStateOf("")}
     fun text(en:String,cn:String)=if(zh)cn else en
     val missing=text("Cannot verify this saved version.","无法核对这次保存的版本。")
-    LaunchedEffect(port,generation,job,start,brief,zh){
+    LaunchedEffect(port,generation,job,start,brief,zh,retry){
         val finding=try {
             MatsumotoDelivery.local(brief,port.output(start,job),port::readOutput,port::current)
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
@@ -598,14 +602,17 @@ private fun SavedNoteCheck(port:RoomPort,message:JSONObject,generation:Long,zh:B
                 text("Figures absent from your request include ","原要求中没找到的数字有 ")+
                     finding.figures().joinToString(if(zh)"、" else ", ").ifEmpty{text("unlisted values","较长数值")}
             MatsumotoDelivery.Decision.NO_FINDING ->
-                text("No additional recognized times or quantities. Other rules unchecked.",
-                     "识别出的时间和数量都在原要求中，其他规则未核验。")
+                text("No extra times or quantities detected. Omissions and rules unchecked.",
+                     "未发现新增的时间或数量，未检查遗漏或规则。")
             else -> missing
         }
         if(status!=missing && finding!=null){
             while(finding.display()!=MatsumotoDelivery.Decision.UNAVAILABLE)delay(500)
             status=missing
         }
+    }
+    if(status==missing && port.job()==job && !port.active(job)){
+        TextButton(onClick={retry++}){Text(text("Recheck saved note","重新核对已保存的笔记"),color=MatsuTone.muted)}
     }
     SkillNote(status.ifEmpty{text("Checking figures locally…","正在本机核对数字…")})
 }

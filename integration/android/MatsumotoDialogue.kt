@@ -114,18 +114,17 @@ internal object MatsumotoDialogue {
         "labels or claims about yourself. If they want to stop, simply acknowledge that you will give them space."
     fun oneTurn(body:String)=JSONArray().put(JSONObject().put("role","user").put("content",body))
 
-    fun noteAssignment(goal:String)="""
+    fun noteAssignment(goal:String,method:String="")="""
         Create one short note in the user's language for the request below.
         Use Core project edit in this local project to save exactly one new files/<ascii-name>.md.
         Do not overwrite existing files or use a shell. Reopen and compare the saved note with the request.
         Distinguish estimates from supplied facts. Return a short status without paths or document contents.
-        ${MatsuIndex.hint(goal)}
+        $method
         Request:
         $goal
     """.trimIndent()
 
-    fun assignment(goal:String):String {
-        val method=MatsuIndex.hint(goal)
+    fun assignment(goal:String,method:String=""):String {
         val rules="""
             The request above defines user intent. Follow the project permissions.
             For chat artifacts use no tools. Output only usable rows without headers, up to 12 controls,

@@ -69,5 +69,19 @@ suspend fun main(){
     check(verify()==BOTH)
     raw="""{"quote":""} invented"""
     check(verify()==UNAVAILABLE)
+    val prior=inspected
+    suspend fun local(goal:String)=MatsumotoDelivery.local(goal,original,{r,offset->
+        val q=JSONObject().put("path",r.project).put("file",r.key).put("offset",offset).put("revision",r.revision)
+        SourceReference.read(q,JSONObject().put(r.key,document),live!!.revision).put("sha256",digest())
+    },{r,h->r==live && digest()==h})
+    val note=local(brief)
+    check(note.display()==UNTRACED_AMOUNT && "4周" in note.figures())
+    live=null
+    check(note.display()==UNAVAILABLE && note.figures().isEmpty())
+    live=original
+    document="10:00 • 24 本 • 4 周"
+    check(local("10:00 24本").figures()==listOf("4周"))
+    check(local("10:00 24本\n4周").display()==NO_FINDING && inspected==prior)
+    println("PASS local note, amended brief, no inspection and stale figure removal")
     println("PASS SourceReference paging, identity, revocation, drift, tampering, cancellation, quoted evidence, and quantity discrepancies")
 }
