@@ -1,0 +1,25 @@
+Optimal: Bea=2, Cam=3, Ana=2
+Sum of squares = 2^2 + 3^2 + 2^2 = 17
+
+All valid allocations:
+  Bea=0, Cam=7, Ana=0: sum=49
+  Bea=1, Cam=6, Ana=0: sum=37
+  Bea=2, Cam=5, Ana=0: sum=29
+  Bea=3, Cam=4, Ana=0: sum=25
+  Bea=4, Cam=3, Ana=0: sum=25
+  Bea=5, Cam=2, Ana=0: sum=29
+  Bea=6, Cam=1, Ana=0: sum=37
+  Bea=7, Cam=0, Ana=0: sum=49
+  Bea=0, Cam=6, Ana=1: sum=37
+  Bea=1, Cam=5, Ana=1: sum=27
+  Bea=2, Cam=4, Ana=1: sum=21
+  Bea=3, Cam=3, Ana=1: sum=19
+  Bea=4, Cam=2, Ana=1: sum=21
+  Bea=5, Cam=1, Ana=1: sum=27
+  Bea=6, Cam=0, Ana=1: sum=37
+  Bea=0, Cam=5, Ana=2: sum=29
+  Bea=1, Cam=4, Ana=2: sum=21
+  Bea=2, Cam=3, Ana=2: sum=17 <-- BEST
+  Bea=3, Cam=2, Ana=2: sum=17 <-- BEST
+  Bea=4, Cam=1, Ana=2: sum=21
+  Bea=5, Cam=0, Ana=2: sum=29

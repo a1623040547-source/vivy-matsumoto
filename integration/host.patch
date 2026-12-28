@@ -1,8 +1,21 @@
+diff --git a/.gitmodules b/.gitmodules
+new file mode 100644
+index 0000000..024f9ea
+--- /dev/null
++++ b/.gitmodules
+@@ -0,0 +1,4 @@
++[submodule "external/matsumoto"]
++	path = external/matsumoto
++	url = https://github.com/a1623040547-source/vivy-matsumoto.git
++	update = none
 diff --git a/android/app/SessionMenu.kt b/android/app/SessionMenu.kt
 index 9544ac0..ad7beca 100644
 --- a/android/app/SessionMenu.kt
 +++ b/android/app/SessionMenu.kt
-@@ -207,0 +208,9 @@ private fun ChatList(s: ChatScreen, browsing: LazyListState, directory: ChatDire
+@@ -205,6 +205,15 @@ private fun ChatList(s: ChatScreen, browsing: LazyListState, directory: ChatDire
+                 MenuRow("layers", if (zh) "应用" else "Applications", ink) {
+                     dismiss { openSkillLibrary(s, applications = true) }
+                 }
 +                for(entry in s.host.skills.library.installed().filter { it.visible && it.application }) {
 +                    val room=s.host.skills.module(entry.id) as? SideRoom ?: continue
 +                    MenuRow("layers",entry.name,ink) {
@@ -12,6 +25,9 @@ index 9544ac0..ad7beca 100644
 +                        } }
 +                    }
 +                }
+                 HorizontalDivider(Modifier.padding(vertical=8.dp),color=ink.copy(alpha=.08f))
+             }
+             if (directory.loaded && groups.isEmpty()) item {
 diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
 new file mode 100644
 index 0000000..0e21eb4
@@ -51,3 +67,10 @@ index 0000000..0e21eb4
 +        return a.optString("text").takeIf { a.optString("role")=="assistant" && it.isNotBlank() }
 +    }
 +}
+diff --git a/external/matsumoto b/external/matsumoto
+new file mode 160000
+index 0000000..a5d2448
+--- /dev/null
++++ b/external/matsumoto
+@@ -0,0 +1 @@
++Subproject commit a5d24486226c1161a71b314c7e44e4b3be7c50be

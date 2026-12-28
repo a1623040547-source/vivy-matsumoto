@@ -1,0 +1,13 @@
+{
+  "revision": 1,
+  "round": 1,
+  "report": {
+    "goal": "Evaluate kitchen rota fairness",
+    "result": "Yes, sum of squares can drop from 25 to 17.",
+    "evidence": "Optimal: Bea 3, Cam 3, Ana 1. Assign Ana Mon or Tue (her only days). Remaining 6 days split 3/3 between Bea and Cam. Sum of squares = 9+9+1 = 17. Every day covered.",
+    "next": "Adopt 3-3-1 split and assign Ana to one of Mon/Tue.",
+    "a": "Fairer workload",
+    "b": "Still covers all days",
+    "c": "Uses Ana's available days"
+  }
+}
