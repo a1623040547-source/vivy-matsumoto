@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>松本 Matsumoto | 架构与验证</title>
+<style>
+*{box-sizing:border-box}body,h1,h2,h3,p,figure{margin:0}
+:root{--ink:#133d35;--soft:#49625a;--paper:#faf9f4;--hair:#d7dfd7;--green:#17634d;--orange:#ab4422;--tan:#f9eddb;--rule:#a0b6ab;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink);background:var(--paper)}
+main{width:min(1136px,91%);margin:auto;padding:24px 0 42px}
+header,.brand,.legend,.tag,.row,.top,.thumbs,.plans,.head,.rail,.branch,.readout{display:flex;align-items:center}
+header,.top,.head,.readout{justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--hair);padding-bottom:18px}.brand{font:bold 25px Georgia,serif;letter-spacing:-1px;gap:10px}.brand svg{width:42px;height:42px}
+.legend{gap:22px}.tag{gap:7px;flex:none;font-size:13px;color:var(--soft);white-space:nowrap}
+.tag:before{content:"";display:block;width:10px;height:10px;border:1.5px dashed var(--green);border-radius:50%}.tag.ok:before{background:var(--green);border:1.5px solid var(--green)}.tag.wait:before{border:1.5px solid #d16231;background:#ffdcaa}
+.top{margin:30px 0 26px;align-items:flex-end}h1{font:800 clamp(30px,3.6vw,45px)/1.28 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:-.04em}h2{font-size:20px;line-height:1.4}h3{font-size:16px}p{color:var(--soft)}.top p{margin-top:8px;font-size:16px}.index{font:italic 18px Georgia,serif;color:var(--soft)}
+.map{display:grid;grid-template-columns:minmax(0,1.92fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.box{border-radius:21px;padding:24px 26px;background:#fffefa;border:1px dashed #8eaa9b;min-width:0}.head{margin-bottom:19px}.head h2{display:flex;align-items:center;gap:10px}.num{font:italic bold 18px Georgia,serif;color:var(--orange)}
+.flow{display:grid;grid-template-columns:1fr 1.28fr 1fr;gap:28px}
+.step{position:relative;display:flex;flex-flow:column;justify-content:center;align-items:center;text-align:center;gap:6px;border-radius:14px;background:#edf3eb;padding:16px 5px}
+.step p,.branch p,.rail p,.small,.foot,.numbers p{font-size:13px}
+.step:not(:last-child):after{content:"→";position:absolute;left:100%;top:50%;width:28px;transform:translateY(-50%);font:22px/1 Georgia,serif;color:var(--green)}
+.graphic,.thumbs{height:54px;margin-bottom:5px}.graphic{width:82px}.thumbs{justify-content:center;width:100%;padding:0 6px;gap:4px}
+.thumb{position:relative;flex:0 1 49px;min-width:0;aspect-ratio:1.15;border-radius:5px;overflow:hidden;box-shadow:0 3px 5px #17291914}
+.thumb svg{display:block;width:100%;height:100%}
+.branch{gap:14px;padding:15px 0 0;align-items:flex-start}.branch>span{font:26px/1 Georgia;color:var(--orange)}
+.choices{display:flex;gap:8px;margin-bottom:4px;flex-wrap:wrap}.choices b{font-size:13px;padding:3px 11px;border-radius:40px;border:1px solid var(--hair);font-weight:550}.choices b:first-child{background:var(--ink);border-color:var(--ink);color:white}
+.memory{background:var(--tan);border-color:#be9872;grid-row:span 2;display:flex;flex-direction:column}
+.memory .head{margin-bottom:14px}.opt{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;padding:11px 14px;background:#fffaf1;border-radius:11px}
+.switch{width:31px;height:18px;border-radius:10px;flex:none;background:#b3b4a9;padding:3px}
+.switch:after{content:"";display:block;background:white;border-radius:50%;width:12px;height:12px}
+.path{padding:4px 0 0}.rail{gap:13px;padding:14px 0;position:relative;align-items:start}.rail>svg{flex:none;width:35px;height:35px;padding:7px;stroke:#9a4a29;fill:none;background:#fff8eb;border-radius:50%;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.rail:not(:last-child):after{content:"";position:absolute;left:17px;top:50px;bottom:-14px;border-left:1px solid #c6a986}
+.rail p{margin-top:2px}.boundary{border-top:1px solid #e1cbaa;margin-top:auto;padding-top:14px}.boundary strong{font-size:15px}.boundary p{margin-top:5px}
+.core{background:#e8f0ec}.plans{gap:8px;align-items:stretch}.plans>div{flex:1;min-width:0}.plans>i{font-style:normal;color:var(--green);margin:2px auto}.plans b{font:600 15px/1.4 ui-monospace,monospace}.plans p{font-size:13px;margin-top:6px}.callout{display:flex;gap:10px;margin-top:15px;border-top:1px solid #c4d7ce;padding-top:13px;color:var(--ink);font-size:14px}.callout span{font:24px/1 Georgia;color:var(--orange)}
+.proof{margin-top:26px}.proof .head{margin-bottom:14px}.readout{align-items:stretch;gap:14px}
+.result{flex:1;background:#fffefa;border:1px solid var(--hair);border-radius:15px;padding:16px 20px}.result h3{margin-bottom:6px;display:flex;gap:10px;align-items:center}.result h3:before{content:"✓";color:var(--green)}.result.later h3:before{content:"○";color:var(--orange)}.result p{font-size:14px}
+.foot{border-top:1px solid var(--hair);padding-top:14px;margin-top:22px;display:flex;justify-content:space-between;gap:12px;color:var(--soft)}
+@media(max-width:980px){.map{grid-template-columns:1fr 0.66fr;gap:14px}.box{padding:20px}.step h3{font-size:14px}.flow{gap:20px}.step:not(:last-child):after{width:20px}.head h2{font-size:17px}.head{gap:5px}.plans{gap:5px}.plans b{font-size:13px}.readout{flex-direction:column}.thumbs{gap:2px}.tag{font-size:12px}}
+@media(max-width:820px){.map{grid-template-columns:1fr}.memory{grid-row:auto;order:2}.core{order:1}.path{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}.rail:not(:last-child):after{display:none}.index{display:none}.head h2{font-size:19px}.foot{flex-wrap:wrap}.plans b{font-size:15px}}
+@media(max-width:600px){
+main{width:92%;padding:17px 0 28px}header{padding-bottom:13px}.brand{font-size:20px;gap:7px}.brand svg{width:33px;height:33px}.legend{gap:10px}.tag{font-size:12px;gap:5px}.tag:before{width:8px;height:8px}.legend .wait{display:none}
+.top{margin:22px 0 18px}.top p{font-size:14px;line-height:1.7}.box{padding:17px 16px;border-radius:16px}.head{margin-bottom:13px}.head h2{font-size:17px;gap:6px}.num{font-size:16px}
+.flow{grid-template-columns:1fr;gap:14px}
+.step{display:grid;grid-template-columns:35% 1fr;gap:0 10px;align-items:center;text-align:start;padding:11px 10px}.step h3{font-size:15px;align-self:end}.step p{align-self:start}
+.graphic,.thumbs{grid-row:span 2;width:100%;height:43px;margin:0;align-self:center}.thumbs{padding:0;gap:2px}.thumb{border-radius:3px;aspect-ratio:.8}
+.step:not(:last-child):after{content:"↓";font-size:16px;left:calc(17.5% + 6px);top:100%;width:auto;height:14px;line-height:14px;transform:translateX(-50%)}.branch{gap:6px}.choices{gap:5px}.choices b{padding:3px 8px}.branch>span{font-size:20px}
+.plans{display:grid;grid-template-columns:1fr;gap:0}.plans>div{display:grid;grid-template-columns:91px 1fr;gap:8px;padding:9px 0}.plans p{margin-top:0}.plans>i{display:none}.plans b{font-size:13px}.callout{margin-top:5px}
+.path{display:block}.rail:not(:last-child):after{display:block}.proof{margin-top:22px}.readout{gap:10px}.result{padding:14px 16px}.foot{font-size:12px;gap:5px}
+}
+@media(max-width:369px){.brand{font-size:18px}.legend{gap:6px}.legend .tag{font-size:11px}.head h2{font-size:16px}.box{padding:15px 13px}.choices b{font-size:12px}h1{font-size:27px}}
+@media print{main{width:100%}body{print-color-adjust:exact}.box,.result{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <g fill="#FFDBA5">
+    <circle cx="10" cy="12" r="10"/>
+    <circle cx="38" cy="12" r="10"/>
+    <path d="M24 6C37 6 47 17 47 30C47 42 36 46 24 46C12 46 1 42 1 30C1 17 11 6 24 6Z"/>
+  </g>
+  <circle cx="10" cy="12" r="9" fill="#12463E"/>
+  <circle cx="38" cy="12" r="9" fill="#12463E"/>
+  <circle cx="10" cy="12" r="4.8" fill="#FF8555"/>
+  <circle cx="38" cy="12" r="4.8" fill="#FF8555"/>
+  <path fill="#12463E" d="M24 7C36 7 46 18 46 30C46 41 36 45 24 45C12 45 2 41 2 30C2 18 12 7 24 7Z"/>
+  <circle cx="12.6" cy="23" r="2.5" fill="#FFF3CF"/>
+  <circle cx="35.4" cy="23" r="2.5" fill="#FFF3CF"/>
+  <path fill="#FFF3CF" d="M20 22Q24 17 28 22L35 32C39 38 30 40 24 40C18 40 9 38 13 32Z"/>
+  <path fill="#12463E" d="M18.5 27Q18.5 25 24 25Q29.5 25 29.5 27C29.5 30 25.5 32 24 32C22.5 32 18.5 30 18.5 27Z"/>
+  <path fill="none" stroke="#12463E" stroke-width="2.3" stroke-linecap="round" d="M24 31V36"/>
+</svg>
+ Matsumoto</div>
+<div class="legend" aria-label="图例"><span class="tag">设计</span><span class="tag ok">实测</span><span class="tag wait">待验证</span></div></header>
+<div class="top"><div><h1>松本如何推进一个目标</h1><p>先交付能用的版本。你可以挑选、要求改版，也可以不回答。</p></div><span class="index">Architecture &nbsp; / &nbsp; 01</span></div>
+<div class="map">
+<section class="box">
+<div class="head"><h2><span class="num">01</span>手机上的工作室</h2><span class="tag">原生 Skill 设计</span></div>
+<div class="flow">
+<div class="step">
+<svg class="graphic" viewBox="0 0 90 56" aria-hidden="true"><path d="M10 8H78Q84 8 84 14V38Q84 44 78 44H30L18 52V44H10Q4 44 4 38V14Q4 8 10 8" fill="#164e42"/><path d="M18 21H53M18 31H40" stroke="#fff5d6" stroke-width="4" stroke-linecap="round"/><path d="M67 15L70 23L78 26L70 29L67 37L64 29L56 26L64 23Z" fill="#ff986c"/></svg>
+<h3>说出目标</h3><p>例如，办场河畔读书会</p></div>
+<div class="step">
+<div class="thumbs" aria-hidden="true">
+<div class="thumb"><svg viewBox="0 0 50 44" preserveAspectRatio="xMidYMid slice"><path fill="#ffe6c8" d="M0 0H50V44H0Z"/><circle cx="34" cy="14" r="8" fill="#dd6042"/><path fill="#58978c" d="M0 23L13 15L35 30L50 16V44H0"/><path fill="#15483f" d="M0 20L24 37L50 24V44H0"/><path stroke="#ffefcb" d="M17 29H31M20 32H29"/></svg></div>
+<div class="thumb"><svg viewBox="0 0 50 44" preserveAspectRatio="xMidYMid slice"><path fill="#edeea6" d="M0 0H50V44H0Z"/><circle cx="34" cy="12" r="15" fill="#174393"/><circle cx="34" cy="12" r="8" fill="#f9774d"/><path fill="#174393" d="M5 25H17V37H5ZM20 27L31 38H20Z"/></svg></div>
+<div class="thumb"><svg viewBox="0 0 50 44" preserveAspectRatio="xMidYMid slice"><path fill="#fff9ec" d="M0 0H50V44H0Z"/><path stroke="#263a34" stroke-width="2" d="M12 21H38M17 25H33"/><path fill="#bf5237" d="M22 32H28V36H22Z"/></svg></div>
+</div>
+<h3>A / B / C 方案</h3><p>先看成品，选款可跳过</p></div>
+<div class="step">
+<svg class="graphic" viewBox="0 0 90 56" aria-hidden="true"><rect x="18" y="2" width="42" height="51" rx="5" fill="#fffdf4" stroke="#28594b" stroke-width="2"/><path d="M27 14H49M27 23H43M27 32H38" stroke="#28594b" stroke-width="3" stroke-linecap="round"/><circle cx="58" cy="37" r="16" fill="#17634d"/><path d="M50 37L56 43L66 31" stroke="#fffdf4" fill="none" stroke-width="3" stroke-linecap="round"/></svg>
+<h3>打开证据</h3><p>看版本、检查项与缺口</p></div>
+</div>
+<div class="branch"><span>↳</span><div><div class="choices"><b>好，采用</b><b>不好，改一版</b><b>暂不选</b></div><p>保留上一份可用成果。用户可暂停、继续，或改选其他方案。</p></div></div>
+</section>
+<section class="box memory">
+<div class="head"><h2><span class="num">03</span>当前工程的个人模型</h2><span class="tag">设计</span></div>
+<div class="opt"><span class="switch" aria-hidden="true"></span>默认关闭 · 由本人开启</div>
+<div class="path">
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><div><h3>只取授权选择</h3><p>改选替换旧票。跳过、沉默和笔记不计票。</p></div></div>
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><div><h3>优先本地汇总</h3><p>按来源去重，定期复核变更与过期记录。证据不足时不预测。</p></div></div>
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 2 7-9M15 5h5v5M4 5v2"/></svg><div><h3>预测与选择对照</h3><p>先记录首展建议，再与实际选择比对。只影响顺序，不限制其他款。</p></div></div>
+<div class="rail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg><div><h3>让本人纠正</h3><p>可撤回、删除、清空。关闭即停止使用，已有作品保留。</p></div></div>
+</div>
+<div class="boundary"><strong>回到工作室 ↖</strong><p class="small">只返回本轮建议与不确定性。原始记录不写入 Git，不推断人格。</p></div>
+</section>
+<section class="box core">
+<div class="head"><h2><span class="num">02</span>交给 Vivy 执行</h2><span class="tag">复用 Core 的设计</span></div>
+<div class="plans">
+<div><b>chatDraft</b><p>将目标带回草稿，由本人确认发送。</p></div><i>→</i>
+<div><b>项目工具</b><p>核对授权、工程与版本，再读取或修改文件。</p></div><i>→</i>
+<div><b>多 Agent</b><p>独立制作与复核。写入同一处时依次处理。</p></div><i>→</i>
+<div><b>schedule</b><p>只按授权安排复查，到时重新确认可用范围。</p></div>
+</div>
+<div class="callout"><span>↺</span><div><strong>失败 → 修复 → 同版复验</strong><br>最多自动修复两轮，仍失败就显示阻碍和重试入口。缺少权限时停下相关操作，其他可逆工作继续。</div></div>
+</section>
+</div>
+<section class="proof">
+<div class="head"><h2>哪些已经跑过？</h2><span class="index">Evidence &nbsp; / &nbsp; 0.1</span></div>
+<div class="readout">
+<div class="result"><h3>Mac 本机原型</h3><p>浏览器完成三款生成、下载和撤回。故障测试连续失败三次后，手动重试恢复。此版偏好由本人开启后跨项目使用。</p></div>
+<div class="result"><h3>Vivy 数据包</h3><p>用 632 版 APK 做导入、移除和作用域预检。Worker 测试读取流程并提取下一步，资源桥由测试夹具提供。</p></div>
+<div class="result later"><h3>仍待验证</h3><p>手机原生交互、真实模型协作与周期复查尚未联调。合成选款实验不能证明用户满意度，也不能证明长期有效。</p></div>
+</div>
+</section>
+<div class="foot"><span>核对依据　evidence/review.md · evidence/results.md</span><span>松本　/　架构说明 · 离线版</span></div>
+</main></body></html>
