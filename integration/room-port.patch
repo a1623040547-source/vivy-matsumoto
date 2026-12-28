@@ -72,22 +72,43 @@ index 0000000..1461e98
 +    }
 +}
 diff --git a/android/app/SideRoom.kt b/android/app/SideRoom.kt
-index f287be0..1f30c75 100644
+index f287be0..ca8d69f 100644
 --- a/android/app/SideRoom.kt
 +++ b/android/app/SideRoom.kt
-@@ -11,4 +11,15 @@ internal interface SideRoom {
+@@ -11,4 +11,36 @@ internal interface SideRoom {
  internal class RoomPort(private val screen: ChatScreen) {
      private val host = screen.host
 +    val conversation by lazy { RoomConversation(host,this) }
 +    val inspection by lazy { RoomConversation(host,this, true) }
++    fun signal()=listOf(job(),host.running,host.task.optString("status"),host.sessions.count(),
++        host.versions.id,host.tasks.queue.entries().firstOrNull()?.after,host.tasks.queue.saving,host.busy)
++
 +    fun resumable(start:Int,job:String):Boolean {
-+        if(!current() || start<0 || job.isBlank() || host.running || host.tasks.queue.entries().isNotEmpty()) return false
++        if(!current() || start<0 || job.isBlank() || host.running || host.tasks.queue.saving) return false
++        val queue=host.tasks.queue.entries()
++        if(queue.isNotEmpty() && queue.first().after!=job)return false
 +        val seq=start+1
 +        val row=runCatching { TurnStore.page(host,seq,seq)[seq] }.getOrNull() ?: return false
 +        return row.optString("taskId")==job && row.optBoolean("resumable")
 +    }
-+    fun resume(start:Int,job:String) {
-+        if(resumable(start,job) && host.pages.active && host.tasks.queue.entries().isEmpty()) screen.resumeTurn(job)
++    fun resume(start:Int,job:String):Boolean {
++        if(!host.pages.active || !resumable(start,job)) return false
++        screen.resumeTurn(job)
++        return active(job)
++    }
++    fun savedReply(start:Int,text:String,job:String):String? {
++        if(!current() || start<0 || job.isBlank() || active(job)) return null
++        val seq=start+1
++        val db=host.versions.db
++        return runCatching {
++            val row=TurnStore.activityPage(db,thread,host.versions.id,seq,seq)[seq] ?: return null
++            if(row.optString("taskId")!=job || row.optBoolean("resumable") ||
++                row.optString("status") !in setOf("Completed","Answered","Draft saved","Activated","Exported"))return null
++            val pair=TurnStore.transcript(db,thread,seq,seq+1)
++            if(pair.size!=2 || pair[0].optString("role")!="user" || pair[0].optString("text")!=text ||
++                pair[1].optString("role")!="assistant")return null
++            pair[1].optString("text").takeIf { it.isNotBlank() }
++        }.getOrNull()
 +    }
      val thread = host.thread
      private val target = host.space.observe()

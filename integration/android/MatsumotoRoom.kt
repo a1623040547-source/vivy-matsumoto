@@ -57,6 +57,7 @@ internal object MatsumotoRoom:SideRoom {
         var stream by remember { mutableStateOf("") }
         var clock by remember { mutableLongStateOf(0L) }
         var active by remember { mutableStateOf("") }
+        var resumable by remember(port){mutableStateOf(emptySet<String>())}
         var steering by remember { mutableStateOf(false) }
         var sendingSteer by remember { mutableStateOf(false) }
         var progress by remember { mutableStateOf("") }
@@ -214,10 +215,15 @@ internal object MatsumotoRoom:SideRoom {
                 }else if(!m.has("reply"))m.put("failed",true).put("reply","")
             }
             if(initial.toString()!=messages.toString())persist(initial)
+            var previous:List<Any?>?=null
             while(port.current()){
                 val latest=runCatching {store.read()}.getOrNull()?:break
                 if(latest.optInt("revision")!=state.optInt("revision"))state=latest
                 var found=""
+                val signal=port.signal()+listOf(sendingSteer)
+                val changed=previous!=signal
+                previous=signal
+                val eligible=mutableSetOf<String>()
                 val snapshot=messages
                 for(i in 0 until snapshot.length()){
                     val m=snapshot.getJSONObject(i)
@@ -225,7 +231,10 @@ internal object MatsumotoRoom:SideRoom {
                     if(w.has("reply") || w.has("review") || w.optBoolean("stopped"))continue
                     val job=w.getString("job")
                     if(port.active(job)){found=job;continue}
-                    val reply=port.reply(w.getInt("start"),w.getString("request"),job)
+                    val start=w.getInt("start")
+                    val request=w.getString("request")
+                    if(changed && port.resumable(start,job))eligible.add(job)
+                    val reply=if(job in eligible || job in resumable && !changed)null else port.reply(start,request,job) ?: if(changed)port.savedReply(start,request,job) else null
                     if(reply!=null && !sendingSteer)update(m.getString("uid")){
                         val task=it.getJSONObject("work")
                         if(task.optBoolean("awaitingChange")){
@@ -233,6 +242,7 @@ internal object MatsumotoRoom:SideRoom {
                         }else MatsumotoReview.enqueue(task,reply)
                     }
                 }
+                if(changed)resumable=eligible
                 if(active!=found){steering=false;sendingSteer=false}
                 active=found
                 progress=if(found.isEmpty())"" else link.progress(found)
@@ -351,8 +361,11 @@ internal object MatsumotoRoom:SideRoom {
                             }
                         }else if(work.optBoolean("stopped"))SkillNote(t("Waiting stopped.","已停止等待。"))
                         else if(!port.active(work.optString("job"))){
-                            if(port.resumable(work.getInt("start"),work.getString("job"))){
-                                TextButton(onClick={port.resume(work.getInt("start"),work.getString("job"))}){
+                            if(work.getString("job") in resumable){
+                                TextButton(onClick={
+                                    if(!port.resume(work.getInt("start"),work.getString("job")))
+                                        note=t("Not resumed. Check the original chat and workspace.","未能继续，请核对原会话和工作区。")
+                                }){
                                     Text(t("Resume task","继续任务"))
                                 }
                             }
