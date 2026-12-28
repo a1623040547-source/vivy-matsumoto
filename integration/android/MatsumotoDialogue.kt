@@ -78,6 +78,19 @@ internal object MatsumotoDialogue {
     fun needsCheck(raw:String)=mode(raw)=="[答]" &&
         parseItems(visible(raw,true)).any { it.kind=="check" || it.kind=="flip" }
 
+    // Hold a verbatim conversational prefix until the first new word. Short
+    // greetings and intentional transformations can legitimately match their input.
+    fun echo(body:String,raw:String,final:Boolean):Boolean {
+        if(body.length<6 || mode(raw) !in setOf("","[聊]"))return false
+        val text=visible(raw,final).trim()
+        return if(final)text==body else body.startsWith(text)
+    }
+
+    const val reconnect="You are Matsumoto, a thoughtful conversation partner. Reply in the user's language. " +
+        "They are speaking to you. Answer in your own words in one gentle sentence. No questions, advice, " +
+        "labels or claims about yourself. If they want to stop, simply acknowledge that you will give them space."
+    fun oneTurn(body:String)=JSONArray().put(JSONObject().put("role","user").put("content",body))
+
     fun assignment(goal:String)="""
         For an inline artifact, work directly without tools, files or delegating. An independent no-tool
         check of the actual rendered result follows. For substantial engineering delegate independent

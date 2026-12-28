@@ -167,21 +167,28 @@ internal object MatsumotoRoom:SideRoom {
             scope.launch {
                 var first=0L
                 try{
-                    val raw=link.text(MatsumotoDialogue.instructions(busy,style,body),history){partial->
-                        if(foreground==uid){
+                    val display:(String)->Unit={partial->
+                        if(foreground==uid && !MatsumotoDialogue.echo(body,partial,false)){
                             stream=MatsumotoDialogue.visible(partial,false)
                             if(first==0L && stream.isNotEmpty())first=SystemClock.elapsedRealtime()-start
                         }
                     }
                     if(foreground!=uid || !port.current())return@launch
+                    val original=link.text(MatsumotoDialogue.instructions(busy,style,body),history,display)
+                    if(foreground!=uid || !port.current())return@launch
+                    val repeated=MatsumotoDialogue.echo(body,original,true)
+                    val raw=if(repeated)link.text(MatsumotoDialogue.reconnect,MatsumotoDialogue.oneTurn(body),display)
+                        else original
+                    if(foreground!=uid || !port.current())return@launch
+                    if(repeated)check(MatsumotoDialogue.mode(raw) in setOf("","[聊]") && !MatsumotoDialogue.echo(body,raw,true))
                     val reply=MatsumotoDialogue.visible(raw,true)
                     check(reply.isNotBlank())
                     val elapsed=SystemClock.elapsedRealtime()-start
-                    val work=!busy && MatsumotoDialogue.task(raw)
+                    val work=!busy && !repeated && MatsumotoDialogue.task(raw)
                     if(!update(uid){
                         it.put("reply",reply).put("mode",MatsumotoDialogue.mode(raw)).put("firstMs",if(first==0L)elapsed else first).put("elapsedMs",elapsed)
                         if(work)it.put("unstarted",true)
-                        else if(MatsumotoDialogue.inlineChecks(body,reply))it.put("inlineChecks",true)
+                        else if(!repeated && MatsumotoDialogue.inlineChecks(body,reply))it.put("inlineChecks",true)
                         else if(MatsumotoDialogue.needsCheck(raw)){
                             val inspection=JSONObject().put("inspectionOnly",true)
                             MatsumotoReview.enqueue(inspection,reply)
