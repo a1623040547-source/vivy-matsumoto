@@ -4,11 +4,11 @@ import org.json.JSONObject
 
 fun main(){
     fun turn(id:String,phase:String="queued")=JSONObject().put("uid",id).put("core",phase)
-    val event=turn("event").put("event",JSONObject())
+    val background=turn("event").put("event",JSONObject())
     val two=listOf(turn("a","active"),turn("b"),turn("c"))
-    check(MatsumotoDialogue.runnable(listOf(event)+two)==listOf("a","b"))
-    check(MatsumotoDialogue.runnable(listOf(event))==listOf("event"))
-    check(MatsumotoDialogue.runnable(listOf(event.put("core","active"))+two.drop(1))==listOf("event","b"))
+    check(MatsumotoDialogue.runnable(listOf(background)+two)==listOf("a","b"))
+    check(MatsumotoDialogue.runnable(listOf(background))==listOf("event"))
+    check(MatsumotoDialogue.runnable(listOf(background.put("core","active"))+two.drop(1))==listOf("event","b"))
 
     val row=JSONObject().put("uid","u").put("input","What happened?").put("thread","t").put("job","j")
     val receipt=JSONObject().put("sourceUid","u").put("goal",row.getString("input")).put("thread","t").put("job","j")
