@@ -63,12 +63,13 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
                 }
                 "poll" -> {
                     var open by remember(id){ mutableStateOf(false) }
-                    TextButton(onClick={open=!open}){
-                        Text(if(open)t("Skip for now","暂时跳过") else if(choice>0)t("Review choice","查看选择")
-                            else t("Optional question","可选问题"),color=muted)
+                    Row(Modifier.fillMaxWidth().clickable(role=Role.Button){open=!open}.heightIn(min=48.dp),
+                        verticalAlignment=Alignment.CenterVertically){
+                        Text(title,Modifier.weight(1f),fontWeight=FontWeight.Medium,color=ink)
+                        Text(if(open)t("Close","收起") else item.fields.getOrNull(choice.takeIf{it>0}?:-1)?.take(16)
+                            ?:t("Choose","选择"),Modifier.weight(0.45f),color=muted)
                     }
                     if(open){
-                        Text(title,fontWeight=FontWeight.Medium,color=ink)
                         item.fields.drop(1).forEachIndexed { index,label->
                             val chosen=choice==index+1
                             Row(Modifier.fillMaxWidth().toggleable(chosen,role=Role.Checkbox){
@@ -80,7 +81,7 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,record
                                 }
                             }
                         }
-                        Text(t("Only on this page. Tap again to undo.","只在本页记录，再点一次可撤回。"),fontSize=13.sp,color=muted)
+                        Text(t("Tap again to undo. This answer stays with this question.","只回答这道题，再点一次可撤回。"),fontSize=13.sp,color=muted)
                     }
                 }
                 "flip" -> {
