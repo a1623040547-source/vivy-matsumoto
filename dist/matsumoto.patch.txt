@@ -404,10 +404,10 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..7f787f64a4e6780cbc06fea98a4f439fff370e5d
+index 0000000000000000000000000000000000000000..25cdb41f0278ec6976d9f443eee23bfb0736b899
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,131 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -487,6 +487,7 @@ index 0000000000000000000000000000000000000000..7f787f64a4e6780cbc06fea98a4f439f
 +            else MatsuText.learn_choices(zh),toggle=enabled){
 +            edit{
 +                it.put("enabled",!enabled).remove("forecast")
++                if(enabled)it.remove("pendingCheck")
 +                if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
 +            }
 +        }
@@ -496,7 +497,11 @@ index 0000000000000000000000000000000000000000..7f787f64a4e6780cbc06fea98a4f439f
 +                val checks=s.optJSONArray("checks")
 +                if(checks!=null)for(i in 0 until checks.length()){
 +                    val row=checks.getJSONObject(i)
-+                    TextButton(onClick={edit{it.getJSONArray("checks").remove(i)}}){
++                    TextButton(onClick={edit{
++                            val records=it.getJSONArray("checks")
++                            check(records.getJSONObject(i).getString("receipt")==row.getString("receipt"))
++                            records.remove(i)
++                        }}){
 +                        Text(row.getString("key").replace('_',' ')+MatsuText.remove_choice(zh))
 +                    }
 +                }
@@ -839,10 +844,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..2771b552c16ab5e116bd924d27f9258fede11599
+index 0000000000000000000000000000000000000000..b3de36dfcf4fd56f0201878bd2b75c0c41864acc
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,180 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -862,7 +867,17 @@ index 0000000000000000000000000000000000000000..2771b552c16ab5e116bd924d27f9258f
 +    private val key=scope()
 +    fun read():JSONObject {
 +        require(scope()==key)
-+        return JSONObject(prefs.getString(key,"{}") ?: "{}")
++        val state=JSONObject(prefs.getString(key,"{}") ?: "{}")
++        if(Practice.prune(state,System.currentTimeMillis()))prefs.edit().putString(key,state.toString()).apply()
++        return state
++    }
++    // Match the pending receipt on fresh state. A derived check must never
++    // invalidate a report revision or overwrite another in-flight edit.
++    fun finishReview(record:JSONObject) {
++        require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
++        val state=read()
++        Practice.accept(state,record)
++        prefs.edit().putString(key,state.toString()).apply()
 +    }
 +    // All calls from Compose or SkillGuide run on the Android main thread.
 +    fun edit(revision:Int, change:(JSONObject)->Unit):JSONObject {
@@ -907,7 +922,7 @@ index 0000000000000000000000000000000000000000..2771b552c16ab5e116bd924d27f9258f
 +            val record=runCatching{Practice.review(pending)}.getOrNull()?:return@execute
 +            host.runOnUiThread {
 +                if(!host.isDestroyed)runCatching {
-+                    store.edit(state.getInt("revision")){Practice.accept(it,record)}
++                    store.finishReview(record)
 +                }
 +            }
 +        }
@@ -1015,10 +1030,10 @@ index 0000000000000000000000000000000000000000..2771b552c16ab5e116bd924d27f9258f
 +}
 diff --git a/application/skills/matsumoto/native/Practice.java b/application/skills/matsumoto/native/Practice.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..575515e8e868c6a6bdd3e3442d7310e9d51ed433
+index 0000000000000000000000000000000000000000..69ab5e42281e8cd9e93381ac486b4a100360864e
 --- /dev/null
 +++ b/application/skills/matsumoto/native/Practice.java
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,139 @@
 +package app.vivy.android;
 +
 +import java.nio.charset.StandardCharsets;
@@ -1078,10 +1093,13 @@ index 0000000000000000000000000000000000000000..575515e8e868c6a6bdd3e3442d7310e9
 +        String[] fields=signal.split("[|]",-1);
 +        if(fields.length<5 || fields.length>14 || !fields[0].equals("method") ||
 +            revision.isEmpty() || evidence.trim().isEmpty() || binding.isEmpty())throw new IllegalArgumentException();
++        Set<String> cases=new HashSet<>();
 +        int wins=0,losses=0,last=0;
 +        for(int i=2;i<fields.length;i++){
-+            if(!fields[i].matches("[0-9]{1,6},[0-9]{1,6}"))throw new IllegalArgumentException();
-+            int bit=relation(fields[i]); last=bit;
++            if(!fields[i].matches("[a-z0-9_]{1,24}:[0-9]{1,6},[0-9]{1,6}"))throw new IllegalArgumentException();
++            String[] row=fields[i].split(":");
++            if(!cases.add(row[0]))throw new IllegalArgumentException();
++            int bit=relation(row[1]); last=bit;
 +            if(bit==1)losses++;
 +            else if(bit==4)wins++;
 +        }
@@ -1105,6 +1123,21 @@ index 0000000000000000000000000000000000000000..575515e8e868c6a6bdd3e3442d7310e9
 +        if(((MASKS[chosen]&pending.getInt("holdout"))!=0)!=pending.getBoolean("expected"))
 +            return record.put("status","contradicted");
 +        return record.put("status","provisional").put("rule",RULES[chosen]);
++    }
++    static boolean prune(JSONObject state,long now)throws JSONException{
++        boolean changed=false;
++        JSONObject p=state.optJSONObject("pendingCheck");
++        if(p!=null && (p.optLong("at")<=now-LIFE || p.optLong("at")>now)){
++            state.remove("pendingCheck");
++            changed=true;
++        }
++        JSONArray rows=state.optJSONArray("checks");
++        for(int i=rows==null?-1:rows.length()-1;i>=0;i--){
++            long at=rows.getJSONObject(i).optLong("at");
++            if(at<=now-LIFE || at>now){rows.remove(i);changed=true;}
++        }
++        if(rows!=null && rows.length()==0){state.remove("checks");changed=true;}
++        return changed;
 +    }
 +    static void accept(JSONObject state,JSONObject record) throws JSONException {
 +        JSONObject pending=state.getJSONObject("pendingCheck");
@@ -1463,7 +1496,7 @@ index 0000000000000000000000000000000000000000..d231922f050e3aee261b17654cb2a1e3
 +}
 diff --git a/application/skills/matsumoto/skill.json b/application/skills/matsumoto/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd6b89b6c3ad45b383b18adda7a4d2c9bb9b36be
+index 0000000000000000000000000000000000000000..33d5f83be5ee76c0285a9328dd8e85adae446a03
 --- /dev/null
 +++ b/application/skills/matsumoto/skill.json
 @@ -0,0 +1,110 @@
@@ -1523,7 +1556,7 @@ index 0000000000000000000000000000000000000000..cd6b89b6c3ad45b383b18adda7a4d2c9
 +      }
 +    },
 +    "report": {
-+      "description": "Current revision. goal/result/next ≤160, evidence ≤480. Optional distinct a,b,c or split total|name:cap:count|... Optional measured contrast: test or choice|topic|+1,2|-2,2|-3,1|+4,5 (4–12 ±pairs), or method|tag|3,1|2,0|4,2 (errors without,with on ≥3 different cases). Last unseen. Never invent.",
++      "description": "Current revision. goal/result/next ≤160, evidence ≤480. Optional distinct a,b,c or split total|name:cap:count|... Optional measured contrast: test or choice|topic|+1,2|-2,2|-3,1|+4,5 (4–12 ±pairs), or method|tag|a:3,1|b:2,0|c:4,2 (errors without,with on ≥3 distinct case IDs). Last unseen. Never invent.",
 +      "effect": "localWrite",
 +      "fields": [
 +        "revision",

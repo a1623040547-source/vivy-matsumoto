@@ -77,6 +77,7 @@ internal fun projectLabel(target:JSONObject):String {
             else MatsuText.learn_choices(zh),toggle=enabled){
             edit{
                 it.put("enabled",!enabled).remove("forecast")
+                if(enabled)it.remove("pendingCheck")
                 if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
             }
         }
@@ -86,7 +87,11 @@ internal fun projectLabel(target:JSONObject):String {
                 val checks=s.optJSONArray("checks")
                 if(checks!=null)for(i in 0 until checks.length()){
                     val row=checks.getJSONObject(i)
-                    TextButton(onClick={edit{it.getJSONArray("checks").remove(i)}}){
+                    TextButton(onClick={edit{
+                            val records=it.getJSONArray("checks")
+                            check(records.getJSONObject(i).getString("receipt")==row.getString("receipt"))
+                            records.remove(i)
+                        }}){
                         Text(row.getString("key").replace('_',' ')+MatsuText.remove_choice(zh))
                     }
                 }

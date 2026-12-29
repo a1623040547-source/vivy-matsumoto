@@ -54,7 +54,7 @@
       }
     },
     "report": {
-      "description": "Current revision. goal/result/next ≤160, evidence ≤480. Optional distinct a,b,c or split total|name:cap:count|... Optional measured contrast: test or choice|topic|+1,2|-2,2|-3,1|+4,5 (4–12 ±pairs), or method|tag|3,1|2,0|4,2 (errors without,with on ≥3 different cases). Last unseen. Never invent.",
+      "description": "Current revision. goal/result/next ≤160, evidence ≤480. Optional distinct a,b,c or split total|name:cap:count|... Optional measured contrast: test or choice|topic|+1,2|-2,2|-3,1|+4,5 (4–12 ±pairs), or method|tag|a:3,1|b:2,0|c:4,2 (errors without,with on ≥3 distinct case IDs). Last unseen. Never invent.",
       "effect": "localWrite",
       "fields": [
         "revision",

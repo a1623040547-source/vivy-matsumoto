@@ -57,10 +57,13 @@ final class Practice {
         String[] fields=signal.split("[|]",-1);
         if(fields.length<5 || fields.length>14 || !fields[0].equals("method") ||
             revision.isEmpty() || evidence.trim().isEmpty() || binding.isEmpty())throw new IllegalArgumentException();
+        Set<String> cases=new HashSet<>();
         int wins=0,losses=0,last=0;
         for(int i=2;i<fields.length;i++){
-            if(!fields[i].matches("[0-9]{1,6},[0-9]{1,6}"))throw new IllegalArgumentException();
-            int bit=relation(fields[i]); last=bit;
+            if(!fields[i].matches("[a-z0-9_]{1,24}:[0-9]{1,6},[0-9]{1,6}"))throw new IllegalArgumentException();
+            String[] row=fields[i].split(":");
+            if(!cases.add(row[0]))throw new IllegalArgumentException();
+            int bit=relation(row[1]); last=bit;
             if(bit==1)losses++;
             else if(bit==4)wins++;
         }
@@ -84,6 +87,21 @@ final class Practice {
         if(((MASKS[chosen]&pending.getInt("holdout"))!=0)!=pending.getBoolean("expected"))
             return record.put("status","contradicted");
         return record.put("status","provisional").put("rule",RULES[chosen]);
+    }
+    static boolean prune(JSONObject state,long now)throws JSONException{
+        boolean changed=false;
+        JSONObject p=state.optJSONObject("pendingCheck");
+        if(p!=null && (p.optLong("at")<=now-LIFE || p.optLong("at")>now)){
+            state.remove("pendingCheck");
+            changed=true;
+        }
+        JSONArray rows=state.optJSONArray("checks");
+        for(int i=rows==null?-1:rows.length()-1;i>=0;i--){
+            long at=rows.getJSONObject(i).optLong("at");
+            if(at<=now-LIFE || at>now){rows.remove(i);changed=true;}
+        }
+        if(rows!=null && rows.length()==0){state.remove("checks");changed=true;}
+        return changed;
     }
     static void accept(JSONObject state,JSONObject record) throws JSONException {
         JSONObject pending=state.getJSONObject("pendingCheck");

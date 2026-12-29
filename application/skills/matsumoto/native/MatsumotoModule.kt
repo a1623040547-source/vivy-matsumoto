@@ -17,7 +17,17 @@ internal class MatsuStore(private val host:Main) {
     private val key=scope()
     fun read():JSONObject {
         require(scope()==key)
-        return JSONObject(prefs.getString(key,"{}") ?: "{}")
+        val state=JSONObject(prefs.getString(key,"{}") ?: "{}")
+        if(Practice.prune(state,System.currentTimeMillis()))prefs.edit().putString(key,state.toString()).apply()
+        return state
+    }
+    // Match the pending receipt on fresh state. A derived check must never
+    // invalidate a report revision or overwrite another in-flight edit.
+    fun finishReview(record:JSONObject) {
+        require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+        val state=read()
+        Practice.accept(state,record)
+        prefs.edit().putString(key,state.toString()).apply()
     }
     // All calls from Compose or SkillGuide run on the Android main thread.
     fun edit(revision:Int, change:(JSONObject)->Unit):JSONObject {
@@ -62,7 +72,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             val record=runCatching{Practice.review(pending)}.getOrNull()?:return@execute
             host.runOnUiThread {
                 if(!host.isDestroyed)runCatching {
-                    store.edit(state.getInt("revision")){Practice.accept(it,record)}
+                    store.finishReview(record)
                 }
             }
         }
