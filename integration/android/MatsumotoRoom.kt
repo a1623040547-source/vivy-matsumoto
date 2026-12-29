@@ -148,15 +148,16 @@ internal object MatsumotoRoom:SideRoom {
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
         fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null):Boolean{
             val event=list.optJSONObject(list.length()-1)?.optJSONObject("event")
-            val owner=event?.let{e->(0 until list.length()).asSequence().map(list::getJSONObject)
-                .firstOrNull{it.optString("uid")==e.optString("sourceUid")}?.optString("preferenceProject")}
+            val owner=event?.let{ev->MatsumotoDialogue.noticeOwner(list,ev){
+                WorkReferences.owner(room,ev){prefs.getString(it,null)}
+            }}
             val e=prefs.edit()
             val trimmed=MatsumotoDialogue.trimWindow(list){row->
                 WorkReferences.retire(room,row){k,v->e.putString(k,v)}
             }
             if(!trimmed){note=MatsuText.queue_full(zh);return false}
             if(event!=null){
-                val bound=owner?:WorkReferences.owner(room,event){prefs.getString(it,null)}
+                val bound=owner
                 if(!bound.isNullOrBlank()){
                     list.getJSONObject(list.length()-1).put("preferenceProject",bound)
                     WorkReferences.append(room,bound,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
@@ -237,7 +238,7 @@ internal object MatsumotoRoom:SideRoom {
         }
         fun waiting()=(0 until messages.length()).map{messages.getJSONObject(it)}.filter(::pending)
         fun next()=waiting().firstOrNull()
-        val hasPending=next()!=null
+        val hasPending=waiting().any{!MatsumotoDialogue.deferred(it,project)}
         // Independent from the composer and from receipt delivery. No synthetic user turn.
         val arrival=remember(port,room){messages}
         // Reconcile a committed opening if the process died between local persistence and Core confirmation.
@@ -286,8 +287,12 @@ internal object MatsumotoRoom:SideRoom {
                 delay(3500)
             }
         }
-        LaunchedEffect(port,room){
+        LaunchedEffect(port,room,project){
             port.orderEvents(room).collect { event->
+                val owner=MatsumotoDialogue.noticeOwner(messages,event){
+                    WorkReferences.owner(room,event){prefs.getString(it,null)}
+                }
+                if(owner!=project)return@collect
                 val job=event.getString("job")
                 val status=event.getString("status")
                 val stored=MatsumotoDialogue.storeNotice(room,messages,event,System.currentTimeMillis()){

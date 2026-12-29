@@ -144,6 +144,19 @@ fun main(){
         val event=JSONObject().put("job",job).put("status","Failed").put("sourceUid",source)
             .put("thread",id()).put("slot","review")
         var log=org.json.JSONArray().put(turn(source,"done").put("preferenceProject","A"))
+        check(MatsumotoDialogue.noticeOwner(log,event){error("unexpected lookup")}=="A")
+        val full=org.json.JSONArray()
+        repeat(64){full.put(turn("archived$it","done"))}
+        repeat(80){
+            val foreign=JSONObject(event.toString()).put("job",id())
+            if(MatsumotoDialogue.noticeOwner(full,foreign){"A"}=="B"){
+                error("A foreign job must remain unacknowledged in Core")
+            }
+        }
+        check(MatsumotoDialogue.trimWindow(full.put(turn("live"))))
+        check(full.getJSONObject(63).getString("uid")=="live")
+        check(MatsumotoDialogue.noticeOwner(full,event){null}==null)
+        check(MatsumotoDialogue.noticeOwner(full,event){"A"}=="A")
         var writes=0
         fun receive(e:JSONObject)=MatsumotoDialogue.storeNotice("room",log,e,5){
             writes++
@@ -202,7 +215,7 @@ fun main(){
         legacy.getJSONArray("parts").getJSONObject(0).put("text",replyId)
         val projected=MatsumotoDialogue.timeline(org.json.JSONArray().put(legacy))
         check(projected.none{it.message.optString("reply").contains(job) || it.message.optString("reply")==replyId})
-        check(projected.last().card!!.getJSONArray("fields").getString(1)=="…")
+        check(projected.mapNotNull{it.card}.single().getJSONArray("fields").getString(1)=="…")
         check(legacy.getString("reply")=="See $job")
         val retired=org.json.JSONArray().put(row.put("preferenceProject","A")).put(turn("resume").put("preferenceProject","A"))
         check(job in MatsumotoDialogue.recentWork(retired,"resume",true))

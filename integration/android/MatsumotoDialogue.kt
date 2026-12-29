@@ -340,6 +340,16 @@ internal object MatsumotoDialogue {
             .put("input","[Background receipt] job $job $status")
     }
 
+    // An unacknowledged order stays in Core and replays on the next room subscription.
+    // Do not fill this project's chat window with other projects' pending notifications.
+    fun noticeOwner(history:JSONArray,event:JSONObject,retired:()->String?):String? {
+        val id=event.optString("sourceUid")
+        if(id.isBlank())return null
+        return (0 until history.length()).asSequence().map(history::getJSONObject)
+            .firstOrNull{it.optString("uid")==id && !it.has("event") && !it.has("scheduled")}
+            ?.optString("preferenceProject")?.takeIf{it.isNotBlank()} ?: retired()
+    }
+
     // Keep work from another project out of both the admission queue and live bubbles.
     fun deferred(row:JSONObject,project:String):Boolean =
         row.has("event") && row.has("preferenceProject") && !canContinue(row,project) &&
