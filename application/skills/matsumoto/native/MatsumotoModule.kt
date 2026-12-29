@@ -103,13 +103,11 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             var assessment:String?=null
             val s=when(op) {
                 "preference" -> {
-                    val task=host.task
-                    require(task.optBoolean("roomForeground") && task.optString("roomOwner").substringBefore('/')==id
-                        && !task.has("roomReceipt") && !task.has("scheduledBy"))
+                    val source=checkNotNull(guide.roomMessageId())
                     val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
                     val project=host.skills.target().getString("id")
                     store.edit(store.read().optInt("revision")){
-                        MatsuModel.preference(it,messages,task.getString("roomOrigin"),project,
+                        MatsuModel.preference(it,messages,source,project,
                             request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
                     }
                 }

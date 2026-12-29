@@ -889,10 +889,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..f2e74bb506ddeb884e0523fafeffa235784eb697
+index 0000000000000000000000000000000000000000..5c33dcb20dfcec49597fb685b06f1027eee2aa0a
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,192 @@
+@@ -0,0 +1,190 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -998,13 +998,11 @@ index 0000000000000000000000000000000000000000..f2e74bb506ddeb884e0523fafeffa235
 +            var assessment:String?=null
 +            val s=when(op) {
 +                "preference" -> {
-+                    val task=host.task
-+                    require(task.optBoolean("roomForeground") && task.optString("roomOwner").substringBefore('/')==id
-+                        && !task.has("roomReceipt") && !task.has("scheduledBy"))
++                    val source=checkNotNull(guide.roomMessageId())
 +                    val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
 +                    val project=host.skills.target().getString("id")
 +                    store.edit(store.read().optInt("revision")){
-+                        MatsuModel.preference(it,messages,task.getString("roomOrigin"),project,
++                        MatsuModel.preference(it,messages,source,project,
 +                            request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
 +                    }
 +                }
