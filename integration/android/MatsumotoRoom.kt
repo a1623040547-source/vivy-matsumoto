@@ -498,8 +498,8 @@ internal object MatsumotoRoom:SideRoom {
                 return
             }else LaunchedEffect(comparison){comparison=""}
         }
-        Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        RoomFrame {
+            RoomHistory(scroll) {
                 if(messages.length()==0){
                     Column(Modifier.fillMaxWidth().padding(top=48.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         SkillIcon(icon,"M",Modifier.size(64.dp))
@@ -808,6 +808,18 @@ internal object MatsumotoRoom:SideRoom {
             }
         }
     }
+}
+
+// Keep the timeline and composer in separate Compose restart scopes. Inlining both
+// into Content produced invalid high-register DEX in the on-device compiler.
+@Composable private fun RoomFrame(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),
+        verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
+}
+
+@Composable private fun ColumnScope.RoomHistory(scroll:ScrollState,content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+        verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
 
 @Composable private fun TypingDots(){
