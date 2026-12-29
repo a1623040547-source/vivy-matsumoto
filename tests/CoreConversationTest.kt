@@ -172,6 +172,25 @@ fun main(){
         check(!MatsumotoDialogue.storeNotice("room",log,done,2){false})
         check(log.getJSONObject(1).getString("core")=="queued")
         check(receive(done) && receive(done) && writes==3)
+        // Core may replay a delayed snapshot. A prior failure in history must not
+        // hide a later successful receipt when deciding whether this is a replay.
+        check(!receive(event) && writes==3)
+        for(status in listOf("Completed","Answered","Activated","Draft saved","Exported")){
+            val accepted=JSONObject(done.toString()).put("status",status)
+            val saved=MatsumotoDialogue.notice("room",accepted)
+            val restored=org.json.JSONArray(org.json.JSONArray().put(saved).toString())
+            fun replay(incoming:JSONObject)=MatsumotoDialogue.storeNotice("room",restored,incoming,12){
+                error("Stale or repeated receipt must not schedule another reply")
+            }
+            check(replay(accepted))
+            for(failure in listOf("Failed","Provider failed","Cancelled","Declined"))
+                check(!replay(JSONObject(event.toString()).put("status",failure)))
+            check(!replay(JSONObject(accepted.toString()).put("revision",2)))
+            restored.getJSONObject(0).getJSONObject("event").put("revision",1)
+            check(!replay(accepted))
+            check(!replay(JSONObject(accepted.toString()).put("revision",2)))
+            check(replay(JSONObject(accepted.toString()).put("revision",1)))
+        }
         for(state in listOf("active","interrupted","retry","done")){
             val stale=MatsumotoDialogue.notice("room",event).put("core",state).put("job",id())
                 .put("preferenceProject","A").put("reply","previous run")

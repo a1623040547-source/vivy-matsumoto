@@ -361,6 +361,9 @@ internal object MatsumotoDialogue {
         val uid=next.getString("uid")
         val job=event.getString("job")
         val obsolete=mutableListOf<Int>()
+        val success=setOf("Completed","Answered","Activated","Draft saved","Exported")
+        val status=event.getString("status")
+        var replay=false
         for(i in 0 until history.length()){
             val row=history.getJSONObject(i)
             val old=row.optJSONObject("event")
@@ -370,13 +373,21 @@ internal object MatsumotoDialogue {
                 continue
             }
             if(listOf("sourceUid","slot","thread").any{old.optString(it)!=event.optString(it)})return false
-            if(same)return old.getString("status")==event.getString("status")
+            // One Core job is immutable. Do not acknowledge an ambiguous version
+            // or an earlier snapshot merely because its status row survived.
+            if(old.opt("revision")!=event.opt("revision"))return false
+            val before=old.getString("status")
+            if(before in success && before!=status)return false
+            if(same){
+                if(before!=status)return false
+                replay=true
+            }
             // A retried job can finish before its failure has been announced.
             // Never infer a revision from a new user message or a shared slot name.
-            if(old.getString("status") in setOf("Failed","Provider failed") &&
-                event.getString("status") in setOf("Completed","Answered","Activated","Draft saved","Exported") &&
+            if(before in setOf("Failed","Provider failed") && status in success &&
                 row.optString("core") in setOf("queued","retry","interrupted","active"))obsolete.add(i)
         }
+        if(replay)return true
         val copy=JSONArray(history.toString())
         for(i in obsolete)copy.getJSONObject(i).put("core","cancelled").put("supersededBy",uid)
         return save(copy.put(next))
