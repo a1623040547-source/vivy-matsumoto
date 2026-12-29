@@ -14,6 +14,11 @@ fun main(){
         check(RoomInteraction.visible(raw)==text)
         check(RoomInteraction.visible("$text\n@inter")==text)
         check(!response("```\n$marker\n```").has("interaction"))
+        for(line in listOf("  $marker",marker.replace("[","[\n"),"  @interaction \n[broken")){
+            val source="Body\n$line"
+            check(RoomInteraction.visible(source)=="Body")
+            check(response(source).getString("reply")=="Body")
+        }
         val bad=response("@interaction [invalid")
         check(bad.optBoolean("interactionError") && bad.getString("reply").isEmpty())
         val wide=org.json.JSONArray().put("multiple").put("Pick")

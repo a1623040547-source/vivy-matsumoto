@@ -72,12 +72,30 @@ internal fun noteBlocks(body:String):List<NoteBlock>{
 // Only a terminal, typed record can publish a control. Neither Markdown nor a
 // partially streamed payload can change the meaning of a conversation.
 internal object RoomInteraction {
-    private const val prefix="@interaction "
+    private const val prefix="@interaction"
+    // One boundary for streaming, termination and replay. Keep literal code examples intact.
+    private fun boundary(text:String):Int?{
+        if('@' !in text)return null
+        var fence=""
+        var start=0
+        while(start<text.length){
+            val end=text.indexOf('\n',start).takeIf{it>=0}?:text.length
+            val line=text.substring(start,end).trimStart()
+            if(fence.isNotEmpty()){
+                if(line.startsWith(fence) && line.drop(fence.length).isBlank())fence=""
+            }else if(line.startsWith("```") || line.startsWith("~~~")){
+                fence=line.takeWhile{it==line.first()}
+            }else if(line.startsWith(prefix) && (line.length==prefix.length ||
+                    line[prefix.length].isWhitespace() || line[prefix.length]=='['))return start
+            start=end+1
+        }
+        return null
+    }
     fun visible(stream:String):String {
-        val text=stream.trimEnd()
-        val tail=text.substringAfterLast('\n')
-        return if(tail.startsWith(prefix) || prefix.startsWith(tail))
-            text.dropLast(tail.length).trimEnd() else stream
+        boundary(stream)?.let{return stream.take(it).trimEnd()}
+        val tail=stream.substringAfterLast('\n')
+        return if(tail.trimStart().startsWith("@") && prefix.startsWith(tail.trimStart()))
+            stream.dropLast(tail.length).trimEnd() else stream
     }
 
     // Restore actual saved values only. A Markdown checkbox never becomes a submitted answer.
@@ -102,12 +120,10 @@ internal object RoomInteraction {
             return
         }
         val raw=row.optString("reply").trimEnd()
-        val last=raw.substringAfterLast('\n')
-        if(!last.startsWith(prefix))return
-        val body=raw.dropLast(last.length).trimEnd()
-        if(body.lineSequence().count{it.trimStart().startsWith("```") || it.trimStart().startsWith("~~~")}%2!=0)return
+        val start=boundary(raw)?:return
+        val body=raw.take(start).trimEnd()
         val data=runCatching{
-            val token=org.json.JSONTokener(last.removePrefix(prefix))
+            val token=org.json.JSONTokener(raw.substring(start).trimStart().removePrefix(prefix).trimStart())
             val list=token.nextValue() as org.json.JSONArray
             require(token.nextClean()=='\u0000')
             require(list.length() in 3..13)
