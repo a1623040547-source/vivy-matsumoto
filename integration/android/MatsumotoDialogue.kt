@@ -59,10 +59,18 @@ internal object MatsumotoDialogue {
         }
     }
 
+    // The picker is part of the local composer. A share-sheet payload has external authorship.
+    private fun localTurn(row:JSONObject):Boolean {
+        if(!row.has("shareId") && !row.has("shared"))return true
+        val origin=row.optJSONObject("shared")?:return false
+        return origin.optString("source")=="android.picker" && row.optString("shareId").isNotBlank() &&
+            row.optString("shareId")==origin.optString("id")
+    }
+
     fun latestInput(history:JSONArray,project:String):JSONObject? =
         (history.length()-1 downTo 0).asSequence().map{history.getJSONObject(it)}
             .firstOrNull{!it.has("event") && !it.has("scheduled")}
-            ?.takeIf{it.optString("preferenceProject")==project && !it.has("shareId") && !it.has("shared")}
+            ?.takeIf{it.optString("preferenceProject")==project && localTurn(it)}
 
     fun editable(body:String,key:String)=parseItems(body).withIndex().any{(i,item)->
         item.kind!="poll" && itemKey(item,i)==key
@@ -201,7 +209,7 @@ internal object MatsumotoDialogue {
         for(i in end-1 downTo 0){
             val row=history.getJSONObject(i)
             if(row.has("event") || row.has("scheduled"))continue
-            if(row.has("shared") || row.has("shareId") || row.optString("preferenceProject")!=project)break
+            if(!localTurn(row) || row.optString("preferenceProject")!=project)break
             if(lines.isEmpty()){
                 completed=row.optString("core")=="done"
                 if(!concurrent && !completed && row.optString("core")!="interrupted")return ""
@@ -223,6 +231,7 @@ internal object MatsumotoDialogue {
                 val quoted=JSONObject.quote(if(part.length<reply.length)part+"…" else part)
                 if(part.isNotBlank() && quoted.length<=260)bridge=quoted
             }
+            if(row.optBoolean("generatedInput"))break
             val input=row.optString("input")
             if(input.isBlank())break
             val part=input.take(if(lines.isEmpty() && concurrent)180 else 90).dropLastWhile{it.isHighSurrogate()}
