@@ -66,23 +66,30 @@ internal fun projectLabel(target:JSONObject):String {
     }
     val report=s.optJSONObject("report")
     val target=remember(host){projectLabel(host.skills.target())}
-    val votes=s.optJSONArray("votes")
+    val votes=s.optJSONArray("votes")?:org.json.JSONArray()
     val enabled=s.optBoolean("enabled")
     Column(Modifier.fillMaxWidth()){
         MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
         HorizontalDivider(color=MatsuTone.line)
         DataRow("adjust",MatsuText.use_choices(zh),
             if(enabled)MatsuText.retention(zh)
-            else if((votes?.length()?:0)>0)MatsuText.paused(zh)
+            else if(votes.length()>0 || s.has("checks"))MatsuText.paused(zh)
             else MatsuText.learn_choices(zh),toggle=enabled){
             edit{
                 it.put("enabled",!enabled).remove("forecast")
                 if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
             }
         }
-        if(votes!=null && votes.length()>0) {
+        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck")) {
             TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
             if(show) {
+                val checks=s.optJSONArray("checks")
+                if(checks!=null)for(i in 0 until checks.length()){
+                    val row=checks.getJSONObject(i)
+                    TextButton(onClick={edit{it.getJSONArray("checks").remove(i)}}){
+                        Text(row.getString("key").replace('_',' ')+MatsuText.remove_choice(zh))
+                    }
+                }
                 for(i in votes.length()-1 downTo 0) {
                     val v=votes.getJSONObject(i)
                     TextButton(onClick={edit{ it.getJSONArray("votes").remove(i);MatsuModel.update(it,System.currentTimeMillis()) }}) {

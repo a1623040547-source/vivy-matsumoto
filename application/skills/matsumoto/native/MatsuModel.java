@@ -66,7 +66,7 @@ public final class MatsuModel {
     }
 
     static void clear(JSONObject state) {
-        for(String field:new String[]{"votes","model","forecast"}) state.remove(field);
+        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks"}) state.remove(field);
     }
 
     static final class ReportError extends IllegalArgumentException {

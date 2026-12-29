@@ -45,7 +45,7 @@ internal class MatsuStore(private val host:Main) {
 
 internal class MatsumotoModule : SkillModule, SkillPages {
     override val id="matsumoto"
-    override val actions=setOf("inspect","report","refresh","recurring")
+    override val actions=setOf("inspect","report","refresh","recurring","practice")
     override val routes=setOf("overview","seed")
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
         if(route=="seed") SeedPage(host,zh) else {
@@ -53,18 +53,68 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             MatsuData(host,zh)
         }
     }
+    // The report is durable before the local review starts. A later refresh
+    // can resume after process death. A stale review cannot revive deleted data.
+    private fun review(host:Main,store:MatsuStore,state:JSONObject) {
+        if(!state.optBoolean("enabled"))return
+        val pending=state.optJSONObject("pendingCheck")?:return
+        host.io.execute {
+            val record=runCatching{Practice.review(pending)}.getOrNull()?:return@execute
+            host.runOnUiThread {
+                if(!host.isDestroyed)runCatching {
+                    store.edit(state.getInt("revision")){Practice.accept(it,record)}
+                }
+            }
+        }
+    }
+    private fun method(host:Main,key:String):InstalledSkill {
+        require(key.matches(Regex("[a-z][a-z_]{2,36}")))
+        val active=host.skills.library.forTurn()
+        val roles=active.single{it.id==id}.members
+        return active.single{it.id in roles && it.resources["method"]?.contains("@$key:")==true}
+    }
     override fun execute(guide:SkillGuide, request:JSONObject) {
         if(!guide.current()) return
         val host=guide.host
         val result=runCatching {
             val store=MatsuStore(host)
             val op=request.getString("action")
+            if(op=="practice"){
+                val key=request.getString("topic")
+                val item=Practice.lookup(store.read(),key,request.optString("pairs"),System.currentTimeMillis())
+                if(item.has("binding")){
+                    val role=runCatching{method(host,key)}.getOrNull()
+                    if(role==null || role.id!=item.optString("role") || role.binding!=item.remove("binding"))
+                        return@runCatching JSONObject().put("status","method_changed")
+                    if(item.optString("status")=="provisional")item.put("resource","method").put("query","@$key")
+                }
+                return@runCatching item
+            }
+            var assessment:String?=null
             val s=when(op) {
                 "inspect" -> store.read()
                 "refresh" -> store.collect()
                 "report" -> store.edit(request.getInt("revision")) {
                     MatsuModel.publish(it,request)
-                    it.put("sourceRevision",host.skills.target().optString("revision"))
+                    val revision=host.skills.target().optString("revision")
+                    it.put("sourceRevision",revision)
+                    if(request.has("contrast")){
+                        assessment=when{
+                            !it.optBoolean("enabled")->"disabled"
+                            it.has("pendingCheck")->"busy"
+                            else->runCatching{
+                                val signal=request.getString("contrast")
+                                val evidence=request.getString("evidence")
+                                val now=System.currentTimeMillis()
+                                val pending=if(signal.startsWith("method|")){
+                                    val role=method(host,signal.substringAfter('|').substringBefore('|'))
+                                    Practice.compare(signal,revision,evidence,now,role.id,role.binding)
+                                }else Practice.prepare(signal,revision,evidence,now)
+                                it.put("pendingCheck",pending)
+                                "queued"
+                            }.getOrDefault("invalid")
+                        }
+                    }
                 }
                 "recurring" -> {
                     val state=store.read()
@@ -86,11 +136,25 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 }
                 else -> error("unknown action")
             }
+            if(s.has("pendingCheck"))runCatching{review(host,store,s)}
             val active=s.optBoolean("allowed") && s.optString("owner")==host.thread
             JSONObject().put("revision",s.optInt("revision")).put("round",s.optInt("round"))
                 .put("report",s.optJSONObject("report")).put("feedback",s.optString("feedback"))
                 .put("choice",s.optString("choice")).put("sourceRevision",s.optString("sourceRevision"))
-                .put("recurring",active).apply {
+                .put("learning",assessment).put("recurring",active).apply {
+                    if(s.optBoolean("enabled")){
+                        s.optJSONObject("pendingCheck")?.let{put("queuedCheck",it.getString("receipt"))}
+                        val rows=s.optJSONArray("checks")
+                        if(op=="inspect" && rows!=null){
+                            val index=org.json.JSONArray()
+                            for(i in 0 until rows.length()){
+                                val key=rows.getJSONObject(i).getString("key")
+                                val item=Practice.lookup(s,key,"",System.currentTimeMillis())
+                                if(item.optString("status")=="provisional")index.put(key)
+                            }
+                            if(index.length()>0)put("topics",index)
+                        }
+                    }
                     if(active) put("cycle",s.optString("cycle")).put("schedule",s.optInt("schedule",-1))
                     if(s.optBoolean("enabled")) put("estimate",s.optJSONObject("model"))
                 }
