@@ -252,7 +252,8 @@ internal object MatsumotoRoom:SideRoom {
                         }
                         val phase=row.getString("core")
                         val event=row.optJSONObject("event")
-                        val reply=if(phase=="active")port.agentTurn(room,uid)
+                        val bound=if(previous.isBlank() && row.has("shareId"))port.agentTurn(room,uid) else null
+                        val reply=if(bound!=null)bound else if(phase=="active")port.agentTurn(room,uid)
                             else {
                                 val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
@@ -353,7 +354,11 @@ internal object MatsumotoRoom:SideRoom {
                 for(entry in MatsumotoDialogue.timeline(messages))key(entry.id){
                     val m=entry.message
                     if(entry.input){
-                    m.optJSONObject("shared")?.let{ShareStrip(it,zh)}
+                    m.optJSONObject("shared")?.let{meta->
+                        if(m.optString("job").isNotBlank() && (meta.optJSONArray("files")?.length()?:0)>0)
+                            port.SentAttachments(room,m.getString("uid"),zh)
+                        else ShareStrip(meta,zh)
+                    }
                     if(!m.has("event") && !m.has("scheduled"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
                         Text(m.getString("input"),Modifier
                         .background(MatsuTone.soft,RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)).padding(horizontal=14.dp,vertical=9.dp),color=ink,fontSize=16.sp,lineHeight=23.sp)
