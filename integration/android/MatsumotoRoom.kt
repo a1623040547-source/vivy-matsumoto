@@ -143,7 +143,7 @@ internal object MatsumotoRoom:SideRoom {
             val origin=room
             focus.clearFocus()
             // Connection owns authorization. Never promote the current draft to a sent turn.
-            val opened=port.openConnection(forceEdit=rejected!=null){
+            val opened=port.showConnection(forceEdit=rejected!=null){
                 if(port.current() && room==origin && prefs.getString(roomKey,null)==origin && port.conversation.connected()){
                     missing=false
                     note=""
