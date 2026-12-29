@@ -260,6 +260,7 @@ internal object MatsumotoRoom:SideRoom {
                     val entry=MatsumotoDialogue.welcome(messages,uid,text,project,System.currentTimeMillis(),topic)
                         ?:return@opening false
                     persist(JSONArray(messages.toString()).put(entry))
+                }
             }catch(c:CancellationException){throw c}
             catch(_:Exception){ /* A failed opener never takes ownership of the user's draft. */ }
         }
