@@ -74,13 +74,33 @@ internal fun noteBlocks(body:String):List<NoteBlock>{
 internal object RoomInteraction {
     private const val prefix="@interaction "
     fun visible(stream:String):String {
-        val tail=stream.substringAfterLast('\n')
+        val text=stream.trimEnd()
+        val tail=text.substringAfterLast('\n')
         return if(tail.startsWith(prefix) || prefix.startsWith(tail))
-            stream.dropLast(tail.length).trimEnd() else stream
+            text.dropLast(tail.length).trimEnd() else stream
+    }
+
+    // Restore actual saved values only. A Markdown checkbox never becomes a submitted answer.
+    fun legacy(row:org.json.JSONObject):List<String>{
+        val events=row.optJSONObject("events")?:return emptyList()
+        return parseItems(row.optString("reply")).mapIndexedNotNull{i,item->
+            val n=events.optInt(itemKey(item,i),events.optInt("i$i"))
+            when{
+                item.kind=="check" && n==1 -> "✓ "+item.fields.first()
+                item.kind=="poll" && n in 1 until item.fields.size -> item.fields[n]
+                item.kind=="flip" && n==1 -> item.fields.last()
+                else -> null
+            }
+        }
     }
 
     fun finish(row:org.json.JSONObject){
-        if(row.optString("core")!="done" || row.has("interaction"))return
+        if(row.has("interaction"))return
+        if(row.optString("core")!="done"){
+            if(row.optString("core") in setOf("interrupted","cancelled") && row.has("reply"))
+                row.put("reply",visible(row.getString("reply")))
+            return
+        }
         val raw=row.optString("reply").trimEnd()
         val last=raw.substringAfterLast('\n')
         if(!last.startsWith(prefix))return
@@ -102,7 +122,11 @@ internal object RoomInteraction {
             }
             org.json.JSONObject().put("type",type).put("fields",org.json.JSONArray(fields))
                 .put("id",row.getString("uid")+"/interaction/0").put("events",org.json.JSONObject())
-        }.getOrNull()?:return
+        }.getOrNull()?:run{
+            // Preserve readable content on malformed output without exposing framing.
+            row.put("reply",body.ifBlank{last.removePrefix(prefix)})
+            return
+        }
         row.put("reply",body).put("interaction",data)
     }
 

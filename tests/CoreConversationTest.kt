@@ -4,6 +4,43 @@ import org.json.JSONObject
 
 fun main(){
     fun turn(id:String,phase:String="queued")=JSONObject().put("uid",id).put("core",phase)
+    run {
+        fun response(raw:String,id:String="one")=turn(id,"done").put("preferenceProject","p")
+            .put("reply",raw).put("sent",1).put("answered",2).also{RoomInteraction.finish(it)}
+        val text="A new project\n\n- [ ] discuss alternatives\n- [ ] leave as written"
+        check(!response(text).has("interaction"))
+        val marker="""@interaction ["choice","Direction?","A","B","C","D","E","F"]"""
+        val raw="$text\n\n$marker\n"
+        check(RoomInteraction.visible(raw)==text)
+        check(RoomInteraction.visible("$text\n@inter")==text)
+        check(!response("```\n$marker\n```").has("interaction"))
+        val saved=response(raw)
+        val log=org.json.JSONArray().put(saved)
+        val entries=MatsumotoDialogue.timeline(log)
+        check(entries.map{it.id}.distinct().size==3 && entries[1].message.getString("reply")==text)
+        val card=entries[2].card!!
+        check(card.getString("type")=="choice" && card.getJSONArray("fields").length()==7)
+        val id=entries.last().id
+        val plain=org.json.JSONArray(log.toString()).put(turn("next").put("preferenceProject","p").put("input","third"))
+        check("Direction?" in MatsumotoDialogue.foreground(plain,"next","",true))
+        check(!MatsumotoDialogue.answer(plain,"p",id,4,false,3))
+        check(!MatsumotoDialogue.answer(log,"else",id,4,false,3))
+        check(MatsumotoDialogue.answer(log,"p",id,4,false,3))
+        val reopened=org.json.JSONArray(log.toString())
+        check(!MatsumotoDialogue.answer(reopened,"p",id,4,false,4))
+        val input=reopened.getJSONObject(1)
+        check(input.getString("input")=="D" && input.getString("responseTo")==id)
+        check(input.getString("uid")==card.getString("answeredBy"))
+        check("Direction?" in MatsumotoDialogue.foreground(reopened,input.getString("uid"),"",true))
+        val multi=org.json.JSONArray().put(response(raw.replace("choice","multiple")))
+        check(MatsumotoDialogue.answer(multi,"p",id,5,false,3))
+        check(multi.getJSONObject(1).getString("input")=="A · C")
+        val tasks=org.json.JSONArray().put(response("""@interaction ["checklist","Read","Reply"]"""))
+        check(!MatsumotoDialogue.answer(tasks,"p",id,1,false,3))
+        check(MatsumotoDialogue.timeline(tasks).size==2)
+        val old=response(text).put("events",JSONObject().put(itemKey(parseItems(text)[1],1),1))
+        check(RoomInteraction.legacy(old).single()=="✓ discuss alternatives")
+    }
     val background=turn("event").put("event",JSONObject())
     val two=listOf(turn("a","active"),turn("b"),turn("c"))
     check(MatsumotoDialogue.runnable(listOf(background)+two)==listOf("a","b"))

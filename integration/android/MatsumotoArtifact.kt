@@ -97,7 +97,7 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
                 color=muted,fontSize=14.sp,lineHeight=21.sp)
         }else{
             val shape=RoundedCornerShape(16.dp)
-            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape).selectableGroup()){
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape).then(if(multi)Modifier else Modifier.selectableGroup())){
                 options.forEachIndexed{index,(number,label)->
                     if(index>0)HorizontalDivider(color=MatsuTone.line)
                     val chosen=marked(number)

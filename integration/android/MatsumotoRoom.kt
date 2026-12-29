@@ -65,6 +65,13 @@ internal object MatsumotoRoom:SideRoom {
         var room by remember(key){mutableStateOf(prefs.getString(roomKey,null)?:UUID.randomUUID().toString().also{
             check(prefs.edit().putString(roomKey,it).commit())
         })}
+        // SessionLog hashes identifiers and queues metadata only. Never log labels or prompts.
+        fun trace(row:JSONObject,stage:String,span:String=row.getString("uid"),count:Int=0,
+                  job:String=row.optString("job"),status:String="ok"){
+            val elapsed=(System.currentTimeMillis()-row.optLong("sent",System.currentTimeMillis())).coerceAtLeast(0)
+            SessionLog(project,room,job.ifBlank{row.getString("uid")}).skill(id)
+                .event("feedback",status,span,"room_"+stage,0,count,0,elapsed)
+        }
         val shareKey="shares.$room"
         var shares by remember(room){mutableStateOf(JSONArray(prefs.getString(shareKey,"[]")!!))}
         var discarding by remember(room){mutableStateOf(false)}
@@ -109,6 +116,7 @@ internal object MatsumotoRoom:SideRoom {
                 catch(_:Exception){note=MatsuText.share_open_error(zh)}
             }
         }
+        val openedAt=remember(room){System.currentTimeMillis()}
         val anchor="reading.$room"
         val scroll=remember(room){ScrollState(prefs.getInt(anchor,Int.MAX_VALUE))}
         val streams=remember(room){mutableStateMapOf<String,String>()}
@@ -150,6 +158,17 @@ internal object MatsumotoRoom:SideRoom {
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
             if(clearDraft)e.remove(draftKey).remove(anchor)
             if(!e.commit()){note=MatsuText.local_error(zh);return false}
+            if(list.length()>0){
+                val last=list.getJSONObject(list.length()-1)
+                if(last.optString("core")=="queued" && last.optString("uid")!=messages.optJSONObject(messages.length()-1)?.optString("uid")){
+                    trace(last,when{last.has("event")->"event";last.has("responseType")->last.getString("responseType");else->"text"},status="start")
+                    if(last.has("responseType")){
+                        val question=last.getString("responseTo")
+                        trace(last,"question",question)
+                        trace(last,"option","$question/"+last.getInt("option"))
+                    }
+                }
+            }
             if(remaining!=null)shares=remaining
             messages=list
             if(clearDraft)input=""
@@ -259,6 +278,7 @@ internal object MatsumotoRoom:SideRoom {
             }
             LaunchedEffect(port,room,uid){
                 var refused=0
+                var prepared=false
                 var faults=0
                 var resumingUntil=0L
                 while(port.current()){
@@ -284,6 +304,12 @@ internal object MatsumotoRoom:SideRoom {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read())}.getOrDefault("")
                                     MatsumotoDialogue.foreground(messages,uid,hint,fresh)
                                 }
+                                if(!prepared){
+                                    val answer=row.optString("choiceSnapshot")
+                                    trace(row,"context",count=guidance.length,status=if(row.has("responseType") &&
+                                        (answer.isBlank() || !guidance.contains(answer)))"error" else "ok")
+                                    prepared=true
+                                }
                                 port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")
                             }
                         if(reply==null && phase!="active"){
@@ -292,6 +318,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                         val receipt=checkNotNull(reply)
                         val state=MatsumotoDialogue.validate(row,receipt)
+                        if(phase!="active")trace(row,"routed",job=receipt.getString("job"))
                         // resumeTurn starts asynchronously. The first read can still be the old
                         // failed run. Poll the same identity without submitting the prompt again.
                         if(phase=="retry")resumingUntil=android.os.SystemClock.elapsedRealtime()+8000L
@@ -320,7 +347,7 @@ internal object MatsumotoRoom:SideRoom {
                                 if(state=="interrupted")receipt.optString("connectionIssue").takeIf{cause->
                                     cause in setOf("auth","network","timeout","model_unavailable")
                                 }?.let{cause->it.put("connectionIssue",cause)}
-                                if(text.isNotBlank())it.put("reply",text)
+                                if(text.isNotBlank() && !it.has("interaction"))it.put("reply",text)
                                 if(state!="active")it.put("answered",System.currentTimeMillis())
                             })
                         }
@@ -428,6 +455,15 @@ internal object MatsumotoRoom:SideRoom {
                     val shown=if(live)streams[uid].orEmpty() else answer
                     val card=entry.card
                     val interactive=card!=null
+                    val seen=remember(entry.id){mutableStateOf(false)}
+                    if(!seen.value && (shown.isNotBlank() || card!=null) && m.optLong("sent")>0 &&
+                        m.optLong("sent")>=openedAt){
+                        LaunchedEffect(entry.id){
+                            withFrameNanos { }
+                            trace(m,if(card==null)"visible" else "question",entry.id)
+                            seen.value=true
+                        }
+                    }
                     fun copyOriginal(){
                         actions=""
                         clipboard.setText(AnnotatedString(card?.getJSONArray("fields")?.let{fields->(0 until fields.length()).joinToString("\n"){fields.getString(it)}}?:answer))
@@ -437,14 +473,16 @@ internal object MatsumotoRoom:SideRoom {
                     if(m.optString("core")=="cancelled"){
                         Text(MatsuText.stopped(zh),color=MatsuTone.muted,fontSize=14.sp)
                     }
-                    if(card!=null)key(entry.id){
+                    if(card!=null){
                       Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
                         IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                             SkillIcon(icon,"M",Modifier.size(34.dp))
                         }
                         Spacer(Modifier.width(4.dp))
                         Box(Modifier.weight(1f).padding(end=12.dp)){
-                            MatsumotoArtifact(RoomInteraction.items(card),card.optJSONObject("events"),zh,uid==currentQuestion,{actions=entry.id}){field,value->
+                            val state=if(card.optString("type")=="multiple" && uid!=currentQuestion && !card.has("answeredBy"))
+                                null else card.optJSONObject("events")
+                            MatsumotoArtifact(RoomInteraction.items(card),state,zh,uid==currentQuestion,{actions=entry.id}){field,value->
                                 if(field=="submit"){
                                     if(port.current() && port.conversation.connected()){
                                         val list=JSONArray(messages.toString())

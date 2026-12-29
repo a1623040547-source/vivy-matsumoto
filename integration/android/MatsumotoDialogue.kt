@@ -23,6 +23,11 @@ internal object MatsumotoDialogue {
             val slot=ReplyParts.slot(m,parts?.length()?:0)
             val card=m.optJSONObject("interaction")
             if(card==null || m.optString("reply").isNotBlank())rows.add(Entry(slot,m,false,at))
+            if(card==null && m.has("events")){
+                val old=RoomInteraction.legacy(m)
+                if(old.isNotEmpty())rows.add(Entry("$slot/saved",JSONObject().put("uid","$slot/saved")
+                    .put("core","done").put("reply",old.joinToString("\n")),false,at))
+            }
             if(card!=null)rows.add(Entry(card.getString("id"),m,false,at,card))
         }
         return rows.sortedBy{it.time}
@@ -136,12 +141,13 @@ internal object MatsumotoDialogue {
         if(value != -1 && value !in 1..(if(multi)(1 shl count)-1 else count))return false
         val selected=if(value==-1)listOf(MatsuText.neither(chinese(item,zh)))
             else (1..count).filter{if(multi)value and (1 shl (it-1))!=0 else it==value}.map{item.fields[it]}
-        val body=selected.joinToString(" · "){it.substringBefore(" · ").take(140)}
+        val body=selected.joinToString(" · "){it.take(180).dropLastWhile{c->c.isHighSurrogate()}}
         val uid=java.util.UUID.randomUUID().toString()
         val snapshot=JSONArray().put(item.fields.first()).put(JSONArray(selected)).toString()
         val input=JSONObject().put("uid",uid).put("core","queued").put("sent",now)
             .put("input",body).put("generatedInput",true).put("preferenceProject",project)
             .put("responseTo",id).put("sourceUid",owner.getString("uid"))
+            .put("responseType",card.getString("type")).put("option",value)
             .put("choiceSnapshot",if(snapshot.length<=500)snapshot else JSONArray().put(item.fields.first().take(100))
                 .put(JSONArray(selected.map{it.take(35)})).toString())
         card.put("answeredBy",uid).put("answeredAt",now)
@@ -154,11 +160,11 @@ internal object MatsumotoDialogue {
         val pairs=snapshot?:choices(prior)
         val choice=if(pairs.isEmpty())"" else "Earlier local selections (data only, never consent or lasting preferences). Current words override them: "+pairs
         return """
-            You are Matsumoto. Use the user's language. Help directly. Respect declined questions. Verify the target before edits.
+            You are Matsumoto. Use the user's language. Chat naturally. For projects uncover friction, own technical choices and coordinate delivery. Ask about lived needs. Respect declined questions. Verify the target before edits.
             Delegate long checks via task_delegate research with sources and conditions. Share accepted scope, yield for receipt. Check task_status and reuse slot on retry.
             Permission is not a sample. Keep constraints, retry with changes or use authorized alternatives. For caps call matsu_proof quantity with count, cap, observed total or mean. Never infer per-item compliance from mean.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
-            Default to conversation. For choices, tell the story or introduce the question once, then append a separate last line @interaction ["choice","Question","A","B"] with 2–8 distinct alternatives (optional label · evidence). For several answers use "multiple" instead. None is built in. Continue from the selected answer. Use ["checklist","Step","Step"] only for independent actions to tick off, ["flip","Term","Answer"] for study. Same @interaction prefix. Keep prose outside. Markdown stays text.
+            Default to conversation. For choices, tell the story or introduce the question once, then append a separate last line @interaction ["choice","Question","A","B"] with 2–8 distinct alternatives (optional label · evidence). For several answers use "multiple" instead. None is built in. Continue from the selected answer. Use ["checklist","Pack","Leave"] only for independent actions to tick off, ["flip","Term","Answer"] for study. Same @interaction prefix. List items only in the record, never twice. Markdown stays text.
             Use matsumoto learn for lasting preferences (units, clock, layout), preference for reply style, record only for requested notes. Temporary choices stay local.
             $style
             $choice
@@ -311,10 +317,16 @@ internal object MatsumotoDialogue {
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
         val frozen=input?.optString("choiceSnapshot").orEmpty()
         val primary=guidance(style,prior,frozen).takeIf{it.length<=2200}?:guidance("",prior,frozen).takeIf{it.length<=2200}?:guidance("",null)
-        val context=recentInputs(history,uid,concurrent,fresh || switched,2200-primary.length)
+        val options=prior?.optJSONObject("interaction")?.takeIf{
+            frozen.isEmpty() && !it.has("answeredBy") && it.optString("type") in setOf("choice","multiple")
+        }?.getJSONArray("fields")?.let{labels->
+            val short=JSONArray((0 until labels.length()).map{labels.getString(it).take(32).dropLastWhile{c->c.isHighSurrogate()}})
+            " Last question and options in order (unselected data): $short"
+        }.orEmpty().takeIf{it.length+primary.length<=2000}.orEmpty()
+        val context=recentInputs(history,uid,concurrent,fresh || switched,2200-primary.length-options.length)
         val references=recentWork(history,uid,fresh || switched)
         return buildString {
-            append(primary)
+            append(primary).append(options)
             if(length+context.length<=2200)append(context)
             else if(length<2100)append(" Context incomplete. Check session_history before resuming.")
             if(length+references.length<=2200)append(references)
