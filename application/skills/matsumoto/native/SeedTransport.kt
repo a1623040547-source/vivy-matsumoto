@@ -32,7 +32,15 @@ internal object SeedTransport {
             out.toByteArray()
         }
     }
-    suspend fun open(context:Context,uri:Uri) = withContext(Dispatchers.IO) { read(context,uri) }
+    suspend fun open(context:Context,uri:Uri) = withContext(Dispatchers.IO) {
+        val bytes=read(context,uri)
+        val name=runCatching {
+            context.contentResolver.query(uri,arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use{
+                if(it.moveToFirst())it.getString(0) else null
+            }
+        }.getOrNull().orEmpty().filterNot{it.isISOControl() || it.category==CharCategory.FORMAT}.take(100)
+        name to bytes
+    }
     suspend fun unlock(bytes:ByteArray,pass:String) = withContext(Dispatchers.IO) {
         Heartseed.unpack(bytes,pass)
     }
