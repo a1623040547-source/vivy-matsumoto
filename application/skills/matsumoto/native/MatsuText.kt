@@ -100,7 +100,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     connect("Connect","连接"),
     connect_hint("Connect a model to chat. Your draft stays here.","连接模型后即可聊天，草稿会保留在这里。"),
     reconnect("Reconnect","重新连接"),
-    original_connection("This message belongs to another connection. Nothing was sent.","这条消息属于另一个连接，尚未发送。"),
+    original_connection("Couldn’t verify the original connection. Nothing was resent.","无法核验原连接，本次未重发。"),
     local_timeout("The local engine didn't start. Your message is saved.","本地引擎未能启动，消息已保存。"),
     switch_connection("Switch connection","切换连接"),
     access_denied("The model declined access.","模型服务拒绝了访问。"),
