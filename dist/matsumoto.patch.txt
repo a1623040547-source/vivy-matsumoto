@@ -404,10 +404,10 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a3fc9263315e95ba3d9d2f852cacc52116505fa5
+index 0000000000000000000000000000000000000000..ac60b3c11aa878c68c833506ef4c6019fa4f4fcf
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,142 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -478,12 +478,14 @@ index 0000000000000000000000000000000000000000..a3fc9263315e95ba3d9d2f852cacc521
 +    val target=remember(host){projectLabel(host.skills.target())}
 +    val votes=s.optJSONArray("votes")?:org.json.JSONArray()
 +    val enabled=s.optBoolean("enabled")
++    val saved=votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
++        s.optString("choice").isNotEmpty() || s.optString("feedback").isNotEmpty()
 +    Column(Modifier.fillMaxWidth()){
 +        MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
 +        HorizontalDivider(color=MatsuTone.line)
 +        DataRow("adjust",MatsuText.use_choices(zh),
 +            if(enabled)MatsuText.retention(zh)
-+            else if(votes.length()>0 || s.has("checks"))MatsuText.paused(zh)
++            else if(saved)MatsuText.paused(zh)
 +            else MatsuText.learn_choices(zh),toggle=enabled){
 +            edit{
 +                it.put("enabled",!enabled).put("privacyChange",System.currentTimeMillis()).remove("forecast")
@@ -492,7 +494,7 @@ index 0000000000000000000000000000000000000000..a3fc9263315e95ba3d9d2f852cacc521
 +            }
 +        }
 +        val mode=MatsuModel.communication(s,System.currentTimeMillis())
-+        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication")) {
++        if(saved) {
 +            TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
 +            if(show) {
 +                if(mode.isNotEmpty())TextButton(onClick={edit{it.put("privacyChange",System.currentTimeMillis()).remove("communication")}}){
@@ -550,7 +552,7 @@ index 0000000000000000000000000000000000000000..a3fc9263315e95ba3d9d2f852cacc521
 +}
 diff --git a/application/skills/matsumoto/native/MatsuModel.java b/application/skills/matsumoto/native/MatsuModel.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..70a3edd58e327f361c9b2fb8e12b34313f179dac
+index 0000000000000000000000000000000000000000..39de47ba968e5ca9e3b902f1d26419e7edf8096a
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuModel.java
 @@ -0,0 +1,176 @@
@@ -580,7 +582,7 @@ index 0000000000000000000000000000000000000000..70a3edd58e327f361c9b2fb8e12b3431
 +        for(int i=messages.length()-1;i>=0;i--){
 +            JSONObject row=messages.getJSONObject(i);
 +            if(row.has("event") || row.has("scheduled"))continue;
-+            if(row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
++            if(row.optBoolean("generatedInput") || row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
 +               !project.equals(row.optString("preferenceProject")) || !row.getString("input").contains(quote))
 +                throw new IllegalArgumentException();
 +            if(mode.equals("forget"))state.remove("communication");
@@ -655,7 +657,7 @@ index 0000000000000000000000000000000000000000..70a3edd58e327f361c9b2fb8e12b3431
 +    }
 +
 +    static void clear(JSONObject state) {
-+        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication"}) state.remove(field);
++        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication","choice","feedback"}) state.remove(field);
 +    }
 +
 +    static final class ReportError extends IllegalArgumentException {

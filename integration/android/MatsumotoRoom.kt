@@ -186,7 +186,10 @@ internal object MatsumotoRoom:SideRoom {
             missing=false
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             row.put("sent",System.currentTimeMillis()).put("preferenceProject",project)
-            if(share==null)MatsumotoDialogue.freezeChoices(messages,row)
+            if(share==null){
+                MatsumotoDialogue.freezeChoices(messages,row)
+                if(input.isBlank())row.put("generatedInput",true)
+            }
             val payload=share ?: files?.let{ShareDrafts.append(JSONArray(),it).getJSONObject(0)}
             if(payload!=null)row.put("shareId",payload.getString("id")).put("shared",JSONObject(payload.toString()).also{it.remove("text")})
             if(!persist(JSONArray(messages.toString()).put(row),share==null,share?.getString("id")))return

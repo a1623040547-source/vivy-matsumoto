@@ -32,7 +32,10 @@ public class MatsuModelTest {
     chat.getJSONObject(1).put("shareId","other");
     try{MatsuModel.preference(clean,chat,"v","p","brief","plain",now+3);throw new AssertionError();}catch(IllegalArgumentException ok){}
     chat.getJSONObject(1).remove("shareId");
-    MatsuModel.clear(clean);check(!clean.has("communication"));
+    chat.getJSONObject(1).put("generatedInput",true);
+    try{MatsuModel.preference(clean,chat,"v","p","brief","plain",now+3);throw new AssertionError();}catch(IllegalArgumentException ok){}
+    clean.put("choice","A").put("feedback","past");
+    MatsuModel.clear(clean);check(!clean.has("communication") && !clean.has("choice") && !clean.has("feedback"));
     JSONObject plain=report(0), target=new JSONObject();
     plain.remove("b");
     try{MatsuModel.publish(target,plain);throw new AssertionError();}catch(MatsuModel.ReportError ok){}

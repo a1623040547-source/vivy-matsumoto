@@ -24,7 +24,7 @@ public final class MatsuModel {
         for(int i=messages.length()-1;i>=0;i--){
             JSONObject row=messages.getJSONObject(i);
             if(row.has("event") || row.has("scheduled"))continue;
-            if(row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
+            if(row.optBoolean("generatedInput") || row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
                !project.equals(row.optString("preferenceProject")) || !row.getString("input").contains(quote))
                 throw new IllegalArgumentException();
             if(mode.equals("forget"))state.remove("communication");
@@ -99,7 +99,7 @@ public final class MatsuModel {
     }
 
     static void clear(JSONObject state) {
-        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication"}) state.remove(field);
+        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication","choice","feedback"}) state.remove(field);
     }
 
     static final class ReportError extends IllegalArgumentException {

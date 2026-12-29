@@ -68,12 +68,14 @@ internal fun projectLabel(target:JSONObject):String {
     val target=remember(host){projectLabel(host.skills.target())}
     val votes=s.optJSONArray("votes")?:org.json.JSONArray()
     val enabled=s.optBoolean("enabled")
+    val saved=votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
+        s.optString("choice").isNotEmpty() || s.optString("feedback").isNotEmpty()
     Column(Modifier.fillMaxWidth()){
         MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
         HorizontalDivider(color=MatsuTone.line)
         DataRow("adjust",MatsuText.use_choices(zh),
             if(enabled)MatsuText.retention(zh)
-            else if(votes.length()>0 || s.has("checks"))MatsuText.paused(zh)
+            else if(saved)MatsuText.paused(zh)
             else MatsuText.learn_choices(zh),toggle=enabled){
             edit{
                 it.put("enabled",!enabled).put("privacyChange",System.currentTimeMillis()).remove("forecast")
@@ -82,7 +84,7 @@ internal fun projectLabel(target:JSONObject):String {
             }
         }
         val mode=MatsuModel.communication(s,System.currentTimeMillis())
-        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication")) {
+        if(saved) {
             TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
             if(show) {
                 if(mode.isNotEmpty())TextButton(onClick={edit{it.put("privacyChange",System.currentTimeMillis()).remove("communication")}}){
