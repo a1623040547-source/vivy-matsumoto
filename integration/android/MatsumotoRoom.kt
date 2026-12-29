@@ -70,7 +70,20 @@ internal object MatsumotoRoom:SideRoom {
         var discarding by remember(room){mutableStateOf(false)}
         val share=shares.optJSONObject(0)
         // The host owns bytes, grants and the draft revision. Freeze only its id and display metadata.
-        val picked by remember(port,room){port.attachmentDraft(room)}.collectAsState(initial=null)
+        var picked by remember(port,room){mutableStateOf<JSONObject?>(null)}
+        var loadFailed by remember(port,room){mutableStateOf(false)}
+        var loading by remember(port,room){mutableStateOf(true)}
+        var reload by remember(port,room){mutableIntStateOf(0)}
+        LaunchedEffect(port,room,reload){
+            try {
+                port.attachmentDraft(room).collect { value->
+                    picked=value
+                    loading=false
+                }
+            }catch(c:CancellationException){throw c}
+            catch(_:Exception){loadFailed=true;loading=false}
+        }
+        val blocked=share==null && (loading || loadFailed)
         val picking=port.pickingAttachments(room)
         val outgoing=remember(messages,picked,share){
             if(share!=null)null else ShareDrafts.unsent(messages,picked)
@@ -162,7 +175,7 @@ internal object MatsumotoRoom:SideRoom {
         val draftQuestion=remember(messages,project,share){if(share==null)MatsumotoDialogue.latestInput(messages,project) else null}
         val selection=remember(draftQuestion,zh){MatsumotoDialogue.pendingLabels(draftQuestion,zh)}
         fun send(){
-            if(discarding || port.pickingAttachments(room))return
+            if(blocked || discarding || port.pickingAttachments(room))return
             val files=if(share!=null)null else ShareDrafts.unsent(messages,picked)
             if(files?.optString("id")!=outgoing?.optString("id"))return
             val body=if(share==null)input.trim().ifBlank{selection.ifBlank{if(files!=null)MatsuText.inspect_files(zh) else ""}} else share.getString("text").trim().ifBlank{
@@ -311,11 +324,42 @@ internal object MatsumotoRoom:SideRoom {
             }
         }
         val scope=rememberCoroutineScope()
+        var returning by remember(room){mutableStateOf(false)}
+        fun returnFiles(uid:String,id:String){
+            if(returning)return
+            returning=true
+            val origin=room
+            scope.launch {
+                try {
+                    val receipt=port.agentTurn(origin,uid)
+                    if(!port.attachedHere() || origin!=room || picked?.optString("id")!=id)return@launch
+                    val copy=JSONArray(messages.toString())
+                    val index=(0 until copy.length()).singleOrNull{copy.getJSONObject(it).optString("uid")==uid}?:return@launch
+                    val failed=copy.getJSONObject(index)
+                    if(failed.optString("core")!="interrupted" || failed.has("job") || failed.optString("shareId")!=id)return@launch
+                    if(receipt!=null){
+                        MatsumotoDialogue.validate(failed,receipt)
+                        failed.put("core","active").put("job",receipt.getString("job")).put("thread",receipt.getString("thread"))
+                        persist(copy)
+                    }else{
+                        // A later draft belongs to the user. Never overwrite it, or pair its text with the old files.
+                        if(input.isNotBlank()){note=MatsuText.keep_draft(zh);return@launch}
+                        copy.remove(index)
+                        val text=failed.optString("input")
+                        if(prefs.edit().putString(key,copy.toString()).putString(draftKey,text).commit()){
+                            messages=copy;input=text
+                        }else note=MatsuText.local_error(zh)
+                    }
+                }catch(c:CancellationException){throw c}
+                catch(_:Exception){note=MatsuText.share_check(zh)}
+                finally{returning=false}
+            }
+        }
         var checking by remember{mutableStateOf(false)}
         fun details(){
             focus.clearFocus()
             host.pages.open(MatsuText.privacy(zh)){page->
-                MatsuData(host,zh,if(messages.length()>0 && !hasPending && shares.length()==0 && !picking && picked==null){ { page.dismiss();confirm=true } }else null)
+                MatsuData(host,zh,if(messages.length()>0 && !hasPending && !blocked && shares.length()==0 && !picking && picked==null){ { page.dismiss();confirm=true } }else null)
             }
         }
         Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -336,7 +380,7 @@ internal object MatsumotoRoom:SideRoom {
                         checking=true
                         scope.launch {
                             try {
-                                if(next()!=null || !port.canClearRoom(room) || next()!=null || shares.length()>0 || picked!=null || port.pickingAttachments(room)){
+                                if(next()!=null || !port.canClearRoom(room) || next()!=null || blocked || shares.length()>0 || picked!=null || port.pickingAttachments(room)){
                                     note=MatsuText.active_work(zh)
                                 }else{
                                     val fresh=UUID.randomUUID().toString()
@@ -424,6 +468,12 @@ internal object MatsumotoRoom:SideRoom {
                             }
                         }
                     }
+                    if(m.optString("core")=="interrupted" && !m.has("job") && m.has("shareId") &&
+                        picked?.optString("id")==m.getString("shareId") && !blocked && share==null){
+                        TextButton(onClick={returnFiles(uid,m.getString("shareId"))},enabled=!returning){
+                            Text(MatsuText.edit_unsent(zh),color=ink)
+                        }
+                    }
                     if(m.optString("core")=="interrupted" && !missing && MatsumotoDialogue.canContinue(m,project)){
                         val issue=m.optString("connectionIssue")
                         val explanation=when(issue){
@@ -479,7 +529,11 @@ internal object MatsumotoRoom:SideRoom {
                     }
                 }
             }
-            if(share==null && !transferring)port.AttachmentStrip(room,outgoing,zh,enabled=!picking)
+            if(loadFailed && share==null)Row(verticalAlignment=Alignment.CenterVertically){
+                Text(MatsuText.share_open_error(zh),Modifier.weight(1f),color=MatsuTone.muted)
+                TextButton(onClick={loading=true;loadFailed=false;reload++}){Text(MatsuText.retry(zh),color=ink)}
+            }
+            if(!blocked && share==null && !transferring)port.AttachmentStrip(room,outgoing,zh,enabled=!picking)
             if(selection.isNotEmpty() && draftQuestion!=null){
                 Row(Modifier.fillMaxWidth().padding(start=16.dp),verticalAlignment=Alignment.CenterVertically){
                     Glyph("check",ink,Modifier.size(16.dp))
@@ -502,8 +556,8 @@ internal object MatsumotoRoom:SideRoom {
                             saveShares(list)
                         }
                     }else note=MatsuText.message_limit(zh)
-                },{send()},hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!discarding && !missing && !picking,
-                    attach=if(share==null){{port.AttachmentButton(room,zh,enabled=!picking && !transferring)}}else null)
+                },{send()},hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
+                    attach=if(share==null){{port.AttachmentButton(room,zh,enabled=!blocked && !picking && !transferring)}}else null)
             }
         }
     }

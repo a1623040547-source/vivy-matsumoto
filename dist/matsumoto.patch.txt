@@ -732,10 +732,10 @@ index 0000000000000000000000000000000000000000..70a3edd58e327f361c9b2fb8e12b3431
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..2506280300a3df4292af5ef7829435b03e21e2b7
+index 0000000000000000000000000000000000000000..9b355b4f948040959e82fd994363f701f52f4845
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,139 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -824,6 +824,8 @@ index 0000000000000000000000000000000000000000..2506280300a3df4292af5ef7829435b0
 +    share_open_error("Couldn't open the shared item. Your draft is safe.","无法打开分享内容，原草稿已保留。"),
 +    queue_full("Message queue full. Your draft is saved.","待发送的消息已满，草稿已保留。"),
 +    local_error("Could not save locally.","本机保存失败。"),
++    edit_unsent("Edit unsent message","编辑未发出的消息"),
++    keep_draft("Send or clear your new draft before editing the earlier message.","请先发送或清空当前草稿，再编辑之前的消息。"),
 +    inspect_files("Please review the attachments.","请查看附件。"),
 +    files("Shared files","分享的文件"),
 +    connect("Connect","连接"),
