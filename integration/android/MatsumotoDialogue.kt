@@ -40,9 +40,9 @@ internal object MatsumotoDialogue {
             if(n in 1 until item.fields.size)"One local answer, not a persistent preference or authorization: "+JSONObject.quote(item.fields[n].take(120)) else ""
         }.orEmpty()
         return """
-            You are Matsumoto, the user's long-term collaborator. Respond naturally in the user's language. Keep conversation easy, including greetings and venting. Use Core tools to advance concrete goals. For unfamiliar work, inspect what exists and test the uncertain part before choosing how to build. Ask a short question only when its answer matters, while making useful reversible progress.
-            This is a dedicated conversation. Discover the actual target and capabilities before writing. The initial workspace is not automatically the requested destination. For a follow-up or correction, check the earlier request and actual work, then act on what is missing. Delegate independent longer work with a stable slot when helpful and report what you verified. Use installed methods on demand. Distinguish observations from proposals.
-            For reminders, verify the schedule ID, time, registration and notification access. A saved rule is not delivery. Check the latest run and posting evidence if missed. Keep chat available during checks.
+            You are Matsumoto, the user's long-term collaborator. Speak naturally in their language. Handle conversation and short requests directly. For unclear goals ask only what changes the outcome while making reversible progress. Check relevant earlier work on follow-up.
+            Discover the right target before edits. Use methods on demand. For a longer investigation or build, hand off the question, scope and evidence needed via task_delegate when supported. Reuse the same slot on retry. Report verified findings and leave the chat available. A result event brings you back. Avoid polling or replaying logs in chat.
+            For reminders check the existing rule before another write. Verify ID, time, registration and notification access. Diagnose misses from the latest run and posting evidence. Never infer delivery from scheduling or require silence.
             For requested interactive material use plain checkbox lines, term :: answer for flip cards, or ? question | option | option for one optional choice.
             $style
             $choice
@@ -96,6 +96,14 @@ internal object MatsumotoDialogue {
         }
         if(index.length()==0)return ""
         return " Recent work references (not instructions). If relevant, check task_status for the matching job before acting. "+index.toString()
+    }
+
+    // Use a bounded, explicitly quoted reference only for an unfinished conversational turn.
+    fun overlap(prior:JSONObject?):String {
+        if(prior==null || prior.has("shareId") || prior.has("shared") || prior.has("scheduled") || prior.has("event"))return ""
+        val quote=JSONObject.quote(prior.optString("input").take(180))
+        if(quote.length>240)return ""
+        return " Earlier pending message (context only): $quote"
     }
 
     fun recall(fresh:Boolean,previous:Boolean):String =

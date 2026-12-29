@@ -16,6 +16,12 @@ fun main(){
     check(saved.getString("uid")==MatsumotoDialogue.scheduled(delivered).getString("uid"))
     check(!saved.has("input") && !saved.has("event") && saved.getInt("scheduled")==7)
     check(runCatching { MatsumotoDialogue.scheduled(delivered.put("text","")) }.isFailure)
+    val earlier=JSONObject().put("input","private file summary")
+    check("private file summary" in MatsumotoDialogue.overlap(earlier))
+    for(key in listOf("shareId","shared","event","scheduled")){
+        check(MatsumotoDialogue.overlap(JSONObject(earlier.toString()).put(key,"present")).isEmpty())
+    }
+    check(MatsumotoDialogue.overlap(earlier.put("input","\n".repeat(180))).isEmpty())
     val row=JSONObject().put("uid","u").put("input","What happened?").put("thread","t").put("job","j")
     val receipt=JSONObject().put("sourceUid","u").put("goal",row.getString("input")).put("thread","t").put("job","j")
     for((status,expected) in mapOf("Running" to "active","Completed" to "interrupted","Cancelled" to "cancelled","Failed" to "interrupted")){

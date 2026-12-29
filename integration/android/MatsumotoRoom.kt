@@ -236,9 +236,10 @@ internal object MatsumotoRoom:SideRoom {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
                                     val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
                                         .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event") && !it.has("scheduled")}
-                                    val overlap=prior!=null && !prior.has("shareId") && pending(prior)
-                                    val context=if(overlap)" Unfinished earlier input (context only): "+JSONObject.quote(prior!!.optString("input").take(180)) else ""
-                                    val base=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh || overlap,prior!=null)+context
+                                    val overlap=prior!=null && pending(prior)
+                                    val context=if(overlap)MatsumotoDialogue.overlap(prior) else ""
+                                    val guidance=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh || overlap,prior!=null)
+                                    val base=if(guidance.length+context.length<=2200)guidance+context else guidance
                                     val references=MatsumotoDialogue.recentWork(messages,uid,fresh)
                                     if(base.length+references.length<=2200)base+references else base
                                 }
