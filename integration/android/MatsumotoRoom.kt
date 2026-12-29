@@ -155,11 +155,14 @@ internal object MatsumotoRoom:SideRoom {
                 WorkReferences.retire(room,row){k,v->e.putString(k,v)}
             }
             if(!trimmed){note=MatsuText.queue_full(zh);return false}
-            e.putString(key,list.toString()).putBoolean(metKey,true)
             if(event!=null){
                 val bound=owner?:WorkReferences.owner(room,event){prefs.getString(it,null)}
-                if(!bound.isNullOrBlank())WorkReferences.append(room,bound,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
+                if(!bound.isNullOrBlank()){
+                    list.getJSONObject(list.length()-1).put("preferenceProject",bound)
+                    WorkReferences.append(room,bound,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
+                }
             }
+            e.putString(key,list.toString()).putBoolean(metKey,true)
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
             if(clearDraft)e.remove(draftKey).remove(anchor)

@@ -117,6 +117,14 @@ fun main(){
         repeat(2){MatsumotoDialogue.attachComparisons(owner,publication)}
         val rows=org.json.JSONArray().put(owner)
         val entry=MatsumotoDialogue.timeline(rows).single{it.comparison!=null}
+        val background=turn(uuid(),"done").put("event",JSONObject()).put("preferenceProject","studio")
+            .put("reply","""@interaction ["choice","Try it?","Now","Later"]""")
+        RoomInteraction.finish(background)
+        val returned=org.json.JSONArray().put(background)
+        val question=background.getJSONObject("interaction").getString("id")
+        check(!MatsumotoDialogue.answer(returned,"elsewhere",question,1,false,10))
+        check(MatsumotoDialogue.answer(returned,"studio",question,2,false,10))
+        check(returned.getJSONObject(1).getString("input")=="Later")
         val images=org.json.JSONArray(listOf(a,b).map{JSONObject().put("id",it.getString("id"))
             .put("ref",it.getString("reference")).put("version",it.getString("version"))})
         val receipt=JSONObject().put("interaction",source.getString("id")).put("revision","r1")

@@ -89,7 +89,8 @@ internal object MatsumotoDialogue {
 
     fun latestInput(history:JSONArray,project:String):JSONObject? =
         (history.length()-1 downTo 0).asSequence().map{history.getJSONObject(it)}
-            .firstOrNull{!it.has("event") && !it.has("scheduled")}
+            .firstOrNull{!it.has("scheduled") && (!it.has("event") ||
+                it.has("interaction") && it.has("preferenceProject"))}
             ?.takeIf{it.optString("preferenceProject")==project && localTurn(it)}
 
     fun editable(body:String,key:String)=parseItems(body).withIndex().any{(i,item)->
@@ -177,7 +178,7 @@ internal object MatsumotoDialogue {
     // Core owns media access, version validation and rendering. Keep only the published
     // reference and the local answer, atomically with its queued turn.
     fun attachComparisons(row:JSONObject,published:JSONArray?) {
-        if(published==null || published.length()==0)return
+        if(published==null || published.length()==0 || !row.has("preferenceProject"))return
         val uid=row.getString("uid")
         val saved=row.optJSONArray("comparisons")?:JSONArray()
         for(i in 0 until published.length()){
