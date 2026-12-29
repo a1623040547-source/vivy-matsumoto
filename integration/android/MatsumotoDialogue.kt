@@ -24,6 +24,18 @@ internal object MatsumotoDialogue {
         return rows.sortedBy{it.time}
     }
 
+    // A long turn can outlive the recent UI window. Never evict a pending
+    // origin or reject a new message just because the oldest turn is active.
+    fun trimWindow(rows:JSONArray):Boolean {
+        while(rows.length()>64){
+            val i=(0 until rows.length()-1).firstOrNull{
+                rows.getJSONObject(it).optString("core") !in setOf("active","queued","retry")
+            }?:return false
+            rows.remove(i)
+        }
+        return true
+    }
+
     // Keep running work attached across recompositions. New receipts wait for human input to drain.
     fun runnable(rows:List<JSONObject>):List<String> {
         val active=rows.filter{it.optString("core")=="active"}
@@ -40,7 +52,7 @@ internal object MatsumotoDialogue {
             .put("result",receipt.getString("status")).put("reply",answer)
     }
 
-    // Only an authorized, consistent aggregate enters a turn. Never include a vote log.
+    // Only an explicit style enters a turn. A comparison applies to its own decision.
     fun style(state:JSONObject):String {
         if(!state.optBoolean("enabled"))return ""
         when(MatsuModel.communication(state,System.currentTimeMillis())){
@@ -48,15 +60,7 @@ internal object MatsumotoDialogue {
             "plain"->return "Prefer plain explanations unless asked otherwise."
             "detailed"->return "Prefer detailed replies unless asked otherwise."
         }
-        if(state.optString("choice").isNotEmpty())return ""
-        val model=state.optJSONObject("model")?:return ""
-        if(!model.optBoolean("consistent"))return ""
-        return when(model.optString("hint")){
-            "A" -> "Prefer plain explanations."
-            "B" -> "Offer relevant detail when useful."
-            "C" -> "Lead with the shortest useful answer."
-            else -> ""
-        }
+        return ""
     }
 
     // The picker is part of the local composer. A share-sheet payload has external authorship.
@@ -117,7 +121,7 @@ internal object MatsumotoDialogue {
         return """
             You are Matsumoto. Use the user's language. Help directly. Respect declined questions. Verify the target before edits.
             For extended source checks, delegate the question and request a source and applicable conditions per finding with task_delegate mode research if offered. After acceptance share what is being checked and yield for the event. Check task_status before a retry and reuse its slot.
-            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Keep known constraints. Retry only with a change. Check each limit at its stated granularity.
+            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Keep known constraints. Retry only with a change. Check each limit at its stated granularity. A mean alone cannot establish an individual maximum.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
             Optional: checkbox lines, term :: answer, or ? question | option | option. For comparisons use name · verified details in each option. Rejection is built in.
             When asked to keep or forget a reply style, use skill_call namespace matsumoto action preference with mode brief, detailed, plain or forget and quote the exact instruction in quote. Never save a temporary or ambiguous preference.
@@ -209,14 +213,17 @@ internal object MatsumotoDialogue {
         for(i in end-1 downTo 0){
             val row=history.getJSONObject(i)
             if(row.has("event") || row.has("scheduled"))continue
-            if(!localTurn(row) || row.optString("preferenceProject")!=project)break
+            val owner=row.optString("preferenceProject")
+            if(owner.isBlank())break
+            if(owner!=project)continue
+            if(!localTurn(row))break
             if(lines.isEmpty()){
                 selection=row.optString("choiceSnapshot")
                 completed=row.optString("core")=="done"
                 if(!concurrent && !completed && row.optString("core")!="interrupted")return ""
                 if(completed && !fresh){
                     val previous=(i-1 downTo 0).asSequence().map{history.getJSONObject(it)}
-                        .firstOrNull{!it.has("event") && !it.has("scheduled")}?:return ""
+                        .firstOrNull{!it.has("event") && !it.has("scheduled") && it.optString("preferenceProject")==project}?:return ""
                     val thread=row.optString("thread")
                     if(thread.isBlank() || thread==previous.optString("thread"))return ""
                 }
@@ -259,16 +266,18 @@ internal object MatsumotoDialogue {
         }
     }
     fun foreground(history:JSONArray,uid:String,style:String,fresh:Boolean):String {
-        val earlier=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
-            .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event") && !it.has("scheduled")}
-        val project=(0 until history.length()).map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}?.optString("preferenceProject").orEmpty()
+        val rows=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
+        val input=rows.firstOrNull{it.optString("uid")==uid}
+        val project=input?.optString("preferenceProject").orEmpty()
+        val earlier=rows.takeWhile{it.optString("uid")!=uid}
+            .lastOrNull{!it.has("event") && !it.has("scheduled")}
         val prior=earlier?.takeIf{it.optString("preferenceProject")==project}
+        val switched=earlier!=null && prior==null
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
-        val input=(0 until history.length()).asSequence().map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}
         val frozen=input?.optString("choiceSnapshot").orEmpty()
         val primary=guidance(style,prior,frozen).takeIf{it.length<=2200}?:guidance("",null)
-        val context=recentInputs(history,uid,concurrent,fresh,2200-primary.length)
-        val references=recentWork(history,uid,fresh)
+        val context=recentInputs(history,uid,concurrent,fresh || switched,2200-primary.length)
+        val references=recentWork(history,uid,fresh || switched)
         return buildString {
             append(primary)
             if(length+context.length<=2200)append(context)

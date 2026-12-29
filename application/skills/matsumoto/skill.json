@@ -37,9 +37,9 @@
   ],
   "actionSpecs": {
     "inspect": {
-      "description": "Get current project report, explicit feedback and optional aggregate. No raw history.",
+      "description": "Get current project report, explicit feedback and optional aggregate. styleEvidence is current unless style_revision requests a prior revision. Superseded evidence is historical only.",
       "effect": "read",
-      "fields": [],
+      "fields": ["style_revision"],
       "required": [],
       "outputs": {
         "data": "data"

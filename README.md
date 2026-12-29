@@ -8,7 +8,7 @@ Open Matsumoto from the sidebar in a compatible build with a configured connecti
 
 The device conversation follows you across Vivy chats. The first launch adopts only the selected legacy chat. Project choices remain scoped separately. Controlled Android tests covered two local projects and process recovery. Live routing accuracy, arbitrary references and always-on execution remain unverified.
 
-New local profiles learn by default. Explicit pauses survive upgrades. A project can retain a stated reply style, optional choices and measured checks for 90 days. Restores stay paused. Sharing from other apps requires its own permission. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
+New local profiles learn by default. Explicit pauses survive upgrades. New explicit project reply styles retain their source ID and revisions until removed. Unversioned legacy styles, optional comparisons and measured checks expire within 90 days. Comparisons never set a standing style. Restores stay paused. Sharing from other apps requires its own permission. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
 
 ## Development
 
@@ -33,6 +33,13 @@ javac -cp "$JSON_JAR" -d "$classes" application/skills/matsumoto/native/*.java t
 for suite in MatsuModelTest HeartseedTest SplitTest PracticeTest PracticeMethodTest ReplyPartsTest
 do
   java -cp "$classes:$JSON_JAR" app.vivy.android.$suite || exit 1
+done
+kotlinc -cp "$classes:$JSON_JAR" application/skills/matsumoto/native/{MatsuText,StyleHistory}.kt \
+  integration/android/{MatsumotoDialogue,MatsumotoItems}.kt tests/{CoreConversationTest,MemoryReplay}.kt -d "$classes/tests.jar"
+kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.CoreConversationTestKt
+for phase in write reopen
+do
+  kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.MemoryReplayKt "$phase" "$classes/profile.json" || exit 1
 done
 ```
 

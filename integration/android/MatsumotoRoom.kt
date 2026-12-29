@@ -133,10 +133,7 @@ internal object MatsumotoRoom:SideRoom {
         }
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
         fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null):Boolean{
-            while(list.length()>64){
-                if(pending(list.getJSONObject(0))){note=MatsuText.queue_full(zh);return false}
-                list.remove(0)
-            }
+            if(!MatsumotoDialogue.trimWindow(list)){note=MatsuText.queue_full(zh);return false}
             val e=prefs.edit().putString(key,list.toString())
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
@@ -272,7 +269,7 @@ internal object MatsumotoRoom:SideRoom {
                         val reply=if(bound!=null)bound else if(phase=="active")port.agentTurn(room,uid)
                             else {
                                 val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
-                                    val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
+                                    val hint=runCatching{MatsumotoDialogue.style(store.read())}.getOrDefault("")
                                     MatsumotoDialogue.foreground(messages,uid,hint,fresh)
                                 }
                                 port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")

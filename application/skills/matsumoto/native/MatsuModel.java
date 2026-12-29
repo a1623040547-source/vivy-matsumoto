@@ -24,11 +24,25 @@ public final class MatsuModel {
         for(int i=messages.length()-1;i>=0;i--){
             JSONObject row=messages.getJSONObject(i);
             if(row.has("event") || row.has("scheduled"))continue;
+            String owner=row.optString("preferenceProject");
+            if(!owner.isEmpty() && !owner.equals(project))continue;
             if(row.optBoolean("generatedInput") || row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
                !project.equals(row.optString("preferenceProject")) || !row.getString("input").contains(quote))
                 throw new IllegalArgumentException();
-            if(mode.equals("forget"))state.remove("communication");
-            else state.put("communication",new JSONObject().put("mode",mode).put("source",source).put("at",now));
+            long sent=row.getLong("sent");
+            JSONObject current=state.optJSONObject("communication");
+            int revision=current==null?0:current.optInt("revision");
+            if(sent>now)throw new IllegalArgumentException();
+            if(revision>0){
+                if(source.equals(current.optString("source")) && mode.equals(current.optString("mode")))return;
+                if(sent<=current.getLong("sent") || source.equals(current.optString("source")))
+                    throw new IllegalArgumentException();
+            }
+            if(mode.equals("forget")){
+                state.remove("communication");
+                state.put("privacyChange",now);
+            }else state.put("communication",new JSONObject().put("mode",mode).put("source",source)
+                    .put("sent",sent).put("at",now).put("revision",Math.addExact(revision,1)));
             return;
         }
         throw new IllegalArgumentException();
@@ -37,7 +51,7 @@ public final class MatsuModel {
     static String communication(JSONObject state,long now){
         JSONObject value=state.optJSONObject("communication");
         if(!state.optBoolean("enabled") || value==null || value.optLong("at")>now ||
-            now-value.optLong("at")>=90*DAY)return "";
+            (value.optInt("revision")==0 && now-value.optLong("at")>=90*DAY))return "";
         return value.optString("mode");
     }
 

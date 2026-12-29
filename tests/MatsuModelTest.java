@@ -28,7 +28,7 @@ public class MatsuModelTest {
       try{MatsuModel.preference(clean,chat,bad[0],bad[1],bad[2],"brief",now+2);throw new AssertionError();}catch(IllegalArgumentException ok){}
     }
     MatsuModel.preference(clean,chat,"v","p","brief","brief",now+2);
-    check(MatsuModel.communication(clean,now+3).equals("brief") && MatsuModel.communication(clean,now+91*day).isEmpty());
+    check(MatsuModel.communication(clean,now+3).equals("brief") && MatsuModel.communication(clean,now+91*day).equals("brief"));
     chat.getJSONObject(1).put("shareId","other");
     try{MatsuModel.preference(clean,chat,"v","p","brief","plain",now+3);throw new AssertionError();}catch(IllegalArgumentException ok){}
     chat.getJSONObject(1).remove("shareId");

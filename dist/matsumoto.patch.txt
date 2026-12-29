@@ -404,10 +404,10 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ac60b3c11aa878c68c833506ef4c6019fa4f4fcf
+index 0000000000000000000000000000000000000000..80522529f475910bcc97441d03f990e0b48680eb
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,143 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -493,7 +493,8 @@ index 0000000000000000000000000000000000000000..ac60b3c11aa878c68c833506ef4c6019
 +                if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
 +            }
 +        }
-+        val mode=MatsuModel.communication(s,System.currentTimeMillis())
++        // Pausing prevents application, not inspection or erasure by the owner.
++        val mode=s.optJSONObject("communication")?.optString("mode").orEmpty()
 +        if(saved) {
 +            TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
 +            if(show) {
@@ -552,10 +553,10 @@ index 0000000000000000000000000000000000000000..ac60b3c11aa878c68c833506ef4c6019
 +}
 diff --git a/application/skills/matsumoto/native/MatsuModel.java b/application/skills/matsumoto/native/MatsuModel.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..39de47ba968e5ca9e3b902f1d26419e7edf8096a
+index 0000000000000000000000000000000000000000..71411b906b238a1e11609ea2755d7be77036e85a
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuModel.java
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,190 @@
 +package app.vivy.android;
 +
 +import org.json.*;
@@ -582,11 +583,25 @@ index 0000000000000000000000000000000000000000..39de47ba968e5ca9e3b902f1d26419e7
 +        for(int i=messages.length()-1;i>=0;i--){
 +            JSONObject row=messages.getJSONObject(i);
 +            if(row.has("event") || row.has("scheduled"))continue;
++            String owner=row.optString("preferenceProject");
++            if(!owner.isEmpty() && !owner.equals(project))continue;
 +            if(row.optBoolean("generatedInput") || row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
 +               !project.equals(row.optString("preferenceProject")) || !row.getString("input").contains(quote))
 +                throw new IllegalArgumentException();
-+            if(mode.equals("forget"))state.remove("communication");
-+            else state.put("communication",new JSONObject().put("mode",mode).put("source",source).put("at",now));
++            long sent=row.getLong("sent");
++            JSONObject current=state.optJSONObject("communication");
++            int revision=current==null?0:current.optInt("revision");
++            if(sent>now)throw new IllegalArgumentException();
++            if(revision>0){
++                if(source.equals(current.optString("source")) && mode.equals(current.optString("mode")))return;
++                if(sent<=current.getLong("sent") || source.equals(current.optString("source")))
++                    throw new IllegalArgumentException();
++            }
++            if(mode.equals("forget")){
++                state.remove("communication");
++                state.put("privacyChange",now);
++            }else state.put("communication",new JSONObject().put("mode",mode).put("source",source)
++                    .put("sent",sent).put("at",now).put("revision",Math.addExact(revision,1)));
 +            return;
 +        }
 +        throw new IllegalArgumentException();
@@ -595,7 +610,7 @@ index 0000000000000000000000000000000000000000..39de47ba968e5ca9e3b902f1d26419e7
 +    static String communication(JSONObject state,long now){
 +        JSONObject value=state.optJSONObject("communication");
 +        if(!state.optBoolean("enabled") || value==null || value.optLong("at")>now ||
-+            now-value.optLong("at")>=90*DAY)return "";
++            (value.optInt("revision")==0 && now-value.optLong("at")>=90*DAY))return "";
 +        return value.optString("mode");
 +    }
 +
@@ -734,7 +749,7 @@ index 0000000000000000000000000000000000000000..39de47ba968e5ca9e3b902f1d26419e7
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b355b4f948040959e82fd994363f701f52f4845
+index 0000000000000000000000000000000000000000..2b95e105daed112b13cab6204b0f21cd3bbc6721
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
 @@ -0,0 +1,139 @@
@@ -749,7 +764,7 @@ index 0000000000000000000000000000000000000000..9b355b4f948040959e82fd994363f701
 +    short_replies("Concise replies","简短回答"),
 +    full_replies("Detailed replies","详细回答"),
 +    plain_replies("Plain language","通俗表达"),
-+    retention("Use your stated reply style, comparisons and checks here for 90 days.","在本项目参考你明确的回复偏好、比较与核验结果，保留 90 天。"),
++    retention("Keep your stated reply style and revisions until removed. Comparisons and checks last 90 days.","明确保存的回复偏好和修订保留至删除。比较与核验保留 90 天。"),
 +    paused("Saved choices are paused.","已保留记录，暂不使用。"),
 +    learn_choices("Learn from explicit comparisons and project checks.","参考你主动比较的方案和项目核验结果。"),
 +    hide_choices("Hide saved items","收起记录"),
@@ -897,10 +912,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..5c33dcb20dfcec49597fb685b06f1027eee2aa0a
+index 0000000000000000000000000000000000000000..4548b580c7ecd035cb4538b55236ca134e6c9f15
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,206 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -937,10 +952,19 @@ index 0000000000000000000000000000000000000000..5c33dcb20dfcec49597fb685b06f1027
 +        require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
 +        val s=read()
 +        check(s.optInt("revision")==revision)
++        val before=s.optJSONObject("communication")
 +        change(s)
 +        s.put("revision",revision+1)
-+        check(prefs.edit().putString(key,s.toString()).commit())
++        val editor=prefs.edit()
++        StyleHistory.change(key,before,s.optJSONObject("communication")) { k,value ->
++            if(value==null)editor.remove(k) else editor.putString(k,value)
++        }
++        check(editor.putString(key,s.toString()).commit())
 +        return s
++    }
++    fun evidence(s:JSONObject,revision:Int):JSONObject? {
++        require(scope()==key)
++        return StyleHistory.lookup(key,s,revision,System.currentTimeMillis()){prefs.getString(it,null)}
 +    }
 +    fun collect():JSONObject {
 +        val s=read(cleanup=true)
@@ -1008,10 +1032,16 @@ index 0000000000000000000000000000000000000000..5c33dcb20dfcec49597fb685b06f1027
 +                "preference" -> {
 +                    val source=checkNotNull(guide.roomMessageId())
 +                    val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
-+                    val project=host.skills.target().getString("id")
++                    val target=host.skills.target()
++                    val project=target.getString("id")
 +                    store.edit(store.read().optInt("revision")){
 +                        MatsuModel.preference(it,messages,source,project,
 +                            request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
++                        val current=it.optJSONObject("communication")
++                        if(current!=null && !current.has("seq")){
++                            current.put("seq",guide.messageSeq)
++                            current.put("workspaceRevision",target.optString("revision"))
++                        }
 +                    }
 +                }
 +                "inspect" -> store.read()
@@ -1077,6 +1107,7 @@ index 0000000000000000000000000000000000000000..5c33dcb20dfcec49597fb685b06f1027
 +                            if(index.length()>0)put("topics",index)
 +                        }
 +                    }
++                    if(op=="inspect")put("styleEvidence",store.evidence(s,if(request.has("style_revision"))request.getInt("style_revision") else 0))
 +                    if(active) put("cycle",s.optString("cycle")).put("schedule",s.optInt("schedule",-1))
 +                    if(op=="preference" || op=="inspect")put("communication",MatsuModel.communication(s,System.currentTimeMillis()))
 +                    if(s.optBoolean("enabled")) put("estimate",s.optJSONObject("model"))
@@ -1093,7 +1124,7 @@ index 0000000000000000000000000000000000000000..5c33dcb20dfcec49597fb685b06f1027
 +}
 diff --git a/application/skills/matsumoto/native/Practice.java b/application/skills/matsumoto/native/Practice.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..a59b848831041ff5557a7e2d0a35b32e3c890ed4
+index 0000000000000000000000000000000000000000..744393e21230d7c6468edbdcf275426f24164fb2
 --- /dev/null
 +++ b/application/skills/matsumoto/native/Practice.java
 @@ -0,0 +1,144 @@
@@ -1190,7 +1221,7 @@ index 0000000000000000000000000000000000000000..a59b848831041ff5557a7e2d0a35b32e
 +    static boolean prune(JSONObject state,long now)throws JSONException{
 +        boolean changed=false;
 +        JSONObject mode=state.optJSONObject("communication");
-+        if(mode!=null && (mode.optLong("at")<=now-LIFE || mode.optLong("at")>now)){
++        if(mode!=null && mode.optInt("revision")==0 && (mode.optLong("at")<=now-LIFE || mode.optLong("at")>now)){
 +            state.remove("communication");
 +            changed=true;
 +        }
@@ -1589,6 +1620,43 @@ index 0000000000000000000000000000000000000000..80633e7dcca1a693531fad7de6f4480a
 +        Heartseed.unpack(bytes,pass)
 +    }
 +}
+diff --git a/application/skills/matsumoto/native/StyleHistory.kt b/application/skills/matsumoto/native/StyleHistory.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..7a00ee659b9965334e4cf9dfb4923a9190d5b410
+--- /dev/null
++++ b/application/skills/matsumoto/native/StyleHistory.kt
+@@ -0,0 +1,31 @@
++package app.vivy.android
++
++import org.json.JSONObject
++
++/** Keep the current style on the project head. Archive only replaced revisions,
++ * in the same preferences transaction. Erasure removes the whole chain. */
++internal object StyleHistory {
++    private fun key(scope:String,n:Int)="styles.${scope.length}:$scope:$n"
++
++    fun change(scope:String,before:JSONObject?,after:JSONObject?,write:(String,String?)->Unit) {
++        val old=before?.optInt("revision") ?: 0
++        if(old==0)return
++        if(after==null) {
++            for(i in 1 until old)write(key(scope,i),null)
++        } else if(after.optInt("revision")!=old) {
++            require(after.getInt("revision")==old+1)
++            write(key(scope,old),before.toString())
++        }
++    }
++
++    fun lookup(scope:String,state:JSONObject,n:Int,now:Long,read:(String)->String?):JSONObject? {
++        if(MatsuModel.communication(state,now).isEmpty())return null
++        val head=state.getJSONObject("communication")
++        val latest=head.optInt("revision")
++        if(latest==0 || n !in 0..latest)return null
++        val current=n==0 || n==latest
++        val row=if(current)JSONObject(head.toString()) else JSONObject(read(key(scope,n)) ?: return null)
++        require(row.getInt("revision")==if(current)latest else n)
++        return row.put("status",if(current)"current" else "superseded")
++    }
++}
 diff --git a/application/skills/matsumoto/next_step.json b/application/skills/matsumoto/next_step.json
 new file mode 100644
 index 0000000000000000000000000000000000000000..d231922f050e3aee261b17654cb2a1e36ef6679a
@@ -1603,7 +1671,7 @@ index 0000000000000000000000000000000000000000..d231922f050e3aee261b17654cb2a1e3
 +}
 diff --git a/application/skills/matsumoto/skill.json b/application/skills/matsumoto/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d1ff44b4324d65f2aa206dfce23639ecd9a90af
+index 0000000000000000000000000000000000000000..89f22c1a95e8a58b35c6c07b74d66b0aecf6e6ec
 --- /dev/null
 +++ b/application/skills/matsumoto/skill.json
 @@ -0,0 +1,126 @@
@@ -1646,9 +1714,9 @@ index 0000000000000000000000000000000000000000..8d1ff44b4324d65f2aa206dfce23639e
 +  ],
 +  "actionSpecs": {
 +    "inspect": {
-+      "description": "Get current project report, explicit feedback and optional aggregate. No raw history.",
++      "description": "Get current project report, explicit feedback and optional aggregate. styleEvidence is current unless style_revision requests a prior revision. Superseded evidence is historical only.",
 +      "effect": "read",
-+      "fields": [],
++      "fields": ["style_revision"],
 +      "required": [],
 +      "outputs": {
 +        "data": "data"

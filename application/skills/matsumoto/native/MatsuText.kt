@@ -9,7 +9,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     short_replies("Concise replies","简短回答"),
     full_replies("Detailed replies","详细回答"),
     plain_replies("Plain language","通俗表达"),
-    retention("Use your stated reply style, comparisons and checks here for 90 days.","在本项目参考你明确的回复偏好、比较与核验结果，保留 90 天。"),
+    retention("Keep your stated reply style and revisions until removed. Comparisons and checks last 90 days.","明确保存的回复偏好和修订保留至删除。比较与核验保留 90 天。"),
     paused("Saved choices are paused.","已保留记录，暂不使用。"),
     learn_choices("Learn from explicit comparisons and project checks.","参考你主动比较的方案和项目核验结果。"),
     hide_choices("Hide saved items","收起记录"),

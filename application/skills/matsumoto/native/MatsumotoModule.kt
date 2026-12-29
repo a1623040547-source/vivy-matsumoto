@@ -34,10 +34,19 @@ internal class MatsuStore(private val host:Main) {
         require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
         val s=read()
         check(s.optInt("revision")==revision)
+        val before=s.optJSONObject("communication")
         change(s)
         s.put("revision",revision+1)
-        check(prefs.edit().putString(key,s.toString()).commit())
+        val editor=prefs.edit()
+        StyleHistory.change(key,before,s.optJSONObject("communication")) { k,value ->
+            if(value==null)editor.remove(k) else editor.putString(k,value)
+        }
+        check(editor.putString(key,s.toString()).commit())
         return s
+    }
+    fun evidence(s:JSONObject,revision:Int):JSONObject? {
+        require(scope()==key)
+        return StyleHistory.lookup(key,s,revision,System.currentTimeMillis()){prefs.getString(it,null)}
     }
     fun collect():JSONObject {
         val s=read(cleanup=true)
@@ -105,10 +114,16 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 "preference" -> {
                     val source=checkNotNull(guide.roomMessageId())
                     val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
-                    val project=host.skills.target().getString("id")
+                    val target=host.skills.target()
+                    val project=target.getString("id")
                     store.edit(store.read().optInt("revision")){
                         MatsuModel.preference(it,messages,source,project,
                             request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
+                        val current=it.optJSONObject("communication")
+                        if(current!=null && !current.has("seq")){
+                            current.put("seq",guide.messageSeq)
+                            current.put("workspaceRevision",target.optString("revision"))
+                        }
                     }
                 }
                 "inspect" -> store.read()
@@ -174,6 +189,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                             if(index.length()>0)put("topics",index)
                         }
                     }
+                    if(op=="inspect")put("styleEvidence",store.evidence(s,if(request.has("style_revision"))request.getInt("style_revision") else 0))
                     if(active) put("cycle",s.optString("cycle")).put("schedule",s.optInt("schedule",-1))
                     if(op=="preference" || op=="inspect")put("communication",MatsuModel.communication(s,System.currentTimeMillis()))
                     if(s.optBoolean("enabled")) put("estimate",s.optJSONObject("model"))

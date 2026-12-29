@@ -83,7 +83,8 @@ internal fun projectLabel(target:JSONObject):String {
                 if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
             }
         }
-        val mode=MatsuModel.communication(s,System.currentTimeMillis())
+        // Pausing prevents application, not inspection or erasure by the owner.
+        val mode=s.optJSONObject("communication")?.optString("mode").orEmpty()
         if(saved) {
             TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
             if(show) {

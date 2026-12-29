@@ -28,7 +28,7 @@ fun main(){
     }
     val state=JSONObject().put("model",JSONObject().put("hint","B").put("consistent",true))
     check(MatsumotoDialogue.style(state).isEmpty())
-    check(MatsumotoDialogue.style(state.put("enabled",true)).isNotBlank())
+    check(MatsumotoDialogue.style(state.put("enabled",true)).isEmpty())
     check(MatsumotoDialogue.style(state.put("choice","A")).isEmpty())
     val poll="? Pick | Sunrise | Sunset"
     val key=itemKey(parseItems(poll).single(),0)
