@@ -93,3 +93,14 @@ for(const [id,title,route,action] of [
   assert.equal(child({action:'describe',namespace:id,name:action}).name,action)
 }
 console.log('PASS independent product and review discovery, methods and active actions')
+const memory=JSON.parse(combined[path+'skill.json']).actionSpecs
+const proof=JSON.parse(combined[folder+'matsu_proof/skill.json']).actionSpecs
+const saved=convert('matsumoto','record',memory.record,{topic:'format',quote:'plain text',previous:0})
+assert.equal(saved.previous,'0')
+assert.throws(()=>convert('matsumoto','record',memory.record,{topic:'format',quote:'plain text'}))
+assert.equal(memory.recall.effect,'read')
+assert.equal(proof.quantity.effect,'read')
+const checked=convert('matsu_proof','quantity',proof.quantity,{count:3,cap:20,total:51,items:'17,17,17'})
+assert.equal(checked.total,'51')
+assert.equal(checked.items,undefined)
+console.log('PASS scoped notes CAS, read-only recall and quantitative input boundary')
