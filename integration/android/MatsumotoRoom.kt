@@ -234,25 +234,28 @@ internal object MatsumotoRoom:SideRoom {
         fun next()=waiting().firstOrNull()
         val hasPending=next()!=null
         // Independent from the composer and from receipt delivery. No synthetic user turn.
-        val quiet=messages.length()==0 && input.isEmpty() && !blocked && !picking && picked==null &&
+        val arrival=remember(port,room){messages}
+        val quiet=messages===arrival && !hasPending && input.isEmpty() && !blocked && !picking && picked==null &&
             share==null && !missing && !confirm
         LaunchedEffect(port,room,quiet){
-            if(!quiet || prefs.getBoolean(metKey,false))return@LaunchedEffect
+            if(!quiet)return@LaunchedEffect
+            val topic=MatsumotoDialogue.returnTopic(arrival,project,System.currentTimeMillis())
+            if(topic==null && (arrival.length()!=0 || prefs.getBoolean(metKey,false)))return@LaunchedEffect
             val origin=room
             fun idle()=origin==room && port.current() && view.isShown && port.conversation.visible() &&
-                port.conversation.connected() && messages.length()==0 && input.isEmpty() &&
-                picked==null && shares.length()==0 && !port.pickingAttachments(room) && !prefs.getBoolean(metKey,false)
+                port.conversation.connected() && messages===arrival && input.isEmpty() && !confirm &&
+                picked==null && shares.length()==0 && !port.pickingAttachments(room) &&
+                (topic!=null || !prefs.getBoolean(metKey,false))
             delay(650)
             if(!idle())return@LaunchedEffect
             try{
                 val style=MatsumotoDialogue.style(store.read())
-                val instructions=MatsumotoDialogue.introduction(Locale.getDefault().toLanguageTag(),style)
-                port.opening(origin,instructions,idle=::idle){uid,text->
+                val instructions=topic?.instructions(style)?:MatsumotoDialogue.introduction(Locale.getDefault().toLanguageTag(),style)
+                port.opening(origin,instructions,topic?.id.orEmpty(),idle=::idle){uid,text->
                     if(!idle())return@opening false
-                    val entry=MatsumotoDialogue.welcome(messages,uid,text,project,System.currentTimeMillis())
+                    val entry=MatsumotoDialogue.welcome(messages,uid,text,project,System.currentTimeMillis(),topic)
                         ?:return@opening false
-                    persist(JSONArray().put(entry))
-                }
+                    persist(JSONArray(messages.toString()).put(entry))
             }catch(c:CancellationException){throw c}
             catch(_:Exception){ /* A failed opener never takes ownership of the user's draft. */ }
         }

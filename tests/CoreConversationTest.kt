@@ -73,6 +73,37 @@ fun main(){
         check("Welcome from here" in MatsumotoDialogue.foreground(history,"next","",true))
         check(MatsumotoDialogue.welcome(history,"later","Late","p",4)==null)
     }
+    run {
+        val now=java.time.LocalDate.of(2026,5,3).atTime(10,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val h=3600000L
+        val source=turn("source","done").put("preferenceProject","p").put("input","Check print proofs")
+        val event=JSONObject().put("sourceUid","source").put("status","Answered")
+            .put("job",java.util.UUID.randomUUID().toString())
+        val receipt=MatsumotoDialogue.notice("room",event).put("core","done")
+            .put("reply","Two pages need bleed.").put("answered",now-16*h)
+        val history=org.json.JSONArray().put(source).put(receipt)
+        fun topic()=MatsumotoDialogue.returnTopic(history,"p",now)
+        val ready=checkNotNull(topic())
+        check(ready.instructions("").contains("Two pages") && ready.id==receipt.getString("uid"))
+        check(MatsumotoDialogue.returnTopic(history,"other",now)==null)
+        for(age in listOf(-1,2,8,74)){
+            receipt.put("answered",now-age*h)
+            check(topic()==null)
+        }
+        receipt.put("answered",now-16*h)
+        source.put("core","active")
+        check(topic()==null)
+        source.put("core","done")
+        event.put("status","Failed")
+        check(topic()==null)
+        event.put("status","Answered")
+        val follow=checkNotNull(MatsumotoDialogue.welcome(history,"welcome","Try narrower margins?","p",now,ready))
+        check(!follow.has("input") && follow.getString("follows")==ready.id)
+        val restart=org.json.JSONArray(history.toString()).put(follow)
+        check(MatsumotoDialogue.returnTopic(restart,"p",now+24*h)==null)
+        history.put(turn("interrupt"))
+        check(MatsumotoDialogue.welcome(history,"late","Too late","p",now,ready)==null)
+    }
     val background=turn("event").put("event",JSONObject())
     val two=listOf(turn("a","active"),turn("b"),turn("c"))
     check(MatsumotoDialogue.runnable(listOf(background)+two)==listOf("a","b"))
