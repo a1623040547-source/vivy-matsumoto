@@ -39,7 +39,7 @@ internal object MatsumotoDialogue {
         return when(r.getString("status")){
             "Running"->"active"
             "Cancelled"->"cancelled"
-            "Completed"->if(r.optString("text").isNotBlank())"done" else "interrupted"
+            "Completed","Answered","Activated","Draft saved","Exported"->if(r.optString("text").isNotBlank())"done" else "interrupted"
             else->"interrupted"
         }
     }
