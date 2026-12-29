@@ -9,8 +9,8 @@
   "nameZh": "交付验收",
   "icon": "icon.png",
   "iconSampling": "nearest",
-  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
-  "descriptionZh": "交付验收。按原始要求回读成品，检查修订前后应保留和应删除的内容。",
+  "description": "Check quantitative limits and inspect actual files for required and obsolete content.",
+  "descriptionZh": "核对数量限制，回读成品，检查修订前后应保留和应删除的内容。",
   "ui": {
     "home": "delivery",
     "pages": [
@@ -19,7 +19,8 @@
   },
   "actions": [
     "fingerprint_file",
-    "readback"
+    "readback",
+    "quantity"
   ],
   "actionSpecs": {
     "fingerprint_file": {
@@ -47,6 +48,24 @@
       "required": [
         "path",
         "include"
+      ],
+      "outputs": {
+        "data": "data"
+      }
+    },
+    "quantity": {
+      "description": "Compare individual, mean and total against one inclusive cap. Supply count and cap plus ONE exact total, mean or path to an existing project CSV row of nonnegative amounts. For per-unit limits check each. Never synthesize rows. File revision and digest establish identity, not truth.",
+      "effect": "read",
+      "fields": [
+        "count",
+        "cap",
+        "total",
+        "mean",
+        "path"
+      ],
+      "required": [
+        "count",
+        "cap"
       ],
       "outputs": {
         "data": "data"

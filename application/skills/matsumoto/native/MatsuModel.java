@@ -113,7 +113,7 @@ public final class MatsuModel {
     }
 
     static void clear(JSONObject state) {
-        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication","choice","feedback"}) state.remove(field);
+        for(String field:new String[]{"evidence","votes","model","forecast","pendingCheck","checks","communication","choice","feedback"}) state.remove(field);
     }
 
     static final class ReportError extends IllegalArgumentException {

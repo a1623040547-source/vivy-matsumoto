@@ -21,9 +21,9 @@ class PackageTest(unittest.TestCase):
                 manifest = json.loads((dest / 'skill.json').read_text())
                 self.assertEqual(manifest['id'], name)
                 expected = {
-                    'matsumoto': {'inspect', 'report', 'refresh', 'recurring', 'practice', 'preference'},
+                    'matsumoto': {'inspect', 'report', 'refresh', 'recurring', 'practice', 'preference', 'recall', 'record'},
                     'matsu_lens': {'compare', 'scope'},
-                    'matsu_proof': {'fingerprint_file', 'readback'},
+                    'matsu_proof': {'fingerprint_file', 'readback', 'quantity'},
                 }
                 self.assertCountEqual(manifest['actions'], expected[name])
                 self.assertEqual(set(manifest['actionSpecs']), expected[name])

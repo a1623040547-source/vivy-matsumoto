@@ -20,6 +20,56 @@ fun main(args:Array<String>) {
         MatsuModel.preference(s,JSONArray().put(msg),msg.getString("uid"),p,"use $mode",mode,msg.getLong("sent"))
         StyleHistory.change(p,before,s.optJSONObject("communication")){k,v->disk.put(k,v)}
     }
+    val evidenceFile=File(file.parentFile,"notes.json")
+    val savedNotes=if(args[0]=="write")JSONObject() else JSONObject(evidenceFile.readText())
+    for(p in projects){
+        val topic="delivery"
+        val value=if(p=="p")"print" else "audio"
+        val s=MatsuModel.load(savedNotes.optString(p,"{}"))
+        fun pin(i:Int,quote:String,previous:Int){
+            val rows=JSONArray().put(row(p,i,"Remember $quote"))
+            val expected=s.optJSONObject("evidence")?.let{JSONObject(it.toString())}
+            val entry=ProjectEvidence.record(s,rows,p,"$p-$i",JSONObject().put("topic",topic)
+                .put("quote",quote).put("previous",previous),today)
+            s.put("pendingEvidence",entry)
+            ProjectEvidence.changes(p,expected,s,topic){k,v->savedNotes.put(k,v)}
+            savedNotes.put(p,s.toString())
+        }
+        if(args[0]=="write"){
+            pin(0,"transcript",0)
+            pin(60,value,1)
+            check("transcript" !in s.toString())
+            continue
+        }
+        fun note(n:Int)=ProjectEvidence.read(s,topic,n){savedNotes.optString(ProjectEvidence.key(p,topic,it))}
+        check(note(0)!!.getString("quote")==value && note(0)!!.getString("source")=="$p-60")
+        check(note(1)!!.getString("status")=="superseded" && note(3)==null)
+        check(runCatching{pin(299,"stale",1)}.isFailure)
+        val selection=row(p,298,"use the red version").put("generatedInput",true).put("choiceSnapshot","red version")
+        val other=projects.first{it!=p}
+        fun receipt(id:String,status:String)=JSONObject().put("event",JSONObject().put("sourceUid","$id-297")
+            .put("job","job-$id").put("status",status))
+        val rows=JSONArray().put(row(p,297,"red cover").put("thread","first"))
+            .put(receipt(p,"failed")).put(row(other,297,"red private")).put(receipt(other,"done"))
+            .put(receipt(p,"done")).put(selection)
+        val add=JSONObject().put("topic",topic).put("quote","red").put("previous",2)
+        check(runCatching{ProjectEvidence.record(s,rows,p,"$p-298",add,today)}.isFailure)
+        rows.put(row(p,299,"red external").put("shareId","shared")).put(row(p,300,"Which?").put("thread","second"))
+        fun find()=ProjectEvidence.recent(s,rows,p,"$p-300","red")
+        val recent=find()
+        check(recent.length()==2 && recent.getJSONObject(0).getString("temporarySelection")=="red version")
+        check(recent.getJSONObject(1).getJSONArray("receipts").getJSONObject(0).getString("job")=="job-$p")
+        check(listOf("failed","private","external").none{it in recent.toString()})
+        check(note(0)!!.getString("quote")==value)
+        s.put("enabled",false)
+        check(note(0)==null && runCatching{find()}.isFailure)
+        val index=s.getJSONObject("evidence")
+        MatsuModel.clear(s)
+        ProjectEvidence.changes(p,index,s,null){k,v->savedNotes.put(k,v)}
+        check(!savedNotes.has(ProjectEvidence.key(p,topic,1)) && !savedNotes.has(ProjectEvidence.key(p,topic,2)))
+    }
+    if(args[0]=="write")evidenceFile.writeText(savedNotes.toString())
+    else println("Saved excerpts ${evidenceFile.length()} bytes; cross-thread receipt, supersession, temporary decision, scope, erasure passed")
     if(args[0]=="write"){
         val turns=JSONArray().put(row("p",0,"pending").put("core","active"))
         for(i in 0 until 300)for(p in projects){

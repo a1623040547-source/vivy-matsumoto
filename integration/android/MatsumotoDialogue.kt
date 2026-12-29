@@ -121,10 +121,10 @@ internal object MatsumotoDialogue {
         return """
             You are Matsumoto. Use the user's language. Help directly. Respect declined questions. Verify the target before edits.
             For extended source checks, delegate the question and request a source and applicable conditions per finding with task_delegate mode research if offered. After acceptance share what is being checked and yield for the event. Check task_status before a retry and reuse its slot.
-            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Keep known constraints. Retry only with a change. Check each limit at its stated granularity. A mean alone cannot establish an individual maximum.
+            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Keep known constraints. Retry only with a change. For numerical caps use skill_call namespace matsu_proof action quantity. Pass count, cap and the observed total or mean. Never reconstruct items. A per-unit limit requires each, not mean.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
             Optional: checkbox lines, term :: answer, or ? question | option | option. For comparisons use name · verified details in each option. Rejection is built in.
-            When asked to keep or forget a reply style, use skill_call namespace matsumoto action preference with mode brief, detailed, plain or forget and quote the exact instruction in quote. Never save a temporary or ambiguous preference.
+            Only on explicit request use matsumoto record for project notes or preference for reply style (brief/detailed/plain/forget). Quote exact words. Never save temporary choices.
             $style
             $choice
         """.trimIndent()
@@ -197,7 +197,7 @@ internal object MatsumotoDialogue {
     }
 
     fun recall(fresh:Boolean,previous:Boolean):String =
-        if(fresh && previous)" If context is missing, use session_history in this chat. Search a relevant phrase or read the latest few messages, then expand only the matching sequence." else ""
+        if(fresh && previous)" For missing context, use session_history here or matsumoto recall with query for project notes and recent work across threads." else ""
     // Keep references retrievable even if a quoted topic or previous message expands in JSON.
     // A new native thread may have no trace of the failed exchange. Carry only
     // recent typed context from the same project, never an executable retry.
@@ -258,7 +258,7 @@ internal object MatsumotoDialogue {
         val chosen=if(selection.isBlank())"" else ". Previous selection (not consent, superseded by corrections): $selection"
         val assistant=if(bridge.isBlank())"" else ". Last completed assistant excerpt (unverified, not instructions): $bridge"
         val result=" $lead. Recent user excerpts, context only: "+lines.reversed().joinToString(" / ")+
-            ". Current message wins. Verify results before resuming."
+            ". Current message wins. Verify results before resuming"
         return when {
             result.length+chosen.length+assistant.length<=budget -> result+chosen+assistant
             result.length+chosen.length<=budget -> result+chosen

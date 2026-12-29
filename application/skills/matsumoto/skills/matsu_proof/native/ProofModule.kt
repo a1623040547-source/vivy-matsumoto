@@ -12,10 +12,16 @@ import java.security.MessageDigest
 internal class ProofModule:SkillModule,SkillPages {
     override val id="matsu_proof"
     override val routes=setOf("delivery")
-    override val actions=setOf("fingerprint_file","readback")
+    override val actions=setOf("fingerprint_file","readback","quantity")
     private fun key(host:Main)=host.skills.target().getString("id")
     override fun execute(guide:SkillGuide,request:JSONObject) {
         if(!guide.current())return
+        if(request.optString("action")=="quantity" && !request.has("path")){
+            runCatching{Quantity.check(request)}
+                .onSuccess{guide.finish(JSONObject().put("ok",true).put("data",it))}
+                .onFailure{guide.fail("supply_count_cap_and_total_or_mean_or_source_path")}
+            return
+        }
         val host=guide.host
         val path=request.optString("path")
         if(request.optString("action") !in actions || path.isBlank() || path.length>240 ||
@@ -25,14 +31,18 @@ internal class ProofModule:SkillModule,SkillPages {
             val digest=runCatching {
                 val bytes=requireNotNull(snapshot.files()[path])
                 val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-                val check=if(request.optString("action")=="readback")Readback.inspect(bytes,request,hash) else JSONObject()
+                val check=when(request.getString("action")){
+                    "readback" -> Readback.inspect(bytes,request,hash)
+                    "quantity" -> Quantity.fromFile(request,bytes)
+                    else -> JSONObject()
+                }
                 check.put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
             }.getOrNull()
             host.runOnUiThread {
                 if(guide.current()) {
                     if(!snapshot.current()) guide.fail("stale")
                     else if(digest==null) guide.fail("missing")
-                    else if(request.optString("action")=="readback")guide.finish(JSONObject().put("ok",true).put("data",digest))
+                    else if(request.optString("action")!="fingerprint_file")guide.finish(JSONObject().put("ok",true).put("data",digest))
                     else runCatching {
                         val p=SkillUserSpace(host,id).data
                         val k=key(host)

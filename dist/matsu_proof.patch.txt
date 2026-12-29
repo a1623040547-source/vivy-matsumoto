@@ -76,10 +76,10 @@ index 0000000000000000000000000000000000000000..b9687d8516d4578373e1a5d84945ac53
 +}
 diff --git a/application/skills/matsu_proof/native/ProofModule.kt b/application/skills/matsu_proof/native/ProofModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..43eb27a6ce605420a50b47816f0fa7dcd644f356
+index 0000000000000000000000000000000000000000..0e03cf97dfa90b2bc0058d4a94b474e726b0516c
 --- /dev/null
 +++ b/application/skills/matsu_proof/native/ProofModule.kt
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,75 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -94,10 +94,16 @@ index 0000000000000000000000000000000000000000..43eb27a6ce605420a50b47816f0fa7dc
 +internal class ProofModule:SkillModule,SkillPages {
 +    override val id="matsu_proof"
 +    override val routes=setOf("delivery")
-+    override val actions=setOf("fingerprint_file","readback")
++    override val actions=setOf("fingerprint_file","readback","quantity")
 +    private fun key(host:Main)=host.skills.target().getString("id")
 +    override fun execute(guide:SkillGuide,request:JSONObject) {
 +        if(!guide.current())return
++        if(request.optString("action")=="quantity" && !request.has("path")){
++            runCatching{Quantity.check(request)}
++                .onSuccess{guide.finish(JSONObject().put("ok",true).put("data",it))}
++                .onFailure{guide.fail("supply_count_cap_and_total_or_mean_or_source_path")}
++            return
++        }
 +        val host=guide.host
 +        val path=request.optString("path")
 +        if(request.optString("action") !in actions || path.isBlank() || path.length>240 ||
@@ -107,14 +113,18 @@ index 0000000000000000000000000000000000000000..43eb27a6ce605420a50b47816f0fa7dc
 +            val digest=runCatching {
 +                val bytes=requireNotNull(snapshot.files()[path])
 +                val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
-+                val check=if(request.optString("action")=="readback")Readback.inspect(bytes,request,hash) else JSONObject()
++                val check=when(request.getString("action")){
++                    "readback" -> Readback.inspect(bytes,request,hash)
++                    "quantity" -> Quantity.fromFile(request,bytes)
++                    else -> JSONObject()
++                }
 +                check.put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
 +            }.getOrNull()
 +            host.runOnUiThread {
 +                if(guide.current()) {
 +                    if(!snapshot.current()) guide.fail("stale")
 +                    else if(digest==null) guide.fail("missing")
-+                    else if(request.optString("action")=="readback")guide.finish(JSONObject().put("ok",true).put("data",digest))
++                    else if(request.optString("action")!="fingerprint_file")guide.finish(JSONObject().put("ok",true).put("data",digest))
 +                    else runCatching {
 +                        val p=SkillUserSpace(host,id).data
 +                        val k=key(host)
@@ -143,6 +153,75 @@ index 0000000000000000000000000000000000000000..43eb27a6ce605420a50b47816f0fa7dc
 +                TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
 +            }
 +        }
++    }
++}
+diff --git a/application/skills/matsu_proof/native/Quantity.java b/application/skills/matsu_proof/native/Quantity.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..ac7b75fb76c510a2844dcaef1b576d099fb807be
+--- /dev/null
++++ b/application/skills/matsu_proof/native/Quantity.java
+@@ -0,0 +1,63 @@
++package app.vivy.android;
++
++import java.math.BigDecimal;
++import org.json.JSONObject;
++
++/** Inclusive upper bound on exact, nonnegative quantities in one unit.
++ * Aggregate evidence cannot certify a distribution. No network or model. */
++final class Quantity {
++    private static BigDecimal decimal(String text) {
++        if (!text.matches("[0-9]{1,18}([.][0-9]{1,9})?")) throw new IllegalArgumentException();
++        return new BigDecimal(text);
++    }
++    static JSONObject check(JSONObject args) throws Exception {
++        if(args.has("items") || args.has("path"))throw new IllegalArgumentException();
++        return evaluate(args);
++    }
++    static JSONObject fromFile(JSONObject args,byte[] file)throws Exception {
++        if(file.length==0 || file.length>4096 || args.has("items") || args.has("total") || args.has("mean"))
++            throw new IllegalArgumentException();
++        String csv=new String(file,java.nio.charset.StandardCharsets.US_ASCII);
++        if(!csv.matches("[0-9., \\r\\n\\t]+"))throw new IllegalArgumentException();
++        return evaluate(new JSONObject(args.toString()).put("items",csv.trim()));
++    }
++    private static JSONObject evaluate(JSONObject args)throws Exception {
++        String kind=null;
++        for(String type:new String[]{"items","total","mean"})if(args.has(type)){
++            if(kind!=null)throw new IllegalArgumentException();
++            kind=type;
++        }
++        String count=args.getString("count");
++        if(!count.matches("[1-9][0-9]{0,5}") || kind==null)throw new IllegalArgumentException();
++        int n=Integer.parseInt(count);
++        BigDecimal size=BigDecimal.valueOf(n), max=decimal(args.getString("cap"));
++        String values=args.getString(kind);
++        if(values.length()>4096)throw new IllegalArgumentException();
++        BigDecimal sum=BigDecimal.ZERO;
++        int over=0;
++        if(kind.equals("items")){
++            String[] items=values.split(",",-1);
++            if(items.length!=n)throw new IllegalArgumentException();
++            for(int i=0;i<n;i++){
++                BigDecimal item=decimal(items[i].trim());
++                sum=sum.add(item);
++                if(over==0 && item.compareTo(max)>0)over=i+1;
++            }
++        }else{
++            sum=decimal(values);
++            if(kind.equals("mean"))sum=sum.multiply(size);
++        }
++        String total=sum.compareTo(max)>0?"exceeded":"within";
++        String mean=sum.compareTo(max.multiply(size))>0?"exceeded":"within";
++        String each=mean;
++        if(over>0)each="exceeded";
++        else if(!kind.equals("items") && mean.equals("within") && total.equals("exceeded"))
++            each="unverified";
++        JSONObject out=new JSONObject().put("observed",kind).put("count",n).put("cap",max.toPlainString())
++            .put("sum",sum.toPlainString()).put("each",each).put("mean",mean).put("total",total);
++        if(over>0)out.put("firstExcess",over);
++        if(each.equals("unverified"))out.put("missing","Individual values or a verified maximum. Mean cannot certify each unit.");
++        return out.put("source",kind.equals("items")?"project_file":"supplied_aggregate")
++            .put("scope","Arithmetic only. Verify units, provenance and required conditions separately.");
 +    }
 +}
 diff --git a/application/skills/matsu_proof/native/Readback.kt b/application/skills/matsu_proof/native/Readback.kt
@@ -186,10 +265,10 @@ index 0000000000000000000000000000000000000000..ba674bb4a5615ce0d897457874a55d91
 +}
 diff --git a/application/skills/matsu_proof/skill.json b/application/skills/matsu_proof/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..5af10bda76ae64c21034b3ad06b5fa72c1d2903a
+index 0000000000000000000000000000000000000000..a2725b93d9ac4107d1f3d3a91f217e4a641c846d
 --- /dev/null
 +++ b/application/skills/matsu_proof/skill.json
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,79 @@
 +{
 +  "schema": 2,
 +  "hostApi": 1,
@@ -201,8 +280,8 @@ index 0000000000000000000000000000000000000000..5af10bda76ae64c21034b3ad06b5fa72
 +  "nameZh": "交付验收",
 +  "icon": "icon.png",
 +  "iconSampling": "nearest",
-+  "description": "Delivery review. Inspect the actual revision for required and obsolete content.",
-+  "descriptionZh": "交付验收。按原始要求回读成品，检查修订前后应保留和应删除的内容。",
++  "description": "Check quantitative limits and inspect actual files for required and obsolete content.",
++  "descriptionZh": "核对数量限制，回读成品，检查修订前后应保留和应删除的内容。",
 +  "ui": {
 +    "home": "delivery",
 +    "pages": [
@@ -211,7 +290,8 @@ index 0000000000000000000000000000000000000000..5af10bda76ae64c21034b3ad06b5fa72
 +  },
 +  "actions": [
 +    "fingerprint_file",
-+    "readback"
++    "readback",
++    "quantity"
 +  ],
 +  "actionSpecs": {
 +    "fingerprint_file": {
@@ -239,6 +319,24 @@ index 0000000000000000000000000000000000000000..5af10bda76ae64c21034b3ad06b5fa72
 +      "required": [
 +        "path",
 +        "include"
++      ],
++      "outputs": {
++        "data": "data"
++      }
++    },
++    "quantity": {
++      "description": "Compare individual, mean and total against one inclusive cap. Supply count and cap plus ONE exact total, mean or path to an existing project CSV row of nonnegative amounts. For per-unit limits check each. Never synthesize rows. File revision and digest establish identity, not truth.",
++      "effect": "read",
++      "fields": [
++        "count",
++        "cap",
++        "total",
++        "mean",
++        "path"
++      ],
++      "required": [
++        "count",
++        "cap"
 +      ],
 +      "outputs": {
 +        "data": "data"

@@ -30,16 +30,20 @@ internal class MatsuStore(private val host:Main) {
         prefs.edit().putString(key,state.toString()).apply()
     }
     // All calls from Compose or SkillGuide run on the Android main thread.
-    fun edit(revision:Int, change:(JSONObject)->Unit):JSONObject {
+    fun edit(revision:Int, evidenceTopic:String?=null, change:(JSONObject)->Unit):JSONObject {
         require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
         val s=read()
         check(s.optInt("revision")==revision)
         val before=s.optJSONObject("communication")
+        val oldIndex=s.optJSONObject("evidence")?.let{JSONObject(it.toString())}
         change(s)
         s.put("revision",revision+1)
         val editor=prefs.edit()
         StyleHistory.change(key,before,s.optJSONObject("communication")) { k,value ->
             if(value==null)editor.remove(k) else editor.putString(k,value)
+        }
+        ProjectEvidence.changes(key,oldIndex,s,evidenceTopic){k,v->
+            if(v==null)editor.remove(k) else editor.putString(k,v)
         }
         check(editor.putString(key,s.toString()).commit())
         return s
@@ -47,6 +51,10 @@ internal class MatsuStore(private val host:Main) {
     fun evidence(s:JSONObject,revision:Int):JSONObject? {
         require(scope()==key)
         return StyleHistory.lookup(key,s,revision,System.currentTimeMillis()){prefs.getString(it,null)}
+    }
+    fun note(state:JSONObject,topic:String,n:Int=0,ownerReview:Boolean=false):JSONObject? {
+        require(scope()==key)
+        return ProjectEvidence.read(state,topic,n,ownerReview){prefs.getString(ProjectEvidence.key(key,topic,it),null)}
     }
     fun collect():JSONObject {
         val s=read(cleanup=true)
@@ -64,7 +72,7 @@ internal class MatsuStore(private val host:Main) {
 
 internal class MatsumotoModule : SkillModule, SkillPages {
     override val id="matsumoto"
-    override val actions=setOf("inspect","report","refresh","recurring","practice","preference")
+    override val actions=setOf("inspect","report","refresh","recurring","practice","preference","recall","record")
     override val routes=setOf("overview","seed")
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
         if(route=="seed") SeedPage(host,zh) else {
@@ -98,6 +106,37 @@ internal class MatsumotoModule : SkillModule, SkillPages {
         val result=runCatching {
             val store=MatsuStore(host)
             val op=request.getString("action")
+            if(op=="recall" || op=="record"){
+                val origin=checkNotNull(guide.roomMessageId())
+                val target=host.skills.target()
+                val project=target.getString("id")
+                val state=store.read()
+                if(!state.optBoolean("enabled"))return@runCatching JSONObject().put("status","paused")
+                val rows=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
+                val topic=request.optString("topic")
+                if(op=="record"){
+                    val updated=store.edit(state.optInt("revision"),topic){profile->
+                        val entry=ProjectEvidence.record(profile,rows,project,origin,request,System.currentTimeMillis())
+                        entry.put("job",guide.taskKey).put("seq",guide.messageSeq).put("workspaceRevision",target.optString("revision"))
+                        profile.put("pendingEvidence",entry)
+                    }
+                    return@runCatching updated.getJSONObject("evidence").getJSONObject(topic)
+                }
+                val query=request.optString("query")
+                val recent=ProjectEvidence.recent(state,rows,project,origin,query)
+                val out=JSONObject().put("observations",recent)
+                if(topic.isNotBlank()){
+                    val n=if(request.has("version"))request.getInt("version") else 0
+                    val note=store.note(state,topic,n)
+                    return@runCatching out.put("record",note?:JSONObject.NULL)
+                }
+                val matches=org.json.JSONArray()
+                val index=state.optJSONObject("evidence")
+                index?.keys()?.asSequence()?.filter{
+                    it.contains(query,true) || store.note(state,it)?.getString("quote")?.contains(query,true)==true
+                }?.take(5)?.forEach{matches.put(it)}
+                return@runCatching out.put("topics",matches)
+            }
             if(op=="practice"){
                 val key=request.getString("topic")
                 val item=Practice.lookup(store.read(),key,request.optString("pairs"),System.currentTimeMillis())

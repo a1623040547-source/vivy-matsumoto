@@ -58,7 +58,7 @@ internal fun projectLabel(target:JSONObject):String {
     var clear by remember { mutableStateOf(false) }
     var warning by remember { mutableStateOf("") }
     fun edit(change:(JSONObject)->Unit) {
-        runCatching { store.edit(s.optInt("revision"),change) }
+        runCatching { store.edit(s.optInt("revision"),change=change) }
             .onSuccess { s=it;warning="" }.onFailure {
                 warning=MatsuText.state_changed(zh)
                 runCatching{store.read()}.onSuccess{s=it}
@@ -68,7 +68,7 @@ internal fun projectLabel(target:JSONObject):String {
     val target=remember(host){projectLabel(host.skills.target())}
     val votes=s.optJSONArray("votes")?:org.json.JSONArray()
     val enabled=s.optBoolean("enabled")
-    val saved=votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
+    val saved=s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
         s.optString("choice").isNotEmpty() || s.optString("feedback").isNotEmpty()
     Column(Modifier.fillMaxWidth()){
         MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
@@ -95,6 +95,18 @@ internal fun projectLabel(target:JSONObject):String {
                         else -> MatsuText.plain_replies(zh)
                     }
                     Text(label+MatsuText.remove_choice(zh))
+                }
+                val index=s.optJSONObject("evidence")
+                index?.keys()?.asSequence()?.toList()?.forEach{topic->
+                    val raw=store.note(s,topic,ownerReview=true)
+                    if(raw!=null)TextButton(onClick={edit{profile->
+                        val entries=profile.getJSONObject("evidence")
+                        entries.remove(topic)
+                        if(entries.length()==0)profile.remove("evidence")
+                        profile.put("privacyChange",System.currentTimeMillis())
+                    }}){
+                        Text(raw.getString("quote")+MatsuText.remove_choice(zh))
+                    }
                 }
                 val checks=s.optJSONArray("checks")
                 if(checks!=null)for(i in 0 until checks.length()){
