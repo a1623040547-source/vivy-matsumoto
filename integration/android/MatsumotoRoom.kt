@@ -65,35 +65,36 @@ internal object MatsumotoRoom:SideRoom {
         var room by remember(key){mutableStateOf(prefs.getString(roomKey,null)?:UUID.randomUUID().toString().also{
             check(prefs.edit().putString(roomKey,it).commit())
         })}
-        val scroll=remember(room){ScrollState(prefs.getInt("anchor.$room",Int.MAX_VALUE))}
+        val anchor="reading.$room"
+        val scroll=remember(room){ScrollState(prefs.getInt(anchor,Int.MAX_VALUE))}
         val streams=remember(room){mutableStateMapOf<String,String>()}
-        DisposableEffect(port,room){
-            onDispose {
-
-                val at=if(scroll.maxValue==Int.MAX_VALUE || scroll.value>=scroll.maxValue-2)Int.MAX_VALUE else scroll.value
-                prefs.edit().putInt("anchor.$room",at).apply()
-            }
-        }
-
-        var follow by remember(room){mutableStateOf(true)}
-        var lastEnd by remember(room){mutableIntStateOf(Int.MAX_VALUE)}
+        var follow by remember(room){mutableStateOf(prefs.getInt(anchor,Int.MAX_VALUE)==Int.MAX_VALUE)}
         LaunchedEffect(scroll){
+            var browsing=false
             snapshotFlow{Triple(scroll.value,scroll.maxValue,scroll.isScrollInProgress)}.collect{(pos,end,moving)->
                 if(end!=Int.MAX_VALUE){
-                    if(moving || lastEnd==Int.MAX_VALUE)follow=pos>=end-2
-                    if(end!=lastEnd && follow && !moving)scroll.scrollTo(end)
-                    lastEnd=end
+                    if(moving){
+                        browsing=true
+                        follow=pos>=end-2
+                    }else{
+                        if(browsing){
+                            browsing=false
+                            follow=pos>=end-2
+                            prefs.edit().putInt(anchor,if(follow)Int.MAX_VALUE else pos).apply()
+                        }
+                        if(follow && pos<end)scroll.scrollTo(end)
+                    }
                 }
             }
         }
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
         fun persist(list:JSONArray,clearDraft:Boolean=false):Boolean{
             while(list.length()>64){
-                if(pending(list.getJSONObject(0)))return false
+                if(pending(list.getJSONObject(0))){note=t("Message queue full. Your draft is saved.","待发送的消息已满，草稿已保留。");return false}
                 list.remove(0)
             }
             val e=prefs.edit().putString(key,list.toString())
-            if(clearDraft)e.remove(draftKey)
+            if(clearDraft)e.remove(draftKey).remove(anchor)
             if(!e.commit()){note=t("Could not save locally.","本机保存失败。");return false}
             messages=list
             if(clearDraft)input=""
