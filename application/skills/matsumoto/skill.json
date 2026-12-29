@@ -32,7 +32,8 @@
     "report",
     "refresh",
     "recurring",
-    "practice"
+    "practice",
+    "preference"
   ],
   "actionSpecs": {
     "inspect": {
@@ -97,6 +98,21 @@
       ],
       "required": [
         "topic"
+      ],
+      "outputs": {
+        "data": "data"
+      }
+    },
+    "preference": {
+      "description": "Save only an explicit standing reply style or correction from the current typed message. mode brief, detailed, plain or forget. quote must be an exact short excerpt. Never infer from temporary requests, examples or silence.",
+      "effect": "localWrite",
+      "fields": [
+        "mode",
+        "quote"
+      ],
+      "required": [
+        "mode",
+        "quote"
       ],
       "outputs": {
         "data": "data"

@@ -404,10 +404,10 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..25cdb41f0278ec6976d9f443eee23bfb0736b899
+index 0000000000000000000000000000000000000000..a3fc9263315e95ba3d9d2f852cacc52116505fa5
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,140 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -486,14 +486,23 @@ index 0000000000000000000000000000000000000000..25cdb41f0278ec6976d9f443eee23bfb
 +            else if(votes.length()>0 || s.has("checks"))MatsuText.paused(zh)
 +            else MatsuText.learn_choices(zh),toggle=enabled){
 +            edit{
-+                it.put("enabled",!enabled).remove("forecast")
++                it.put("enabled",!enabled).put("privacyChange",System.currentTimeMillis()).remove("forecast")
 +                if(enabled)it.remove("pendingCheck")
 +                if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
 +            }
 +        }
-+        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck")) {
++        val mode=MatsuModel.communication(s,System.currentTimeMillis())
++        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication")) {
 +            TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
 +            if(show) {
++                if(mode.isNotEmpty())TextButton(onClick={edit{it.put("privacyChange",System.currentTimeMillis()).remove("communication")}}){
++                    val label=when(mode){
++                        "brief" -> MatsuText.short_replies(zh)
++                        "detailed" -> MatsuText.full_replies(zh)
++                        else -> MatsuText.plain_replies(zh)
++                    }
++                    Text(label+MatsuText.remove_choice(zh))
++                }
 +                val checks=s.optJSONArray("checks")
 +                if(checks!=null)for(i in 0 until checks.length()){
 +                    val row=checks.getJSONObject(i)
@@ -511,7 +520,7 @@ index 0000000000000000000000000000000000000000..25cdb41f0278ec6976d9f443eee23bfb
 +                        Text(android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(v.optLong("at")))+"   "+v.optString("key")+MatsuText.remove_choice(zh))
 +                    }
 +                }
-+                TextButton(onClick={if(clear){edit { MatsuModel.clear(it) };clear=false}else clear=true}) {
++                TextButton(onClick={if(clear){edit { MatsuModel.clear(it);it.put("privacyChange",System.currentTimeMillis()) };clear=false}else clear=true}) {
 +                    Text(if(clear)MatsuText.confirm_remove(zh) else MatsuText.clear_choices(zh))
 +                }
 +            }
@@ -541,10 +550,10 @@ index 0000000000000000000000000000000000000000..25cdb41f0278ec6976d9f443eee23bfb
 +}
 diff --git a/application/skills/matsumoto/native/MatsuModel.java b/application/skills/matsumoto/native/MatsuModel.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..57b2f605da7e39bc1790170f38947236f6f7f1f6
+index 0000000000000000000000000000000000000000..70a3edd58e327f361c9b2fb8e12b34313f179dac
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuModel.java
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,176 @@
 +package app.vivy.android;
 +
 +import org.json.*;
@@ -554,6 +563,39 @@ index 0000000000000000000000000000000000000000..57b2f605da7e39bc1790170f38947236
 +public final class MatsuModel {
 +    private static final long DAY = 86400000L;
 +    private MatsuModel() {}
++
++    static JSONObject load(String serialized) throws JSONException {
++        JSONObject state=new JSONObject(serialized);
++        if(!state.has("enabled"))state.put("enabled",state.length()==0);
++        return state;
++    }
++
++    // The host binds a first-party message, project and room. Retain only
++    // a communication mode and evidence ID. No quoted user content is copied.
++    static void preference(JSONObject state,JSONArray messages,String source,String project,
++                           String quote,String mode,long now) throws JSONException {
++        if(!state.optBoolean("enabled") || source.isEmpty() || project.isEmpty() ||
++            !mode.matches("brief|plain|detailed|forget") || quote.trim().isEmpty() || quote.length()>160)
++            throw new IllegalArgumentException();
++        for(int i=messages.length()-1;i>=0;i--){
++            JSONObject row=messages.getJSONObject(i);
++            if(row.has("event") || row.has("scheduled"))continue;
++            if(row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
++               !project.equals(row.optString("preferenceProject")) || !row.getString("input").contains(quote))
++                throw new IllegalArgumentException();
++            if(mode.equals("forget"))state.remove("communication");
++            else state.put("communication",new JSONObject().put("mode",mode).put("source",source).put("at",now));
++            return;
++        }
++        throw new IllegalArgumentException();
++    }
++
++    static String communication(JSONObject state,long now){
++        JSONObject value=state.optJSONObject("communication");
++        if(!state.optBoolean("enabled") || value==null || value.optLong("at")>now ||
++            now-value.optLong("at")>=90*DAY)return "";
++        return value.optString("mode");
++    }
 +
 +    static void vote(JSONObject state, String choice, long now) throws JSONException {
 +        if (!choice.matches("[ABC]|")) throw new IllegalArgumentException();
@@ -613,7 +655,7 @@ index 0000000000000000000000000000000000000000..57b2f605da7e39bc1790170f38947236
 +    }
 +
 +    static void clear(JSONObject state) {
-+        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks"}) state.remove(field);
++        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication"}) state.remove(field);
 +    }
 +
 +    static final class ReportError extends IllegalArgumentException {
@@ -690,10 +732,10 @@ index 0000000000000000000000000000000000000000..57b2f605da7e39bc1790170f38947236
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b26ed9a48e41ad84db6aef9c9d5d696a5135b7e
+index 0000000000000000000000000000000000000000..964fbbeca2922ede810367cc77e4fb7ae813e8e8
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,133 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -701,15 +743,18 @@ index 0000000000000000000000000000000000000000..4b26ed9a48e41ad84db6aef9c9d5d696
 +    state_changed("State changed. Check and try again.","记录已变化，请核对后重试。"),
 +    title("Matsumoto","松本"),
 +    preferences("Preferences for %s","%s 的偏好设置"),
-+    use_choices("Use my choices","参考我的选择"),
-+    retention("Use up to 48 comparisons and 8 project checks for 90 days.","90 天内最多参考 48 次选择和 8 条项目核验经验。"),
++    use_choices("Learn my preferences","学习我的偏好"),
++    short_replies("Concise replies","简短回答"),
++    full_replies("Detailed replies","详细回答"),
++    plain_replies("Plain language","通俗表达"),
++    retention("Use your stated reply style, comparisons and checks here for 90 days.","在本项目参考你明确的回复偏好、比较与核验结果，保留 90 天。"),
 +    paused("Saved choices are paused.","已保留记录，暂不使用。"),
 +    learn_choices("Learn from explicit comparisons and project checks.","参考你主动比较的方案和项目核验结果。"),
 +    hide_choices("Hide saved items","收起记录"),
 +    review_choices("Review saved items","查看记录"),
 +    remove_choice("   · Remove","   · 删除记录"),
 +    confirm_remove("Confirm removal","确认清空"),
-+    clear_choices("Remove choices and checks","清空选择和核验记录"),
++    clear_choices("Remove saved preferences and checks","清空选择和核验记录"),
 +    heartseed("Heartseed","心种"),
 +    transfer("Transfer preferences and checks.","迁移偏好与核验记录。"),
 +    last_result("Last result","最近成果"),
@@ -844,10 +889,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d6ecc9764
+index 0000000000000000000000000000000000000000..f2e74bb506ddeb884e0523fafeffa235784eb697
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,180 @@
+@@ -0,0 +1,192 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -867,7 +912,7 @@ index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d
 +    private val key=scope()
 +    fun read(cleanup:Boolean=false):JSONObject {
 +        require(scope()==key)
-+        val state=JSONObject(prefs.getString(key,"{}") ?: "{}")
++        val state=MatsuModel.load(prefs.getString(key,"{}") ?: "{}")
 +        if(Practice.prune(state,System.currentTimeMillis()) && cleanup)prefs.edit().putString(key,state.toString()).apply()
 +        return state
 +    }
@@ -905,7 +950,7 @@ index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d
 +
 +internal class MatsumotoModule : SkillModule, SkillPages {
 +    override val id="matsumoto"
-+    override val actions=setOf("inspect","report","refresh","recurring","practice")
++    override val actions=setOf("inspect","report","refresh","recurring","practice","preference")
 +    override val routes=setOf("overview","seed")
 +    @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
 +        if(route=="seed") SeedPage(host,zh) else {
@@ -952,6 +997,17 @@ index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d
 +            }
 +            var assessment:String?=null
 +            val s=when(op) {
++                "preference" -> {
++                    val task=host.task
++                    require(task.optBoolean("roomForeground") && task.optString("roomOwner").substringBefore('/')==id
++                        && !task.has("roomReceipt") && !task.has("scheduledBy"))
++                    val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
++                    val project=host.skills.target().getString("id")
++                    store.edit(store.read().optInt("revision")){
++                        MatsuModel.preference(it,messages,task.getString("roomOrigin"),project,
++                            request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
++                    }
++                }
 +                "inspect" -> store.read()
 +                "refresh" -> store.collect()
 +                "report" -> store.edit(request.getInt("revision")) {
@@ -1016,6 +1072,7 @@ index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d
 +                        }
 +                    }
 +                    if(active) put("cycle",s.optString("cycle")).put("schedule",s.optInt("schedule",-1))
++                    if(op=="preference" || op=="inspect")put("communication",MatsuModel.communication(s,System.currentTimeMillis()))
 +                    if(s.optBoolean("enabled")) put("estimate",s.optJSONObject("model"))
 +                }
 +        }
@@ -1030,10 +1087,10 @@ index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d
 +}
 diff --git a/application/skills/matsumoto/native/Practice.java b/application/skills/matsumoto/native/Practice.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..69ab5e42281e8cd9e93381ac486b4a100360864e
+index 0000000000000000000000000000000000000000..a59b848831041ff5557a7e2d0a35b32e3c890ed4
 --- /dev/null
 +++ b/application/skills/matsumoto/native/Practice.java
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,144 @@
 +package app.vivy.android;
 +
 +import java.nio.charset.StandardCharsets;
@@ -1126,6 +1183,11 @@ index 0000000000000000000000000000000000000000..69ab5e42281e8cd9e93381ac486b4a10
 +    }
 +    static boolean prune(JSONObject state,long now)throws JSONException{
 +        boolean changed=false;
++        JSONObject mode=state.optJSONObject("communication");
++        if(mode!=null && (mode.optLong("at")<=now-LIFE || mode.optLong("at")>now)){
++            state.remove("communication");
++            changed=true;
++        }
 +        JSONObject p=state.optJSONObject("pendingCheck");
 +        if(p!=null && (p.optLong("at")<=now-LIFE || p.optLong("at")>now)){
 +            state.remove("pendingCheck");
@@ -1496,10 +1558,10 @@ index 0000000000000000000000000000000000000000..d231922f050e3aee261b17654cb2a1e3
 +}
 diff --git a/application/skills/matsumoto/skill.json b/application/skills/matsumoto/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..33d5f83be5ee76c0285a9328dd8e85adae446a03
+index 0000000000000000000000000000000000000000..8d1ff44b4324d65f2aa206dfce23639ecd9a90af
 --- /dev/null
 +++ b/application/skills/matsumoto/skill.json
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,126 @@
 +{
 +  "schema": 2,
 +  "hostApi": 1,
@@ -1534,7 +1596,8 @@ index 0000000000000000000000000000000000000000..33d5f83be5ee76c0285a9328dd8e85ad
 +    "report",
 +    "refresh",
 +    "recurring",
-+    "practice"
++    "practice",
++    "preference"
 +  ],
 +  "actionSpecs": {
 +    "inspect": {
@@ -1599,6 +1662,21 @@ index 0000000000000000000000000000000000000000..33d5f83be5ee76c0285a9328dd8e85ad
 +      ],
 +      "required": [
 +        "topic"
++      ],
++      "outputs": {
++        "data": "data"
++      }
++    },
++    "preference": {
++      "description": "Save only an explicit standing reply style or correction from the current typed message. mode brief, detailed, plain or forget. quote must be an exact short excerpt. Never infer from temporary requests, examples or silence.",
++      "effect": "localWrite",
++      "fields": [
++        "mode",
++        "quote"
++      ],
++      "required": [
++        "mode",
++        "quote"
 +      ],
 +      "outputs": {
 +        "data": "data"

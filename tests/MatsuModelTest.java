@@ -9,6 +9,30 @@ public class MatsuModelTest {
   }
   public static void main(String[] args)throws Exception{
     long day=86400000L, now=1700000000000L;
+    JSONObject clean=MatsuModel.load("{}");
+    check(clean.getBoolean("enabled") && !MatsuModel.load("{enabled:false}").getBoolean("enabled"));
+    check(!MatsuModel.load("{revision:12}").getBoolean("enabled"));
+    check(!MatsuModel.load("{restored:true}").getBoolean("enabled"));
+    JSONArray chat=new JSONArray().put(new JSONObject().put("uid","u").put("sent",now)
+        .put("input","Always use plain language").put("preferenceProject","p"));
+    MatsuModel.preference(clean,chat,"u","p","plain language","plain",now);
+    check(MatsuModel.communication(clean,now).equals("plain") && !clean.toString().contains("language"));
+    clean.put("enabled",false);
+    check(MatsuModel.communication(MatsuModel.load(clean.toString()),now).isEmpty());
+    try{MatsuModel.preference(clean,chat,"u","p","plain","brief",now);throw new AssertionError();}catch(IllegalArgumentException ok){}
+    clean.put("enabled",true).put("privacyChange",now);
+    check(MatsuModel.communication(clean,now).equals("plain"));
+    try{MatsuModel.preference(clean,chat,"u","p","plain","brief",now);throw new AssertionError();}catch(IllegalArgumentException ok){}
+    chat.put(new JSONObject().put("uid","v").put("sent",now+1).put("input","Prefer brief replies").put("preferenceProject","p"));
+    for(String[] bad:new String[][]{{"v","q","brief"},{"v","p","never"},{"u","p","plain"}}){
+      try{MatsuModel.preference(clean,chat,bad[0],bad[1],bad[2],"brief",now+2);throw new AssertionError();}catch(IllegalArgumentException ok){}
+    }
+    MatsuModel.preference(clean,chat,"v","p","brief","brief",now+2);
+    check(MatsuModel.communication(clean,now+3).equals("brief") && MatsuModel.communication(clean,now+91*day).isEmpty());
+    chat.getJSONObject(1).put("shareId","other");
+    try{MatsuModel.preference(clean,chat,"v","p","brief","plain",now+3);throw new AssertionError();}catch(IllegalArgumentException ok){}
+    chat.getJSONObject(1).remove("shareId");
+    MatsuModel.clear(clean);check(!clean.has("communication"));
     JSONObject plain=report(0), target=new JSONObject();
     plain.remove("b");
     try{MatsuModel.publish(target,plain);throw new AssertionError();}catch(MatsuModel.ReportError ok){}
@@ -47,6 +71,6 @@ public class MatsuModelTest {
     check(s.getJSONArray("votes").length()==0);
     MatsuModel.clear(s);
     check(!s.has("model") && !s.has("votes") && s.has("report"));
-    System.out.println("PASS opt-in, correction, forecast, counterexample, undo, stale revision, duplicate design, disabled, expiry, clear");
+    System.out.println("PASS new profile, legacy pause, corrections, project scope, correction, forecast, counterexample, undo, stale revision, duplicate design, disabled, expiry, clear");
   }
 }

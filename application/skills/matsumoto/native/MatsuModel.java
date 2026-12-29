@@ -8,6 +8,39 @@ public final class MatsuModel {
     private static final long DAY = 86400000L;
     private MatsuModel() {}
 
+    static JSONObject load(String serialized) throws JSONException {
+        JSONObject state=new JSONObject(serialized);
+        if(!state.has("enabled"))state.put("enabled",state.length()==0);
+        return state;
+    }
+
+    // The host binds a first-party message, project and room. Retain only
+    // a communication mode and evidence ID. No quoted user content is copied.
+    static void preference(JSONObject state,JSONArray messages,String source,String project,
+                           String quote,String mode,long now) throws JSONException {
+        if(!state.optBoolean("enabled") || source.isEmpty() || project.isEmpty() ||
+            !mode.matches("brief|plain|detailed|forget") || quote.trim().isEmpty() || quote.length()>160)
+            throw new IllegalArgumentException();
+        for(int i=messages.length()-1;i>=0;i--){
+            JSONObject row=messages.getJSONObject(i);
+            if(row.has("event") || row.has("scheduled"))continue;
+            if(row.optLong("sent")<=state.optLong("privacyChange") || !source.equals(row.optString("uid")) || row.has("shared") || row.has("shareId") ||
+               !project.equals(row.optString("preferenceProject")) || !row.getString("input").contains(quote))
+                throw new IllegalArgumentException();
+            if(mode.equals("forget"))state.remove("communication");
+            else state.put("communication",new JSONObject().put("mode",mode).put("source",source).put("at",now));
+            return;
+        }
+        throw new IllegalArgumentException();
+    }
+
+    static String communication(JSONObject state,long now){
+        JSONObject value=state.optJSONObject("communication");
+        if(!state.optBoolean("enabled") || value==null || value.optLong("at")>now ||
+            now-value.optLong("at")>=90*DAY)return "";
+        return value.optString("mode");
+    }
+
     static void vote(JSONObject state, String choice, long now) throws JSONException {
         if (!choice.matches("[ABC]|")) throw new IllegalArgumentException();
         state.put("choice", choice);
@@ -66,7 +99,7 @@ public final class MatsuModel {
     }
 
     static void clear(JSONObject state) {
-        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks"}) state.remove(field);
+        for(String field:new String[]{"votes","model","forecast","pendingCheck","checks","communication"}) state.remove(field);
     }
 
     static final class ReportError extends IllegalArgumentException {

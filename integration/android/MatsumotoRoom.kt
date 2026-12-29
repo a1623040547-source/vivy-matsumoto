@@ -161,6 +161,7 @@ internal object MatsumotoRoom:SideRoom {
             if(!port.conversation.connected()){missing=true;connect();return}
             missing=false
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
+            if(share==null)row.put("preferenceProject",project).put("sent",System.currentTimeMillis())
             val sharedId=share?.getString("id")
             if(share!=null)row.put("shareId",sharedId).put("shared",JSONObject(share.toString()).also{it.remove("text")})
             if(!persist(JSONArray(messages.toString()).put(row),share==null,sharedId))return

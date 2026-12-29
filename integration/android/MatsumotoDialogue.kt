@@ -22,7 +22,13 @@ internal object MatsumotoDialogue {
 
     // Only an authorized, consistent aggregate enters a turn. Never include a vote log.
     fun style(state:JSONObject):String {
-        if(!state.optBoolean("enabled") || state.optString("choice").isNotEmpty())return ""
+        if(!state.optBoolean("enabled"))return ""
+        when(MatsuModel.communication(state,System.currentTimeMillis())){
+            "brief"->return "Prefer concise replies unless asked otherwise."
+            "plain"->return "Prefer plain explanations unless asked otherwise."
+            "detailed"->return "Prefer detailed replies unless asked otherwise."
+        }
+        if(state.optString("choice").isNotEmpty())return ""
         val model=state.optJSONObject("model")?:return ""
         if(!model.optBoolean("consistent"))return ""
         return when(model.optString("hint")){
@@ -44,6 +50,7 @@ internal object MatsumotoDialogue {
             For extended source checks, delegate the question and request a source and applicable conditions per finding with task_delegate mode research if offered. After acceptance share what is being checked and yield for the event. Check task_status before a retry and reuse its slot.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
             Optional interactions: checkbox lines, term :: answer, or ? question | choice | choice.
+            When asked to keep or forget a reply style, use skill_call namespace matsumoto action preference with mode brief, detailed, plain or forget and quote the exact instruction in quote. Never save a temporary or ambiguous preference.
             $style
             $choice
         """.trimIndent()

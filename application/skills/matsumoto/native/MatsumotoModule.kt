@@ -17,7 +17,7 @@ internal class MatsuStore(private val host:Main) {
     private val key=scope()
     fun read(cleanup:Boolean=false):JSONObject {
         require(scope()==key)
-        val state=JSONObject(prefs.getString(key,"{}") ?: "{}")
+        val state=MatsuModel.load(prefs.getString(key,"{}") ?: "{}")
         if(Practice.prune(state,System.currentTimeMillis()) && cleanup)prefs.edit().putString(key,state.toString()).apply()
         return state
     }
@@ -55,7 +55,7 @@ internal class MatsuStore(private val host:Main) {
 
 internal class MatsumotoModule : SkillModule, SkillPages {
     override val id="matsumoto"
-    override val actions=setOf("inspect","report","refresh","recurring","practice")
+    override val actions=setOf("inspect","report","refresh","recurring","practice","preference")
     override val routes=setOf("overview","seed")
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
         if(route=="seed") SeedPage(host,zh) else {
@@ -102,6 +102,17 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             }
             var assessment:String?=null
             val s=when(op) {
+                "preference" -> {
+                    val task=host.task
+                    require(task.optBoolean("roomForeground") && task.optString("roomOwner").substringBefore('/')==id
+                        && !task.has("roomReceipt") && !task.has("scheduledBy"))
+                    val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
+                    val project=host.skills.target().getString("id")
+                    store.edit(store.read().optInt("revision")){
+                        MatsuModel.preference(it,messages,task.getString("roomOrigin"),project,
+                            request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
+                    }
+                }
                 "inspect" -> store.read()
                 "refresh" -> store.collect()
                 "report" -> store.edit(request.getInt("revision")) {
@@ -166,6 +177,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                         }
                     }
                     if(active) put("cycle",s.optString("cycle")).put("schedule",s.optInt("schedule",-1))
+                    if(op=="preference" || op=="inspect")put("communication",MatsuModel.communication(s,System.currentTimeMillis()))
                     if(s.optBoolean("enabled")) put("estimate",s.optJSONObject("model"))
                 }
         }

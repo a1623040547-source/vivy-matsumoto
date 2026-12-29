@@ -8,7 +8,7 @@ Open Matsumoto from the sidebar in a compatible build with a configured connecti
 
 The device conversation follows you across Vivy chats. The first launch adopts only the selected legacy chat. Project choices remain scoped separately. Controlled Android tests covered two local projects and process recovery. Live routing accuracy, arbitrary references and always-on execution remain unverified.
 
-Preference learning is off by default. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
+New local profiles learn by default. Explicit pauses survive upgrades. A project can retain a stated reply style, optional choices and measured checks for 90 days. Restores stay paused. Sharing from other apps requires its own permission. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
 
 ## Development
 

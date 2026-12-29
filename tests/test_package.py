@@ -21,7 +21,7 @@ class PackageTest(unittest.TestCase):
                 manifest = json.loads((dest / 'skill.json').read_text())
                 self.assertEqual(manifest['id'], name)
                 expected = {
-                    'matsumoto': {'inspect', 'report', 'refresh', 'recurring', 'practice'},
+                    'matsumoto': {'inspect', 'report', 'refresh', 'recurring', 'practice', 'preference'},
                     'matsu_lens': {'compare', 'scope'},
                     'matsu_proof': {'fingerprint_file', 'readback'},
                 }

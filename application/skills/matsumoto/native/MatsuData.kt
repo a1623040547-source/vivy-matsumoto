@@ -76,14 +76,23 @@ internal fun projectLabel(target:JSONObject):String {
             else if(votes.length()>0 || s.has("checks"))MatsuText.paused(zh)
             else MatsuText.learn_choices(zh),toggle=enabled){
             edit{
-                it.put("enabled",!enabled).remove("forecast")
+                it.put("enabled",!enabled).put("privacyChange",System.currentTimeMillis()).remove("forecast")
                 if(enabled)it.remove("pendingCheck")
                 if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
             }
         }
-        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck")) {
+        val mode=MatsuModel.communication(s,System.currentTimeMillis())
+        if(votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication")) {
             TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
             if(show) {
+                if(mode.isNotEmpty())TextButton(onClick={edit{it.put("privacyChange",System.currentTimeMillis()).remove("communication")}}){
+                    val label=when(mode){
+                        "brief" -> MatsuText.short_replies(zh)
+                        "detailed" -> MatsuText.full_replies(zh)
+                        else -> MatsuText.plain_replies(zh)
+                    }
+                    Text(label+MatsuText.remove_choice(zh))
+                }
                 val checks=s.optJSONArray("checks")
                 if(checks!=null)for(i in 0 until checks.length()){
                     val row=checks.getJSONObject(i)
@@ -101,7 +110,7 @@ internal fun projectLabel(target:JSONObject):String {
                         Text(android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(v.optLong("at")))+"   "+v.optString("key")+MatsuText.remove_choice(zh))
                     }
                 }
-                TextButton(onClick={if(clear){edit { MatsuModel.clear(it) };clear=false}else clear=true}) {
+                TextButton(onClick={if(clear){edit { MatsuModel.clear(it);it.put("privacyChange",System.currentTimeMillis()) };clear=false}else clear=true}) {
                     Text(if(clear)MatsuText.confirm_remove(zh) else MatsuText.clear_choices(zh))
                 }
             }

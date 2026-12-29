@@ -90,6 +90,11 @@ final class Practice {
     }
     static boolean prune(JSONObject state,long now)throws JSONException{
         boolean changed=false;
+        JSONObject mode=state.optJSONObject("communication");
+        if(mode!=null && (mode.optLong("at")<=now-LIFE || mode.optLong("at")>now)){
+            state.remove("communication");
+            changed=true;
+        }
         JSONObject p=state.optJSONObject("pendingCheck");
         if(p!=null && (p.optLong("at")<=now-LIFE || p.optLong("at")>now)){
             state.remove("pendingCheck");
