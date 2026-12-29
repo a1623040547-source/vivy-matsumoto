@@ -24,5 +24,12 @@ fun main(){
     check("Sunset" in MatsumotoDialogue.guidance("",prior))
     events.put(key,0)
     check("Sunset" !in MatsumotoDialogue.guidance("",prior))
+    val event=JSONObject().put("job",java.util.UUID.randomUUID().toString()).put("status","Completed")
+    val uid=MatsumotoDialogue.notice("room",event).getString("uid")
+    check(MatsumotoDialogue.notice("room",event).getString("uid")==uid)
+    check(MatsumotoDialogue.notice("elsewhere",event).getString("uid")!=uid)
+    check(MatsumotoDialogue.notice("room",event.put("status","Failed")).getString("uid")!=uid)
+    check(MatsumotoDialogue.recall(false,true).isEmpty())
+    check("session_history" in MatsumotoDialogue.recall(true,true))
     println("Receipt, profile and transient feedback checks passed")
 }

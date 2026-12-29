@@ -121,11 +121,10 @@ internal object MatsumotoRoom:SideRoom {
             port.orderEvents(room).collect { event->
                 val job=event.getString("job")
                 val status=event.getString("status")
-                val stored=update(event.getString("sourceUid")){source->
-                    val orders=source.optJSONObject("orders")?:JSONObject()
-                    if(orders.optJSONObject(job)?.optString("status")!=status)orders.put(job,event)
-                    source.put("orders",orders)
-                }
+                val notice=MatsumotoDialogue.notice(room,event)
+                val uid=notice.getString("uid")
+                val stored=(0 until messages.length()).any{messages.getJSONObject(it).optString("uid")==uid} ||
+                    persist(JSONArray(messages.toString()).put(notice))
                 if(stored)try{port.acknowledgeOrder(room,job,status)}
                     catch(c:CancellationException){throw c}
                     catch(_:Exception){ /* The host replays unacknowledged receipts. */ }
@@ -156,30 +155,21 @@ internal object MatsumotoRoom:SideRoom {
                     try{
                         val previous=row.optString("job")
                         val phase=row.getString("core")
-                        var context=""
+                        val event=row.optJSONObject("event")
                         val reply=if(phase=="active")port.agentTurn(room,uid)
                             else {
-                                val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
-                                val history=(0 until messages.length()).map{messages.getJSONObject(it)}.takeWhile{it.optString("uid")!=uid}
-                                context=MatsumotoDialogue.context(history,fresh)
-                                port.sendAgent(room,uid,goal,MatsumotoDialogue.guidance(hint,history.lastOrNull())+context,if(phase=="retry")previous else "")
+                                val guidance=if(event!=null)MatsumotoDialogue.noticeGuide() else {
+                                    val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
+                                    val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
+                                        .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event")}
+                                    MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh,prior!=null)
+                                }
+                                port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event)
                             }
                         if(reply==null && phase!="active"){delay(450);continue}
                         val receipt=checkNotNull(reply)
                         val state=MatsumotoDialogue.validate(row,receipt)
                         fresh=false
-                        if(context.isNotEmpty()){
-                            val copy=JSONArray(messages.toString())
-                            var changed=false
-                            for(i in 0 until copy.length()){
-                                val orders=copy.getJSONObject(i).optJSONObject("orders")?:continue
-                                for(job in orders.keys())if(context.contains("\njob $job ")){
-                                    orders.getJSONObject(job).put("seen",true)
-                                    changed=true
-                                }
-                            }
-                            if(changed)persist(copy)
-                        }
                         val text=receipt.optString("text")
                         if(state=="active"){
                             streams[uid]=receipt.optString("stream").ifBlank{receipt.optString("comment")}
@@ -239,7 +229,7 @@ internal object MatsumotoRoom:SideRoom {
                     dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(t("Cancel","取消"),color=ink)}})
                 for(i in 0 until messages.length()){
                     val m=messages.getJSONObject(i)
-                    SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
+                    if(!m.has("event"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
                         Text(m.getString("input"),Modifier
                         .background(MatsuTone.soft,RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)).padding(horizontal=14.dp,vertical=9.dp),color=ink,fontSize=16.sp,lineHeight=23.sp)
                     }
@@ -280,7 +270,7 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     if(m.optString("core")=="interrupted"){
                         TextButton(onClick={update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}}){
-                            Text(t("Continue from here","从这里继续"))
+                            if(m.has("event")) Text(t("Check the result again","重新查看结果")) else Text(t("Continue from here","从这里继续"))
                         }
                     }
                     val readable=if(live)"" else answer
