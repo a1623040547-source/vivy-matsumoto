@@ -781,7 +781,7 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..169683fa599896fc5dd84eb11d02b6f2e4a17a5f
+index 0000000000000000000000000000000000000000..de3f7cdbcc61a1dfe3ff5042e45a7222ae06b000
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
 @@ -0,0 +1,143 @@
@@ -796,13 +796,13 @@ index 0000000000000000000000000000000000000000..169683fa599896fc5dd84eb11d02b6f2
 +    short_replies("Concise replies","简短回答"),
 +    full_replies("Detailed replies","详细回答"),
 +    plain_replies("Plain language","通俗表达"),
-+    retention("Keep your reply style and revisions until removed. Comparisons and checks last 90 days.","回复偏好和修订保留至删除。比较与核验保留 90 天。"),
++    retention("Project settings override shared preferences. Comparisons and checks expire after 90 days.","优先使用本项目设置。比较与核验保留 90 天。"),
 +    excerpts("Project notes","项目摘录"),
 +    excerpt_detail("Allow exact excerpts and revisions to be kept until removed. Turn off to pause.","允许保存原话及修订，保留至删除。关闭后暂停读写。"),
 +    personal_setting("Across projects · %s","跨项目 · %s"),
 +    local_setting("This project · %s","本项目 · %s"),
 +    paused("Saved choices are paused.","已保留记录，暂不使用。"),
-+    learn_choices("Learn from explicit comparisons and project checks.","参考你主动比较的方案和项目核验结果。"),
++    learn_choices("Use preferences from conversation in this project.","在本项目学习和使用对话偏好。"),
 +    hide_choices("Hide saved items","收起记录"),
 +    review_choices("Review saved items","查看记录"),
 +    remove_choice("   · Remove","   · 删除记录"),
