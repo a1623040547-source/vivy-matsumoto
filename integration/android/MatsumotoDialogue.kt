@@ -8,19 +8,29 @@ internal object MatsumotoDialogue {
                      val comparison:JSONObject?=null)
     fun timeline(history:JSONArray):List<Entry> {
         val rows=mutableListOf<Entry>()
+        // Wall time can move backwards between visits. Preserve append order across
+        // that boundary without changing stored timestamps or sorting by job id.
+        val ceiling=LongArray(history.length()){Long.MAX_VALUE}
+        var limit=Long.MAX_VALUE
+        for(i in history.length()-1 downTo 0){
+            val sent=history.getJSONObject(i).optLong("sent")
+            if(sent>limit)ceiling[i]=limit
+            if(sent>0)limit=minOf(limit,sent)
+        }
         for(i in 0 until history.length()){
             val m=history.getJSONObject(i)
             val id=m.getString("uid")
-            val sent=m.optLong("sent",i.toLong())
+            val sent=m.optLong("sent",i.toLong()).coerceAtMost(ceiling[i])
+            fun time(t:Long)=t.coerceIn(sent,ceiling[i])
             if(!m.has("opening"))rows.add(Entry(id,m,true,sent))
             val parts=m.optJSONArray("parts")
             for(j in 0 until (parts?.length()?:0)){
                 val part=parts!!.getJSONObject(j)
                 val text=JSONObject().put("uid",part.getString("id")).put("reply",part.getString("text"))
                     .put("core","done").put("commentary",true)
-                rows.add(Entry(part.getString("id"),text,false,part.optLong("at",sent)))
+                rows.add(Entry(part.getString("id"),text,false,time(part.optLong("at",sent))))
             }
-            val at=m.optLong("answered",sent)
+            val at=time(m.optLong("answered",sent))
             val slot=ReplyParts.slot(m,parts?.length()?:0)
             val card=m.optJSONObject("interaction")
             if(card==null || m.optString("reply").isNotBlank())rows.add(Entry(slot,m,false,at))

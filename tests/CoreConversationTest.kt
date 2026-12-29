@@ -5,6 +5,15 @@ import org.json.JSONObject
 fun main(){
     fun turn(id:String,phase:String="queued")=JSONObject().put("uid",id).put("core",phase)
     run {
+        fun row(name:String,start:Long,end:Long)=turn(name,"done").put("sent",start)
+            .put("answered",end).put("reply",name)
+        val old=row("past",900,901).put("opening",true)
+        val log=org.json.JSONArray().put(old).put(row("slow",40,60)).put(row("fast",45,50))
+        val rows=MatsumotoDialogue.timeline(log)
+        check(rows.filterNot{it.input}.map{it.message.getString("reply")}==listOf("past","fast","slow"))
+        check(old.getLong("sent")==900L)
+    }
+    run {
         fun response(raw:String,id:String="one")=turn(id,"done").put("preferenceProject","p")
             .put("reply",raw).put("sent",1).put("answered",2).also{RoomInteraction.finish(it)}
         val text="A new project\n\n- [ ] discuss alternatives\n- [ ] leave as written"
