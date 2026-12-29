@@ -11,12 +11,14 @@ names=('matsu_proof','matsu_lens','matsumoto')
 count=int(sys.argv[3]) if len(sys.argv)>3 else len(names)
 assert 1<=count<=len(names)
 for name in names[:count]:
-    folder=Path('application/skills')/name
+    parent=Path('application/skills/matsumoto')
+    folder=parent if name=='matsumoto' else parent/'skills'/name
     pins[name]=json.loads((folder/'skill.json').read_text())['version']
     for p in folder.rglob('*'):
-        if p.is_file():
-            assert str(p) not in base
-            base[str(p)]='base64:'+base64.b64encode(p.read_bytes()).decode() if p.suffix=='.png' else p.read_text()
+        if p.is_file() and p.relative_to(folder).parts[0]!='skills':
+            key=(Path('application/skills')/name/p.relative_to(folder)).as_posix()
+            assert key not in base
+            base[key]='base64:'+base64.b64encode(p.read_bytes()).decode() if p.suffix=='.png' else p.read_text()
     print(name,hashlib.sha256((Path('dist')/(name+'.patch.txt')).read_bytes()).hexdigest())
 base.pop(refs,None)
 assert json.loads(got.pop(refs))==pins

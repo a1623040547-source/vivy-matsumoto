@@ -7,7 +7,7 @@ Review the two results blind for fit and unnecessary work before opening key.jso
 """
 from pathlib import Path
 import json,random,sys,hashlib
-root=Path(__file__).resolve().parents[1]/'application/skills'
+root=Path(__file__).resolve().parents[1]/'application/skills/matsumoto/skills'
 def method(skill,tag):
     items=json.loads((root/skill/'method.json').read_text())['entries']
     return next(i['text'] for i in items if i['title'].startswith('@'+tag+':'))

@@ -8,11 +8,10 @@ def inspect(apk):
 public,private=map(inspect,sys.argv[1:3])
 assert all('matsumoto' not in k.lower() and '/matsu_' not in k for k in public)
 expected={}
-for name in ('matsu_proof','matsu_lens','matsumoto'):
-    for p in (root/'application/skills'/name).rglob('*'):
-        if not p.is_file():continue
-        key=p.relative_to(root).as_posix()
-        expected[key]='base64:'+base64.b64encode(p.read_bytes()).decode() if p.suffix=='.png' else p.read_text()
+for p in (root/'application/skills/matsumoto').rglob('*'):
+    if not p.is_file():continue
+    key=p.relative_to(root).as_posix()
+    expected[key]='base64:'+base64.b64encode(p.read_bytes()).decode() if p.suffix=='.png' else p.read_text()
 for p in (root/'integration/android').glob('*.kt'):
     expected['application/skills/matsumoto/native/'+p.name]=p.read_text()
 manifest='application/skills/matsumoto/skill.json'
@@ -34,8 +33,10 @@ if len(sys.argv)==4:
     common=json.loads(Path(sys.argv[3]).read_text())
     refs='.skill/skills.json'
     pins=json.loads(common.get(refs,'{}'))
-    for n in ('matsumoto','matsu_proof','matsu_lens'):
-        pins[n]=json.loads(expected['application/skills/'+n+'/skill.json'])['version']
+    for path,body in expected.items():
+        if path.endswith('/skill.json'):
+            entry=json.loads(body)
+            pins[entry['id']]=entry['version']
     assert pins==json.loads(private[refs])
     assert common|expected|{refs:private[refs]}==private
     print('Project bindings checked',pins)

@@ -16,7 +16,7 @@ In a [Vivy](https://github.com/a1623040547-source/Vivy) source project, send thi
 
 > Add Matsumoto with its members matsu_lens and matsu_proof from https://github.com/a1623040547-source/vivy-matsumoto
 
-The [three packages](application/skills/) belong in the same build. A parent-only import omits the two members. Installing the Skills does not add the sidebar. See the [host integration](integration/README.md) for that separate build. Keep the [license](LICENSE) with any redistributed source patches.
+The [two member Skills](application/skills/matsumoto/skills/) live under Matsumoto in the source tree. Each [standalone patch](dist/) contains one package. Include all three in the same build. Installing the Skills does not add the sidebar. See the [host integration](integration/README.md) for that separate build. Keep the [license](LICENSE) with any redistributed source patches.
 
 Use Python 3.9+, Node.js, a JDK, and a separate Vivy checkout. Browser checks use Chrome and playwright-core. For the package comparison, point APK at the original host build and INSTALLED_JSON at the installed source snapshot from an isolated device.
 

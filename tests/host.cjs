@@ -3,7 +3,7 @@ const root=process.argv[2]||'.lab/host'
 const kit=['environment','workspace','extensions','operations','toolkit','skills'].map(n=>fs.readFileSync(root+'/application/evolution/'+n+'.js','utf8')).join('\n')
 const readAsset=p=>p.endsWith('.png')?'base64:'+fs.readFileSync(p,'base64'):fs.readFileSync(p,'utf8')
 const path='application/skills/matsumoto/'
-const source=Object.fromEntries(fs.readdirSync(path,{recursive:true}).filter(f=>fs.statSync(path+f).isFile()).map(f=>[path+f,readAsset(path+f)]))
+const source=Object.fromEntries(fs.readdirSync(path,{recursive:true}).filter(f=>!f.startsWith('skills/')&&fs.statSync(path+f).isFile()).map(f=>[path+f,readAsset(path+f)]))
 const skill=vm.runInNewContext(kit+'\nskillPackage(source,"matsumoto")',{source})
 skill.validate()
 assert.equal(skill.resource('workflow').entries.length,3)
@@ -32,15 +32,25 @@ agent.session.state.skills=[]
 assert.throws(()=>invoke(request),/No installed/)
 console.log('PASS active skillAction list, resource, run, version mismatch and removal with fixture asset bridge')
 const folder='application/skills/'
-const combined={...source}
+const combined={...source}, nested={...source}
 for(const id of ['matsu_lens','matsu_proof']){
-  const dir=folder+id+'/'
+  const dir=path+'skills/'+id+'/'
   for(const f of fs.readdirSync(dir,{recursive:true})){
-    if(fs.statSync(dir+f).isFile())combined[dir+f]=readAsset(dir+f)
+    if(fs.statSync(dir+f).isFile())combined[folder+id+'/'+f]=nested[dir+f]=readAsset(dir+f)
   }
 }
-const graph=vm.runInNewContext(kit+'\n({validate:skillCatalog})')
+const graph=vm.runInNewContext(kit+'\n({validate:skillCatalog,scope:scopedSkillFiles})')
 assert.equal(graph.validate(combined).length,3)
+assert.equal(graph.validate(nested).length,3)
+assert.deepEqual(Object.keys(graph.scope(nested,'matsumoto')).sort(),Object.keys(source).sort())
+for(const id of ['matsu_lens','matsu_proof']){
+  const dir=path+'skills/'+id+'/'
+  const files=graph.scope(nested,id)
+  assert.deepEqual(Object.keys(files).sort(),Object.keys(nested).filter(k=>k.startsWith(dir)).sort())
+  assert.equal(vm.runInNewContext(kit+'\nskillPackage(childSource,id).resource("method").entries.length',{childSource:files,id}),
+    JSON.parse(files[dir+'method.json']).entries.length)
+}
+assert.throws(()=>graph.validate({...nested,...combined}),/Duplicate Skill id/)
 assert.throws(()=>graph.validate(source),/Missing Skill member/)
 const convert=vm.runInNewContext(kit+'\n'+intelligence+'\nskillRequest')
 const lens=JSON.parse(combined[folder+'matsu_lens/skill.json'])
