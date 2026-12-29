@@ -111,6 +111,10 @@ internal object MatsumotoDialogue {
     }
 
     // A bounded index for a human follow-up. Do not copy worker answers or file contents.
+    fun canContinue(row:JSONObject,project:String):Boolean =
+        if(row.has("preferenceProject"))row.optString("preferenceProject")==project
+        else row.has("job") || row.has("event")
+
     fun recentWork(history:JSONArray,uid:String,reopened:Boolean=false):String {
         val end=(0 until history.length()).firstOrNull{history.getJSONObject(it).optString("uid")==uid}?:return ""
         // The Core conversation already retains a delivered index. Repeat it only on re-entry.
@@ -124,6 +128,11 @@ internal object MatsumotoDialogue {
         val jobs=mutableSetOf<String>()
         for(i in end-1 downTo 0){
             val event=history.getJSONObject(i).optJSONObject("event")?:continue
+            val project=history.getJSONObject(end).optString("preferenceProject")
+            if(project.isNotEmpty() && (0 until i).none{j->
+                val source=history.getJSONObject(j)
+                source.optString("uid")==event.optString("sourceUid") && source.optString("preferenceProject")==project
+            })continue
             val job=event.getString("job")
             if(!jobs.add(job))continue
             index.put(JSONObject().put("job",job).put("state",event.getString("status"))
@@ -178,14 +187,19 @@ internal object MatsumotoDialogue {
     fun foreground(history:JSONArray,uid:String,style:String,fresh:Boolean):String {
         val earlier=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
             .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event") && !it.has("scheduled")}
-        val concurrent=earlier?.optString("core") in setOf("active","queued","retry")
-        val primary=guidance(style,earlier)+interruption(history,uid)
+        val project=(0 until history.length()).map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}?.optString("preferenceProject").orEmpty()
+        val prior=earlier?.takeIf{it.optString("preferenceProject")==project}
+        val concurrent=prior?.optString("core") in setOf("active","queued","retry")
+        val interrupted=interruption(history,uid)
+        val primary=guidance(style,prior).takeIf{it.length+interrupted.length<=2200}
+            ?:guidance("",null)
         val references=recentWork(history,uid,fresh)
-        val quoted=if(concurrent)overlap(earlier) else ""
+        val quoted=if(concurrent)overlap(prior) else ""
         return buildString {
             append(primary)
+            if(length+interrupted.length<=2200)append(interrupted)
             if(length+references.length<=2200)append(references)
-            else append(" Use task_status for recent assignments.")
+            else if(length<=2150)append(" Use task_status for recent assignments.")
             val hint=recall(fresh || concurrent,earlier!=null)
             if(length+hint.length<=2200)append(hint)
             if(length+quoted.length<=2200)append(quoted)
@@ -200,7 +214,7 @@ internal object MatsumotoDialogue {
         return when(r.getString("status")){
             "Running"->"active"
             "Cancelled"->"cancelled"
-            "Completed","Answered","Activated","Draft saved","Exported"->if(r.optString("text").isNotBlank())"done" else "interrupted"
+            "Completed","Answered","Activated","Draft saved","Exported"->if(r.optString("text").isNotBlank() || (r.optJSONArray("parts")?.length()?:0)>0)"done" else "interrupted"
             else->"interrupted"
         }
     }

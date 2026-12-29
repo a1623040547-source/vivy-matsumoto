@@ -115,5 +115,10 @@ fun main(){
     check("two students" !in MatsumotoDialogue.foreground(broken,"now","",true))
     broken.getJSONObject(3).put("core","cancelled")
     check("interrupted" !in MatsumotoDialogue.foreground(broken,"now","",true))
+    check(!MatsumotoDialogue.canContinue(broken.getJSONObject(1),"other"))
+    check(!MatsumotoDialogue.canContinue(turn("unknown"),"project"))
+    broken.getJSONObject(3).put("core","active").put("preferenceProject","other")
+    check("no address" !in MatsumotoDialogue.foreground(broken,"now","",true))
+    check(MatsumotoDialogue.foreground(broken,"now","a".repeat(2500),true).length<=2200)
     println("Receipt, profile and transient feedback checks passed")
 }

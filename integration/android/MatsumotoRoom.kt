@@ -161,7 +161,7 @@ internal object MatsumotoRoom:SideRoom {
             if(!port.conversation.connected()){missing=true;connect();return}
             missing=false
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
-            if(share==null)row.put("preferenceProject",project).put("sent",System.currentTimeMillis())
+            row.put("sent",System.currentTimeMillis()).put("preferenceProject",project)
             val sharedId=share?.getString("id")
             if(share!=null)row.put("shareId",sharedId).put("shared",JSONObject(share.toString()).also{it.remove("text")})
             if(!persist(JSONArray(messages.toString()).put(row),share==null,sharedId))return
@@ -234,6 +234,10 @@ internal object MatsumotoRoom:SideRoom {
                     val admitted=row.optString("core")!="active"
                     try{
                         val previous=row.optString("job")
+                        if(row.optString("core")!="active" && row.has("preferenceProject") && !MatsumotoDialogue.canContinue(row,project)){
+                            update(uid){it.put("core","interrupted")}
+                            break
+                        }
                         val phase=row.getString("core")
                         val event=row.optJSONObject("event")
                         val reply=if(phase=="active")port.agentTurn(room,uid)
@@ -399,7 +403,7 @@ internal object MatsumotoRoom:SideRoom {
                             }
                         }
                     }
-                    if(m.optString("core")=="interrupted" && !missing){
+                    if(m.optString("core")=="interrupted" && !missing && MatsumotoDialogue.canContinue(m,project)){
                         val issue=m.optString("connectionIssue")
                         val explanation=when(issue){
                             "auth"->MatsuText.access_denied
