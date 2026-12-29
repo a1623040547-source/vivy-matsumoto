@@ -37,6 +37,25 @@ fun main(){
     check("Sunset" in MatsumotoDialogue.guidance("",prior))
     events.put(key,0)
     check("Sunset" !in MatsumotoDialogue.guidance("",prior))
+    run {
+        val mixed="Options\n$poll\n? Route | Walk · 10 min | Ride · 4 min"
+        val fields=parseItems(mixed).withIndex().filter{it.value.kind=="poll"}.map{itemKey(it.value,it.index)}
+        check(fields.size==2 && !MatsumotoDialogue.editable(mixed,fields.first()))
+        val local=JSONObject().put(fields.first(),-1).put(fields.last(),1)
+        val previous=JSONObject().put("reply",mixed).put("events",local).put("preferenceProject","a")
+        val history=org.json.JSONArray().put(previous).put(JSONObject().put("scheduled",true))
+        check(MatsumotoDialogue.latestInput(history,"b")==null)
+        val next=JSONObject().put("preferenceProject","a")
+        MatsumotoDialogue.freezeChoices(history,next)
+        history.put(next)
+        local.put(fields.last(),2)
+        val frozen=JSONObject(next.toString()).getString("choiceSnapshot")
+        check("None of these" in frozen && "10 min" in frozen && "Ride" !in frozen)
+        check(MatsumotoDialogue.latestInput(history,"a")===next)
+        val later=JSONObject().put("preferenceProject","a")
+        MatsumotoDialogue.freezeChoices(history,later)
+        check(later.getString("choiceSnapshot").isEmpty())
+    }
     val event=JSONObject().put("job",java.util.UUID.randomUUID().toString()).put("status","Completed")
     val uid=MatsumotoDialogue.notice("room",event).getString("uid")
     check(MatsumotoDialogue.notice("room",event).getString("uid")==uid)

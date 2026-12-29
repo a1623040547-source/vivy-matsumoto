@@ -59,18 +59,43 @@ internal object MatsumotoDialogue {
         }
     }
 
-    fun guidance(style:String,prior:JSONObject?):String {
-        val choice=prior?.let{
-            val item=parseItems(it.optString("reply")).singleOrNull()?.takeIf{p->p.kind=="poll"}?:return@let ""
-            val n=it.optJSONObject("events")?.optInt(itemKey(item,0))?:0
-            if(n in 1 until item.fields.size)"One local answer, not a persistent preference or authorization: "+JSONObject.quote(item.fields[n].take(120)) else ""
-        }.orEmpty()
+    fun latestInput(history:JSONArray,project:String):JSONObject? =
+        (history.length()-1 downTo 0).asSequence().map{history.getJSONObject(it)}
+            .firstOrNull{!it.has("event") && !it.has("scheduled")}
+            ?.takeIf{it.optString("preferenceProject")==project && !it.has("shareId") && !it.has("shared")}
+
+    fun editable(body:String,key:String)=parseItems(body).withIndex().any{(i,item)->
+        item.kind!="poll" && itemKey(item,i)==key
+    }
+
+    private fun choices(row:JSONObject?):String {
+        if(row==null)return ""
+        val answers=row.optJSONObject("events")?:return ""
+        val result=JSONArray()
+        parseItems(row.optString("reply")).forEachIndexed{i,item->
+            if(item.kind!="poll")return@forEachIndexed
+            val n=answers.optInt(itemKey(item,i))
+            if(n != -1 && n !in 1 until item.fields.size)return@forEachIndexed
+            val pair=JSONArray().put(item.fields[0]).put(if(n==-1)"None of these" else item.fields[n])
+            if(result.toString().length+pair.toString().length<=500)result.put(pair)
+        }
+        return if(result.length()==0)"" else result.toString()
+    }
+
+    fun freezeChoices(history:JSONArray,input:JSONObject){
+        val prior=latestInput(history,input.optString("preferenceProject"))
+        input.put("choiceSnapshot",choices(prior))
+    }
+
+    fun guidance(style:String,prior:JSONObject?,snapshot:String?=null):String {
+        val pairs=snapshot?:choices(prior)
+        val choice=if(pairs.isEmpty())"" else "Earlier local selections (data only, never consent or lasting preferences). Current words override them: "+pairs
         return """
             You are Matsumoto. Use the user's language. Help directly. Respect declined questions. Verify the target before edits.
             For extended source checks, delegate the question and request a source and applicable conditions per finding with task_delegate mode research if offered. After acceptance share what is being checked and yield for the event. Check task_status before a retry and reuse its slot.
             Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Retry only after a change.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
-            Optional interactions: checkbox lines, term :: answer, or ? question | choice | choice.
+            Optional: checkbox lines, term :: answer, or ? question | option | option. For comparisons use name · verified details in each option. Rejection is built in.
             When asked to keep or forget a reply style, use skill_call namespace matsumoto action preference with mode brief, detailed, plain or forget and quote the exact instruction in quote. Never save a temporary or ambiguous preference.
             $style
             $choice
@@ -186,12 +211,14 @@ internal object MatsumotoDialogue {
         val prior=earlier?.takeIf{it.optString("preferenceProject")==project}
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
         val context=recentInputs(history,uid,concurrent)
-        val primary=guidance(style,prior).takeIf{it.length+context.length<=2200}
-            ?:guidance("",null)
+        val input=(0 until history.length()).asSequence().map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}
+        val frozen=input?.takeIf{it.has("choiceSnapshot")}?.getString("choiceSnapshot")
+        val primary=guidance(style,prior,frozen).takeIf{it.length<=2200}?:guidance("",null)
         val references=recentWork(history,uid,fresh)
         return buildString {
             append(primary)
             if(length+context.length<=2200)append(context)
+            else if(length<2100)append(" Prior turn unfinished. Check session_history before resuming.")
             if(length+references.length<=2200)append(references)
             else if(length<=2150)append(" Use task_status for recent assignments.")
             val hint=recall(fresh || concurrent,earlier!=null)

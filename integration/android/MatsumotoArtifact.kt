@@ -1,6 +1,9 @@
 package app.vivy.android
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.shape.CircleShape
@@ -9,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -19,7 +23,7 @@ import org.json.JSONObject
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,menu:()->Unit,render:@Composable (String)->Unit,record:(String,Int)->Unit) {
+internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,current:Boolean,menu:()->Unit,render:@Composable (String)->Unit,record:(String,Int)->Unit) {
     fun Modifier.choice(checked:Boolean,change:()->Unit)=semantics {
         toggleableState=ToggleableState(checked)
     }.combinedClickable(role=Role.Checkbox,onLongClick=menu,onClick=change)
@@ -60,29 +64,7 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,menu:(
                 "text" -> if(i!=0 || !fold || notes) {
                     render(title)
                 }
-                "poll" -> {
-                    var open by remember(id){ mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick=menu,role=Role.Button){open=!open}.heightIn(min=48.dp),
-                        verticalAlignment=Alignment.CenterVertically){
-                        Text(title,Modifier.weight(1f),fontWeight=FontWeight.Medium,color=ink)
-                        Text(if(open)MatsuText.close(zh) else item.fields.getOrNull(choice.takeIf{it>0}?:-1)?.take(16)
-                            ?:MatsuText.choose(zh),Modifier.weight(0.45f),color=muted)
-                    }
-                    if(open){
-                        item.fields.drop(1).forEachIndexed { index,label->
-                            val chosen=choice==index+1
-                            Row(Modifier.fillMaxWidth().choice(chosen){
-                                record(id,if(chosen)0 else index+1)
-                            }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){
-                                Text(label,Modifier.weight(1f),color=ink)
-                                Box(Modifier.size(24.dp),contentAlignment=Alignment.Center){
-                                    if(chosen)Glyph("check",ink,Modifier.size(20.dp))
-                                }
-                            }
-                        }
-                        Text(MatsuText.undo_answer(zh),fontSize=13.sp,color=muted)
-                    }
-                }
+                "poll" -> InlineChoice(item,choice,current,zh,menu){record(id,it)}
                 "flip" -> {
                     val shape=RoundedCornerShape(16.dp)
                     Row(Modifier.padding(vertical=4.dp).fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape)
@@ -105,6 +87,47 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,menu:(
                             textDecoration=if(active)TextDecoration.LineThrough else TextDecoration.None)
                     }
                     if(items.getOrNull(i+1)?.kind=="check")Box(Modifier.padding(start=34.dp).fillMaxWidth().height(1.dp).background(MatsuTone.line))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,menu:()->Unit,select:(Int)->Unit){
+    val ink=MatsuTone.ink
+    val muted=MatsuTone.muted
+    val options=item.fields.drop(1).mapIndexed{ i,label->i+1 to label }+(-1 to MatsuText.neither(zh))
+    Column(Modifier.fillMaxWidth().padding(vertical=6.dp)){
+        Text(item.fields.first(),fontSize=17.sp,lineHeight=24.sp,fontWeight=FontWeight.SemiBold,
+            color=if(current)ink else muted,modifier=Modifier.padding(bottom=9.dp))
+        if(!current){
+            val selected=options.firstOrNull{it.first==value}?.second
+            Text(if(selected==null)MatsuText.past_question(zh) else MatsuText.previous_answer(zh,selected),
+                color=muted,fontSize=14.sp,lineHeight=21.sp)
+        }else{
+            val shape=RoundedCornerShape(16.dp)
+            Column(Modifier.fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape).selectableGroup()){
+                options.forEachIndexed{index,(number,label)->
+                    if(index>0)HorizontalDivider(color=MatsuTone.line)
+                    val chosen=value==number
+                    val surface by animateColorAsState(if(chosen)MatsuTone.soft else MatsuTone.paper,tween(125))
+                    val parts=label.split(" · ",limit=2)
+                    Row(Modifier.fillMaxWidth().background(surface).semantics{selected=chosen}
+                        .combinedClickable(role=Role.RadioButton,onLongClick=menu,onClick={select(if(chosen)0 else number)})
+                        .heightIn(min=52.dp).padding(horizontal=14.dp,vertical=11.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                        Box(Modifier.size(20.dp).then(if(chosen)Modifier.background(ink,CircleShape)
+                            else Modifier.border(1.dp,muted,CircleShape)),contentAlignment=Alignment.Center){
+                            if(chosen)Glyph("check",MatsuTone.paper,Modifier.size(14.dp))
+                        }
+                        Column(Modifier.weight(1f)){
+                            Text(parts[0],fontSize=16.sp,lineHeight=22.sp,color=if(number<0 && !chosen)muted else ink,
+                                fontWeight=if(chosen || parts.size==2)FontWeight.Medium else FontWeight.Normal)
+                            if(parts.size==2)Text(parts[1],color=muted,fontSize=14.sp,lineHeight=20.sp)
+                        }
+                    }
                 }
             }
         }

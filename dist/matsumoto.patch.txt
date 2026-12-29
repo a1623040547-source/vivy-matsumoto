@@ -732,10 +732,10 @@ index 0000000000000000000000000000000000000000..70a3edd58e327f361c9b2fb8e12b3431
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..964fbbeca2922ede810367cc77e4fb7ae813e8e8
+index 0000000000000000000000000000000000000000..7ed7a3079538be5813e83236237ba4e317a000af
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,135 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -810,9 +810,11 @@ index 0000000000000000000000000000000000000000..964fbbeca2922ede810367cc77e4fb7a
 +    draft_notes("Draft · Notes and limitations","草稿 · 查看说明和限制"),
 +    completed("Completed","全部完成"),
 +    checklist("Checklist","清单"),
-+    close("Close","收起"),
-+    choose("Choose","选择"),
-+    undo_answer("Tap again to undo. This answer stays with this question.","只回答这道题，再点一次可撤回。"),
++    neither("None of these","都不合适"),
++    previous_answer("Earlier choice · %s","当时选择 · %s"),
++    past_question("No longer active","已结束"),
++    choose_model("Choose model","选择模型"),
++    unsupported_model("This model isn't available on this connection.","当前连接不支持这个模型。"),
 +    reverse("Back","背面"),
 +    front("Front","正面"),
 +    flip("Flip","翻面"),

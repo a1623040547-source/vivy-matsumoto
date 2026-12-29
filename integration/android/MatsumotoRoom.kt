@@ -162,6 +162,7 @@ internal object MatsumotoRoom:SideRoom {
             missing=false
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             row.put("sent",System.currentTimeMillis()).put("preferenceProject",project)
+            if(share==null)MatsumotoDialogue.freezeChoices(messages,row)
             val sharedId=share?.getString("id")
             if(share!=null)row.put("shareId",sharedId).put("shared",JSONObject(share.toString()).also{it.remove("text")})
             if(!persist(JSONArray(messages.toString()).put(row),share==null,sharedId))return
@@ -280,7 +281,7 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                                 it.remove("connectionIssue")
                                 if(state=="interrupted")receipt.optString("connectionIssue").takeIf{cause->
-                                    cause in setOf("auth","network","timeout")
+                                    cause in setOf("auth","network","timeout","model_unavailable")
                                 }?.let{cause->it.put("connectionIssue",cause)}
                                 if(text.isNotBlank())it.put("reply",text)
                                 if(state!="active")it.put("answered",System.currentTimeMillis())
@@ -337,6 +338,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
                     dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
+                val currentQuestion=MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
                 for(entry in MatsumotoDialogue.timeline(messages))key(entry.id){
                     val m=entry.message
                     if(entry.input){
@@ -359,20 +361,23 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     if(m.optString("core")=="cancelled"){
                         Text(MatsuText.stopped(zh),color=MatsuTone.muted,fontSize=14.sp)
-                    }else if(interactive){
-                        IconButton(onClick=::details,modifier=Modifier.size(48.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
-                            SkillIcon(icon,"M",Modifier.size(34.dp))
-                        }
                     }
                     if(interactive)key(uid){
-                        Box(Modifier.combinedClickable(onClick={},onLongClick={actions=uid})){
-                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh,{actions=uid},{port.AssistantReply(it)}){field,value->
-                                update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
+                      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+                        IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
+                            SkillIcon(icon,"M",Modifier.size(34.dp))
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.weight(1f).padding(end=12.dp)){
+                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh,uid==currentQuestion,{actions=uid},{port.AssistantReply(it)}){field,value->
+                                if(MatsumotoDialogue.editable(answer,field) || uid==MatsumotoDialogue.latestInput(messages,project)?.optString("uid"))
+                                    update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
                             }
                             DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){
                                 DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})
                             }
                         }
+                      }
                     }
                     if(live || shown.isNotBlank() && !interactive){
                         Row(Modifier.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
@@ -407,6 +412,7 @@ internal object MatsumotoRoom:SideRoom {
                         val issue=m.optString("connectionIssue")
                         val explanation=when(issue){
                             "auth"->MatsuText.access_denied
+                            "model_unavailable"->MatsuText.unsupported_model
                             "network"->MatsuText.network_error
                             "timeout"->MatsuText.timeout
                             else->null
@@ -415,11 +421,12 @@ internal object MatsumotoRoom:SideRoom {
                             if(explanation!=null)Text(explanation(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp)
                             TextButton(onClick={
                                 if(!port.conversation.connected()){missing=true;connect()}
-                                else if(issue=="auth")connect(uid)
+                                else if(issue=="auth" || issue=="model_unavailable")connect(uid)
                                 else update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}
                             }){
                                 val action=when{
                                     issue=="auth"->MatsuText.reconnect
+                                    issue=="model_unavailable"->MatsuText.choose_model
                                     explanation!=null->MatsuText.retry
                                     m.has("event")->MatsuText.check_result
                                     else->MatsuText.resume
