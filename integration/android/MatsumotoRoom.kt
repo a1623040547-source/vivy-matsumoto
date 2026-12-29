@@ -213,11 +213,11 @@ internal object MatsumotoRoom:SideRoom {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 if(messages.length()==0){
                     Spacer(Modifier.height(88.dp))
-                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){IconButton(onClick=::details,modifier=Modifier.size(72.dp)){ SkillIcon(icon,"M",Modifier.size(64.dp)) }}
+                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){IconButton(onClick=::details,modifier=Modifier.size(72.dp).semantics{contentDescription=t("Conversation & privacy","会话与隐私")}){ SkillIcon(icon,"M",Modifier.size(64.dp)) }}
                 }
                 if(confirm) AlertDialog(onDismissRequest={if(!checking)confirm=false},containerColor=Color.White,
-                    title={Text(t("Start a new conversation?","开始新对话？"))},
-                    text={Text(t("This clears the page. Vivy keeps task records, files and preferences.","本页消息将清空。Vivy 保留执行记录、文件和偏好。"))},
+                    title={Text(t("Clear this chat?","清空本页对话？"))},
+                    text={Text(t("The next message starts a new chat. Vivy keeps task records, files and preferences.","下一条消息会开启新对话。Vivy 仍会保留执行记录、文件和偏好。"))},
 
                     confirmButton={TextButton(enabled=!checking,onClick={
                         checking=true

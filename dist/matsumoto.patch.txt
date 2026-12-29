@@ -403,7 +403,7 @@ index 0000000000000000000000000000000000000000..8177f0c4cc5b422cd33ed5123355b2bb
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1314da4b5c28b30286db6755a8aac61ebf16580
+index 0000000000000000000000000000000000000000..5bd9157a7d67eb41e632d0ab3beb150e3559c207
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
 @@ -0,0 +1,120 @@
@@ -518,7 +518,7 @@ index 0000000000000000000000000000000000000000..a1314da4b5c28b30286db6755a8aac61
 +        if(erase!=null){
 +            Spacer(Modifier.height(18.dp))
 +            HorizontalDivider(color=MatsuTone.line)
-+            DataRow("delete",t("Start a new conversation","开始新对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
++            DataRow("delete",t("Clear this chat","清空本页对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
 +        }
 +        if(s.optBoolean("allowed")) TextButton(onClick={edit{ it.put("allowed",false).remove("cycle") }}){
 +            Text(t("Stop follow-up access","撤销跟进授权"))

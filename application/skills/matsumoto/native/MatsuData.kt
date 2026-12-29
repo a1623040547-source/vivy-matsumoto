@@ -109,7 +109,7 @@ internal fun projectLabel(target:JSONObject):String {
         if(erase!=null){
             Spacer(Modifier.height(18.dp))
             HorizontalDivider(color=MatsuTone.line)
-            DataRow("delete",t("Start a new conversation","开始新对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
+            DataRow("delete",t("Clear this chat","清空本页对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
         }
         if(s.optBoolean("allowed")) TextButton(onClick={edit{ it.put("allowed",false).remove("cycle") }}){
             Text(t("Stop follow-up access","撤销跟进授权"))
