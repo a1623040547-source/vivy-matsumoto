@@ -28,7 +28,8 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
     IconButton(onClick=act,modifier=Modifier.size(48.dp).semantics { contentDescription=label }) {
         Box(Modifier.size(34.dp).background(if(selected) MatsuTone.soft else Color.Transparent,CircleShape),
             contentAlignment=Alignment.Center) {
-            Glyph(symbol,color,Modifier.size(20.dp))        }
+            Glyph(symbol,color,Modifier.size(20.dp))
+        }
     }
 }
 

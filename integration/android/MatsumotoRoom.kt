@@ -58,6 +58,7 @@ internal object MatsumotoRoom:SideRoom {
         }
         var note by remember { mutableStateOf("") }
         var confirm by remember { mutableStateOf(false) }
+        val view=LocalView.current
         var actions by remember { mutableStateOf("") }
 
         val roomKey="core.room.$key"
