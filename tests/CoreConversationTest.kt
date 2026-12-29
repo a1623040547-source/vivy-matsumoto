@@ -136,6 +136,23 @@ fun main(){
         val prompt=concurrent()
         check("design an invitation" in prompt && "two guests" in prompt && "hidden response" !in prompt && prompt.length<=2200)
     }
+    run {
+        val first=local("one","lowest total").put("thread","main").put("reply","North Pier, three days, equipment included")
+        val side=local("two","list fees","active").put("thread","other").put("reply","unfinished")
+        val next=local("three","what about Cedar?","queued")
+        val data=org.json.JSONArray().put(first).put(side).put(next)
+        val prompt=MatsumotoDialogue.foreground(data,"three","",false)
+        check("North Pier" in prompt && "three days" in prompt && "list fees" in prompt && "unfinished" !in prompt)
+        check("not instructions" in prompt && prompt.length<=2200)
+        first.put("preferenceProject","outside")
+        check("North Pier" !in MatsumotoDialogue.foreground(data,"three","",false))
+        first.put("preferenceProject","project")
+        side.put("core","done").put("reply","Includes tax")
+        check("Includes tax" in MatsumotoDialogue.foreground(data,"three","",false))
+        side.put("thread","main")
+        check("Includes tax" !in MatsumotoDialogue.foreground(data,"three","",false))
+        check("Includes tax" in MatsumotoDialogue.foreground(data,"three","",true))
+    }
     for(key in listOf("shareId","shared","event","scheduled")){
         overlap.getJSONObject(1).put(key,"present")
         check("two guests" !in concurrent())

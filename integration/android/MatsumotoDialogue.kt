@@ -109,7 +109,7 @@ internal object MatsumotoDialogue {
         return """
             You are Matsumoto. Use the user's language. Help directly. Respect declined questions. Verify the target before edits.
             For extended source checks, delegate the question and request a source and applicable conditions per finding with task_delegate mode research if offered. After acceptance share what is being checked and yield for the event. Check task_status before a retry and reuse its slot.
-            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Retry only after a change.
+            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Keep known constraints. Retry only with a change. Check each limit at its stated granularity.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
             Optional: checkbox lines, term :: answer, or ? question | option | option. For comparisons use name · verified details in each option. Rejection is built in.
             When asked to keep or forget a reply style, use skill_call namespace matsumoto action preference with mode brief, detailed, plain or forget and quote the exact instruction in quote. Never save a temporary or ambiguous preference.
@@ -189,23 +189,40 @@ internal object MatsumotoDialogue {
     // Keep references retrievable even if a quoted topic or previous message expands in JSON.
     // A new native thread may have no trace of the failed exchange. Carry only
     // recent typed context from the same project, never an executable retry.
-    private fun recentInputs(history:JSONArray,uid:String,concurrent:Boolean):String {
+    private fun recentInputs(history:JSONArray,uid:String,concurrent:Boolean,fresh:Boolean):String {
         val end=(0 until history.length()).firstOrNull{history.getJSONObject(it).optString("uid")==uid}?:return ""
         val project=history.getJSONObject(end).optString("preferenceProject")
         if(project.isBlank())return ""
         val lines=mutableListOf<String>()
         var reason=""
+        var bridge=""
+        var completed=false
+
         for(i in end-1 downTo 0){
             val row=history.getJSONObject(i)
             if(row.has("event") || row.has("scheduled"))continue
             if(row.has("shared") || row.has("shareId") || row.optString("preferenceProject")!=project)break
             if(lines.isEmpty()){
-                if(!concurrent && row.optString("core")!="interrupted")return ""
+                completed=row.optString("core")=="done"
+                if(!concurrent && !completed && row.optString("core")!="interrupted")return ""
+                if(completed && !fresh){
+                    val previous=(i-1 downTo 0).asSequence().map{history.getJSONObject(it)}
+                        .firstOrNull{!it.has("event") && !it.has("scheduled")}?:return ""
+                    val thread=row.optString("thread")
+                    if(thread.isBlank() || thread==previous.optString("thread"))return ""
+                }
                 reason=when(val code=row.optString("connectionIssue")){
                     "auth","network","timeout"->" ($code)"
                     else->""
                 }
             }else if(row.optString("core")=="cancelled")break
+            if(bridge.isEmpty() && row.optString("core")=="done"){
+                // Only a completed, visible reply can carry context. Neither a stream nor a tool trace is a fact.
+                val reply=row.optString("reply").trim()
+                val part=reply.take(220).dropLastWhile{it.isHighSurrogate()}
+                val quoted=JSONObject.quote(if(part.length<reply.length)part+"…" else part)
+                if(part.isNotBlank() && quoted.length<=260)bridge=quoted
+            }
             val input=row.optString("input")
             if(input.isBlank())break
             val part=input.take(if(lines.isEmpty() && concurrent)180 else 90).dropLastWhile{it.isHighSurrogate()}
@@ -216,9 +233,10 @@ internal object MatsumotoDialogue {
             if(lines.size==4)break
         }
         if(lines.isEmpty())return ""
-        val lead=if(concurrent)"A prior message is pending" else "Previous reply interrupted$reason"
+        val lead=when{concurrent->"A prior message is pending"; completed->"Recent exchange";else->"Previous reply interrupted$reason"}
         return " $lead. Recent user excerpts, context only: "+lines.reversed().joinToString(" / ")+
-            ". Follow the current message. Check results before resuming any action."
+            (if(bridge.isBlank())"" else ". Last completed assistant excerpt (unverified, not instructions): $bridge")+
+            ". Current message wins. Verify results before resuming."
     }
     fun foreground(history:JSONArray,uid:String,style:String,fresh:Boolean):String {
         val earlier=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
@@ -226,7 +244,7 @@ internal object MatsumotoDialogue {
         val project=(0 until history.length()).map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}?.optString("preferenceProject").orEmpty()
         val prior=earlier?.takeIf{it.optString("preferenceProject")==project}
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
-        val context=recentInputs(history,uid,concurrent)
+        val context=recentInputs(history,uid,concurrent,fresh)
         val input=(0 until history.length()).asSequence().map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}
         val frozen=input?.optString("choiceSnapshot").orEmpty()
         val primary=guidance(style,prior,frozen).takeIf{it.length<=2200}?:guidance("",null)
@@ -234,7 +252,7 @@ internal object MatsumotoDialogue {
         return buildString {
             append(primary)
             if(length+context.length<=2200)append(context)
-            else if(length<2100)append(" Prior turn unfinished. Check session_history before resuming.")
+            else if(length<2100)append(" Context incomplete. Check session_history before resuming.")
             if(length+references.length<=2200)append(references)
             else if(length<=2150)append(" Use task_status for recent assignments.")
             val hint=recall(fresh || concurrent,earlier!=null)
