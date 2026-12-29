@@ -170,6 +170,21 @@ internal object MatsumotoRoom:SideRoom {
         fun next()=waiting().firstOrNull()
         val hasPending=next()!=null
         LaunchedEffect(port,room){
+            while(port.current()){
+                if(view.isShown && port.conversation.visible())try{
+                    val batch=port.scheduledReplies(room)
+                    for(i in 0 until batch.length()){
+                        val row=MatsumotoDialogue.scheduled(batch.getJSONObject(i))
+                        val stored=(0 until messages.length()).any{messages.getJSONObject(it).optString("uid")==row.getString("uid")}
+                        if(!stored && !persist(JSONArray(messages.toString()).put(row)))break
+                        if(!port.ackScheduledReply(room,row.getString("job")))break
+                    }
+                }catch(c:CancellationException){throw c}
+                catch(_:Exception){ /* Keep unread until the local commit and acknowledgement both succeed. */ }
+                delay(3500)
+            }
+        }
+        LaunchedEffect(port,room){
             port.orderEvents(room).collect { event->
                 val job=event.getString("job")
                 val status=event.getString("status")
@@ -220,8 +235,8 @@ internal object MatsumotoRoom:SideRoom {
                                 val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
                                     val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
-                                        .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event")}
-                                    val overlap=prior!=null && pending(prior)
+                                        .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event") && !it.has("scheduled")}
+                                    val overlap=prior!=null && !prior.has("shareId") && pending(prior)
                                     val context=if(overlap)" Unfinished earlier input (context only): "+JSONObject.quote(prior!!.optString("input").take(180)) else ""
                                     val base=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh || overlap,prior!=null)+context
                                     val references=MatsumotoDialogue.recentWork(messages,uid,fresh)
@@ -309,7 +324,7 @@ internal object MatsumotoRoom:SideRoom {
                 for(i in 0 until messages.length()){
                     val m=messages.getJSONObject(i)
                     m.optJSONObject("shared")?.let{ShareStrip(it,zh)}
-                    if(!m.has("event"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
+                    if(!m.has("event") && !m.has("scheduled"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
                         Text(m.getString("input"),Modifier
                         .background(MatsuTone.soft,RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)).padding(horizontal=14.dp,vertical=9.dp),color=ink,fontSize=16.sp,lineHeight=23.sp)
                     }
@@ -319,14 +334,27 @@ internal object MatsumotoRoom:SideRoom {
                     val answer=m.optString("reply").ifBlank{m.optJSONObject("work")?.optString("reply").orEmpty()}
                     val shown=if(live)streams[uid].orEmpty() else answer
                     val interactive=!live && parseItems(answer).any{it.kind!="text"}
-                    if(interactive || (!live && shown.isBlank())){
+                    fun copyOriginal(){
+                        actions=""
+                        clipboard.setText(AnnotatedString(answer))
+                        if(android.os.Build.VERSION.SDK_INT<33)
+                            android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    if(m.optString("core")=="cancelled"){
+                        Text(MatsuText.stopped(zh),color=MatsuTone.muted,fontSize=14.sp)
+                    }else if(interactive){
                         IconButton(onClick=::details,modifier=Modifier.size(48.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                             SkillIcon(icon,"M",Modifier.size(34.dp))
                         }
                     }
                     if(interactive)key(uid){
-                        MatsumotoArtifact(answer,m.optJSONObject("events"),zh,{port.AssistantReply(it)}){field,value->
-                            update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
+                        Box(Modifier.combinedClickable(onClick={},onLongClick={actions=uid})){
+                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh,{port.AssistantReply(it)}){field,value->
+                                update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
+                            }
+                            DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){
+                                DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})
+                            }
                         }
                     }
                     if(live || shown.isNotBlank() && !interactive){
@@ -350,12 +378,7 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                                 DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){
                                     if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
-                                    else if(!live)DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={
-                                        actions=""
-                                        clipboard.setText(AnnotatedString(answer))
-                                        if(android.os.Build.VERSION.SDK_INT<33)
-                                            android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
-                                    })
+                                    else if(!live)DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})
                                 }
                             }
                             if(canStop && slow[uid]==true && shown.isEmpty()){

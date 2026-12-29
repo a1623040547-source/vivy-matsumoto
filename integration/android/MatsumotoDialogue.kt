@@ -11,6 +11,15 @@ internal object MatsumotoDialogue {
         return (active+input).ifEmpty{rows.take(1)}.take(2).map{it.getString("uid")}
     }
 
+    fun scheduled(receipt:JSONObject):JSONObject {
+        val job=java.util.UUID.fromString(receipt.getString("job")).toString()
+        val answer=receipt.getString("text")
+        require(answer.isNotBlank())
+        return JSONObject().put("uid","scheduled/$job").put("core","done")
+            .put("scheduled",receipt.getInt("scheduleId")).put("job",job)
+            .put("result",receipt.getString("status")).put("reply",answer)
+    }
+
     // Only an authorized, consistent aggregate enters a turn. Never include a vote log.
     fun style(state:JSONObject):String {
         if(!state.optBoolean("enabled") || state.optString("choice").isNotEmpty())return ""

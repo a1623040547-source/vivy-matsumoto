@@ -678,10 +678,10 @@ index 0000000000000000000000000000000000000000..b885bead99fe6f6732711e2d80072b42
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ef3d4852286b075bd25f783439ecba96ed7347d0
+index 0000000000000000000000000000000000000000..68437c37cdace18c1c500bf9d0e388645cb28aed
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,129 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -780,6 +780,7 @@ index 0000000000000000000000000000000000000000..ef3d4852286b075bd25f783439ecba96
 +    clear_error("Could not clear messages.","清空失败，消息已保留。"),
 +    busy_error("Couldn't check active work. Messages kept.","暂时无法核对任务，消息已保留。"),
 +    clear("Clear","清空"),
++    stopped("Reply stopped","已停止回复"),
 +    stop_reply("Stop this reply","停止这次回复"),
 +    check_result("Check the result again","重新查看结果"),
 +    resume("Continue from here","从这里继续"),

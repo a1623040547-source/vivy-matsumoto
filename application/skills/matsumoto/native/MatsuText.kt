@@ -96,6 +96,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     clear_error("Could not clear messages.","清空失败，消息已保留。"),
     busy_error("Couldn't check active work. Messages kept.","暂时无法核对任务，消息已保留。"),
     clear("Clear","清空"),
+    stopped("Reply stopped","已停止回复"),
     stop_reply("Stop this reply","停止这次回复"),
     check_result("Check the result again","重新查看结果"),
     resume("Continue from here","从这里继续"),

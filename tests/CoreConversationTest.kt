@@ -10,6 +10,12 @@ fun main(){
     check(MatsumotoDialogue.runnable(listOf(background))==listOf("event"))
     check(MatsumotoDialogue.runnable(listOf(background.put("core","active"))+two.drop(1))==listOf("event","b"))
 
+    val delivered=JSONObject().put("job",java.util.UUID.randomUUID().toString()).put("scheduleId",7)
+        .put("status","Answered").put("text","A scheduled reply")
+    val saved=MatsumotoDialogue.scheduled(delivered)
+    check(saved.getString("uid")==MatsumotoDialogue.scheduled(delivered).getString("uid"))
+    check(!saved.has("input") && !saved.has("event") && saved.getInt("scheduled")==7)
+    check(runCatching { MatsumotoDialogue.scheduled(delivered.put("text","")) }.isFailure)
     val row=JSONObject().put("uid","u").put("input","What happened?").put("thread","t").put("job","j")
     val receipt=JSONObject().put("sourceUid","u").put("goal",row.getString("input")).put("thread","t").put("job","j")
     for((status,expected) in mapOf("Running" to "active","Completed" to "interrupted","Cancelled" to "cancelled","Failed" to "interrupted")){
