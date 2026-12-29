@@ -234,14 +234,7 @@ internal object MatsumotoRoom:SideRoom {
                             else {
                                 val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
-                                    val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
-                                        .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event") && !it.has("scheduled")}
-                                    val overlap=prior!=null && pending(prior)
-                                    val context=if(overlap)MatsumotoDialogue.overlap(prior) else ""
-                                    val guidance=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh || overlap,prior!=null)
-                                    val base=if(guidance.length+context.length<=2200)guidance+context else guidance
-                                    val references=MatsumotoDialogue.recentWork(messages,uid,fresh)
-                                    if(base.length+references.length<=2200)base+references else base
+                                    MatsumotoDialogue.foreground(messages,uid,hint,fresh)
                                 }
                                 port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")
                             }

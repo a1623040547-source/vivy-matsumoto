@@ -70,5 +70,14 @@ fun main(){
     history.put(JSONObject().put("uid","next"))
     check(MatsumotoDialogue.recentWork(history,"next").isEmpty())
     check("topic1" in MatsumotoDialogue.recentWork(history,"next",true))
+    val short=MatsumotoDialogue.foreground(history,"next","",false)
+    repeat(91){history.getJSONObject(1).put("reply","trace ".repeat(320)+it)}
+    check(short==MatsumotoDialogue.foreground(history,"next","",false))
+    val cold=MatsumotoDialogue.foreground(history,"next","",true)
+    check("topic1" in cold && "topic2" !in cold && "trace " !in cold && cold.length<=2200)
+    history.getJSONObject(6).put("core","active").put("input","\n".repeat(1600))
+    history.getJSONObject(2).put("input","\n".repeat(1600))
+    val busy=MatsumotoDialogue.foreground(history,"next","Prefer plain explanations.",true)
+    check("task_status" in busy && busy.length<=2200 && "trace " !in busy)
     println("Receipt, profile and transient feedback checks passed")
 }
