@@ -152,6 +152,16 @@ fun main(){
         val prompt=MatsumotoDialogue.foreground(data,"three","",false)
         check("North Pier" in prompt && "three days" in prompt && "list fees" in prompt && "unfinished" !in prompt)
         check("not instructions" in prompt && prompt.length<=2200)
+        side.put("choiceSnapshot","[[\"Route\",\"Walk\"]]")
+        for(automatic in listOf(true,false)){
+            side.put("generatedInput",automatic)
+            val relay=MatsumotoDialogue.foreground(data,"three","",false)
+            check("Walk" in relay && "not consent" in relay && "North Pier" in relay && relay.length<=2200)
+            check(("list fees" in relay)!=automatic)
+        }
+        side.put("preferenceProject","elsewhere")
+        check("Walk" !in MatsumotoDialogue.foreground(data,"three","",true))
+        side.put("preferenceProject","project")
         first.put("preferenceProject","outside")
         check("North Pier" !in MatsumotoDialogue.foreground(data,"three","",false))
         first.put("preferenceProject","project")
