@@ -40,7 +40,8 @@ import org.json.JSONObject
     var protect by remember(k){mutableStateOf(config.getBoolean(key,false))}
     var confirm by remember { mutableStateOf(false) }
     LaunchedEffect(k){
-        if(interrupted)message=t("Saving was interrupted. Check Downloads before trying again.","保存中断，请先查看下载目录，再决定是否重试。")
+        if(interrupted)message=if(downloads)t("Saving was interrupted. Check Downloads before trying again.","保存中断，请先查看下载目录，再决定是否重试。")
+            else t("Saving was interrupted. Check the selected folder for an unfinished .part file.","保存中断，请检查之前选择的文件夹，可能留有未完成的 .part 文件。")
     }
     fun home(){
         config.edit().remove(key).apply()
@@ -73,7 +74,7 @@ import org.json.JSONObject
         }
         runJob {
             check(mode=="save" && request==Triple(k,stamp(),protect))
-            check(if(protect)pass.length>=8 && pass.isNotBlank() else pass.isEmpty())
+            check(if(protect)pass.length in 8..128 && pass.isNotBlank() else pass.isEmpty())
             val s=store.read()
             MatsuModel.prune(s,System.currentTimeMillis())
             val name=SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
@@ -153,9 +154,10 @@ import org.json.JSONObject
                 if(protect)t("A lost passphrase cannot be recovered.","口令丢失后无法找回。") else t("Anyone with the file can read it.","未加密时，获得文件的人都能读取。"),
                 toggle=protect){if(!busy){protect=!protect;pass=""}}
             if(protect || bytes!=null){
-                OutlinedTextField(modifier=Modifier.fillMaxWidth(),value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
+                OutlinedTextField(modifier=Modifier.fillMaxWidth(),value=pass,onValueChange={pass=it},isError=pass.length>128,singleLine=true,enabled=!busy,
                     label={Text(if(saving)t("Passphrase · 8 or more characters","口令 · 至少 8 个字符") else t("Passphrase","口令"))},
                     visualTransformation=PasswordVisualTransformation())
+                if(pass.length>128)Text(t("Use at most 128 characters.","口令最多 128 个字符。"),color=MatsuTone.error)
             }
             if(packet!=null && !empty){
                 val prior=store.read()
@@ -171,14 +173,14 @@ import org.json.JSONObject
                 TextButton(enabled=!busy,onClick={home()}){Text(if(empty && bytes==null)t("Done","完成") else t("Cancel","取消"),color=MatsuTone.muted)}
                 when{
                     empty && bytes==null->Unit
-                    saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length>=8),
+                    saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length in 8..128),
                         onClick={
                             if(config.edit().putBoolean(key,protect).commit()){
                                 message="";pending=Triple(k,stamp(),protect)
                                 if(downloads)publish(null) else folder.launch(null)
                             }else message=t("Could not start saving.","无法开始保存。")
                         }){Text(if(downloads)t("Save to Downloads","存入下载目录") else t("Choose folder","选择文件夹"))}
-                    bytes!=null->Button(enabled=!busy && pass.isNotBlank(),onClick={message="";runJob{
+                    bytes!=null->Button(enabled=!busy && pass.length<=128 && pass.isNotBlank(),onClick={message="";runJob{
                         incoming=SeedTransport.unlock(bytes,pass);locked=null
                     }}){Text(t("Preview","解锁并预览"))}
                     packet!=null && !confirm->Button(enabled=!busy && !store.read().optBoolean("allowed"),onClick={confirm=true}){Text(t("Restore…","恢复…"))}

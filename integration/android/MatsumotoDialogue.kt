@@ -58,8 +58,15 @@ internal object MatsumotoDialogue {
     }
 
     // A bounded index for a human follow-up. Do not copy worker answers or file contents.
-    fun recentWork(history:JSONArray,uid:String):String {
+    fun recentWork(history:JSONArray,uid:String,reopened:Boolean=false):String {
         val end=(0 until history.length()).firstOrNull{history.getJSONObject(it).optString("uid")==uid}?:return ""
+        // The Core conversation already retains a delivered index. Repeat it only on re-entry.
+        if(!reopened){
+            val last=(end-1 downTo 0).map{history.getJSONObject(it)}.firstOrNull{
+                it.has("event") || it.optString("core")=="done"
+            }
+            if(last?.has("event")!=true)return ""
+        }
         val index=JSONArray()
         val jobs=mutableSetOf<String>()
         for(i in end-1 downTo 0){

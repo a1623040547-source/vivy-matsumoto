@@ -196,7 +196,7 @@ internal object MatsumotoRoom:SideRoom {
                                     val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
                                         .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event")}
                                     val base=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh,prior!=null)
-                                    val references=MatsumotoDialogue.recentWork(messages,uid)
+                                    val references=MatsumotoDialogue.recentWork(messages,uid,fresh)
                                     if(base.length+references.length<=2200)base+references else base
                                 }
                                 port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")

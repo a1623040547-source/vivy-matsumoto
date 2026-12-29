@@ -47,5 +47,9 @@ fun main(){
     check(MatsumotoDialogue.recentWork(history,"req0").isEmpty())
     history.getJSONObject(4).put("shareId","share")
     check("topic2" !in MatsumotoDialogue.recentWork(history,"now"))
+    history.getJSONObject(6).put("core","done")
+    history.put(JSONObject().put("uid","next"))
+    check(MatsumotoDialogue.recentWork(history,"next").isEmpty())
+    check("topic1" in MatsumotoDialogue.recentWork(history,"next",true))
     println("Receipt, profile and transient feedback checks passed")
 }
