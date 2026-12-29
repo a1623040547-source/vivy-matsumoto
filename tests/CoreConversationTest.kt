@@ -20,6 +20,7 @@ fun main(){
         check(entries.map{it.id}.distinct().size==3 && entries[1].message.getString("reply")==text)
         val card=entries[2].card!!
         check(card.getString("type")=="choice" && card.getJSONArray("fields").length()==7)
+        check(RoomInteraction.secondary(card))
         val id=entries.last().id
         val plain=org.json.JSONArray(log.toString()).put(turn("next").put("preferenceProject","p").put("input","third"))
         check("Direction?" in MatsumotoDialogue.foreground(plain,"next","",true))

@@ -484,20 +484,62 @@ internal object MatsumotoRoom:SideRoom {
                         Box(Modifier.weight(1f).padding(end=12.dp)){
                             val state=if(card.optString("type")=="multiple" && uid!=currentQuestion && !card.has("answeredBy"))
                                 null else card.optJSONObject("events")
-                            MatsumotoArtifact(RoomInteraction.items(card),state,zh,uid==currentQuestion,{actions=entry.id}){field,value->
+                            fun respond(field:String,value:Int,close:()->Unit){
                                 if(field=="submit"){
                                     if(port.current() && port.conversation.connected()){
                                         val list=JSONArray(messages.toString())
                                         if(MatsumotoDialogue.answer(list,project,entry.id,value,zh,System.currentTimeMillis()) && persist(list)){
                                             follow=true
+                                            close()
                                             actions=""
                                         }
-                                    }else if(port.current()){missing=true;connect()}
+                                    }else if(port.current()){close();missing=true;connect()}
                                 }else if(card.getString("type")!="multiple" || uid==MatsumotoDialogue.latestInput(messages,project)?.optString("uid"))
                                     update(uid){row->
                                         row.optJSONObject("interaction")?.takeIf{it.getString("id")==entry.id}
                                             ?.getJSONObject("events")?.put(field,value)
                                     }
+                            }
+                            if(RoomInteraction.secondary(card)){
+                                val labels=card.getJSONArray("fields")
+                                val type=card.getString("type")
+                                val items=RoomInteraction.items(card)
+                                val heading=if(type=="checklist")MatsuText.checklist(zh) else labels.getString(0)
+                                val caption=when{
+                                    type=="detail"->MatsuText.read_more(zh)
+                                    type=="checklist"->items.indices.count{state?.optInt(itemKey(items[it],it))==1}.toString()+" / "+items.size
+                                    card.has("answeredBy")->MatsuText.previous_answer(zh,
+                                        (0 until messages.length()).asSequence().map(messages::getJSONObject)
+                                            .firstOrNull{it.optString("uid")==card.optString("answeredBy")}?.optString("input").orEmpty())
+                                    uid!=currentQuestion->MatsuText.past_question(zh)
+                                    else->MatsuText.option_count(zh,labels.length()-1)
+                                }
+                                val shape=RoundedCornerShape(16.dp)
+                                Row(Modifier.fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape)
+                                    .combinedClickable(onLongClick={actions=entry.id},onClick={
+                                        host.pages.open(if(type=="detail")heading else "Matsumoto"){page->
+                                            val owner=(0 until messages.length()).asSequence().map(messages::getJSONObject)
+                                                .firstOrNull{it.optJSONObject("interaction")?.optString("id")==entry.id}
+                                            val saved=owner?.optJSONObject("interaction")
+                                            if(saved==null)Text(MatsuText.past_question(zh),color=MatsuTone.muted)
+                                            else if(type=="detail")port.AssistantReply(labels.getString(1))
+                                            else {
+                                                val current=uid==MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
+                                                val values=if(type=="multiple" && !current && !saved.has("answeredBy"))null else saved.optJSONObject("events")
+                                                MatsumotoArtifact(items,values,zh,current,{copyOriginal()}){field,value->
+                                                    respond(field,value){page.dismiss()}
+                                                }
+                                            }
+                                        }
+                                    }).padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+                                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                                        Text(heading,color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                        Text(caption,color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                    }
+                                    Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
+                                }
+                            }else MatsumotoArtifact(RoomInteraction.items(card),state,zh,uid==currentQuestion,{actions=entry.id}){field,value->
+                                respond(field,value){}
                             }
                             DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                 DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})

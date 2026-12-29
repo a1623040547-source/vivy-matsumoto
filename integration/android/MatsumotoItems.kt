@@ -112,12 +112,15 @@ internal object RoomInteraction {
             require(token.nextClean()=='\u0000')
             require(list.length() in 3..13)
             val fields=(1 until list.length()).map{(list.get(it) as String).trim()}
-            require(fields.all{it.length in 1..240 && it.none(Char::isISOControl)})
+            require(fields.all{it.isNotBlank()})
+            if(list.getString(0)=="detail"){
+                require(fields.size==2 && fields.first().length<=100 && fields.last().length<=12000)
+            }else require(fields.all{it.length<=240 && it.none(Char::isISOControl)})
             val type=list.getString(0)
             when(type){
                 "choice","multiple"->require(fields.size in 3..9 && fields.drop(1).distinct().size==fields.size-1)
                 "checklist"->require(fields.distinct().size==fields.size)
-                "flip"->require(fields.size==2)
+                "flip","detail"->require(fields.size==2)
                 else->error("Unknown interaction")
             }
             org.json.JSONObject().put("type",type).put("fields",org.json.JSONArray(fields))
@@ -129,6 +132,13 @@ internal object RoomInteraction {
             return
         }
         row.put("reply",body).put("interaction",data)
+    }
+
+    fun secondary(card:org.json.JSONObject):Boolean{
+        val labels=card.getJSONArray("fields")
+        val type=card.getString("type")
+        return type=="detail" || type!="flip" && (labels.length()>5 ||
+            (0 until labels.length()).sumOf{labels.getString(it).length}>260)
     }
 
     fun items(card:org.json.JSONObject):List<MatsuItem>{
