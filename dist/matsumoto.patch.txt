@@ -951,10 +951,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..d0dbc752c01f1824559bbf1d73ba57a23e28d374
+index 0000000000000000000000000000000000000000..d9eee6db7019b6d63e64b9f400b70b8497db31fa
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,302 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1090,22 +1090,18 @@ index 0000000000000000000000000000000000000000..d0dbc752c01f1824559bbf1d73ba57a2
 +        if(!guide.current()) return
 +        val host=guide.host
 +        val result=runCatching {
-+            val store=MatsuStore(host)
 +            val op=request.getString("action")
 +            if(op=="work_refs"){
-+                val uid=checkNotNull(guide.roomMessageId())
-+                val project=host.skills.target().getString("id")
 +                val prefs=SkillUserSpace(host,id).data
-+                val rows=org.json.JSONArray(prefs.getString("conversation.device","[]")!!)
-+                require((0 until rows.length()).any{
-+                    val row=rows.getJSONObject(it)
-+                    row.optString("uid")==uid && row.optString("preferenceProject")==project
-+                })
 +                val room=checkNotNull(prefs.getString("core.room.conversation.device",null))
++                val uid=checkNotNull(guide.roomMessageId(room))
++                val rows=org.json.JSONArray(prefs.getString("conversation.device","[]")!!)
++                val project=checkNotNull(WorkReferences.originProject(rows,uid))
 +                return@runCatching WorkReferences.lookup(room,project,request.optString("job"),request.optInt("before")){
 +                    prefs.getString(it,null)
 +                }
 +            }
++            val store=MatsuStore(host)
 +            if(op=="recall" || op=="record" || op=="learn"){
 +                val origin=checkNotNull(guide.roomMessageId())
 +                val target=host.skills.target()
@@ -1982,16 +1978,24 @@ index 0000000000000000000000000000000000000000..7a00ee659b9965334e4cf9dfb4923a91
 +}
 diff --git a/application/skills/matsumoto/native/WorkReferences.kt b/application/skills/matsumoto/native/WorkReferences.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..7b8442ba255af6e54079f1a77a442ca8b2e0d445
+index 0000000000000000000000000000000000000000..eafffc76ba858d4d7e89755c13e8dd8c8e413c84
 --- /dev/null
 +++ b/application/skills/matsumoto/native/WorkReferences.kt
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,59 @@
 +package app.vivy.android
 +
 +import org.json.JSONObject
 +
 +/** A room-local directory of completed assignment references. Core owns goals and live status. */
 +internal object WorkReferences {
++    // uid comes from the host room binding. Never infer a project from the worker mount.
++    fun originProject(rows:org.json.JSONArray,uid:String):String? {
++        if(uid.isBlank())return null
++        val row=(0 until rows.length()).map { rows.getJSONObject(it) }.singleOrNull { it.opt("uid")==uid }
++            ?: return null
++        if(row.has("event") || row.has("scheduled") || row.has("opening"))return null
++        return (row.opt("preferenceProject") as? String)?.takeIf { it.isNotBlank() }
++    }
 +    private fun prefix(room:String,project:String)="refs.$room.${project.length}:$project."
 +    // A completed foreground turn may still have several outstanding assignments.
 +    // Bind its origin to the original project while evicting the UI row.
