@@ -114,6 +114,17 @@ fun main(){
         val owner=turn(uuid(),"done").put("input","Try different light").put("preferenceProject","studio").put("reply","Two drafts.")
         val origin=owner.getString("uid")
         val publication=org.json.JSONArray().put(JSONObject().put("source",source).put("sourceUid",origin))
+        fun extra(type:String,second:String):JSONObject {
+            val copy=JSONObject(owner.toString()).put("reply","Two drafts.\n@interaction [\"$type\",\"Choose\",\"DAWN\",\"$second\"]")
+            MatsumotoDialogue.attachComparisons(copy,publication)
+            RoomInteraction.finish(copy)
+            return copy
+        }
+        val merged=extra("choice","Night")
+        check(!merged.has("interaction") && merged.getString("reply")=="Two drafts.")
+        check(merged.getJSONArray("comparisons").length()==1)
+        check(extra("choice","Evening").has("interaction"))
+        check(extra("multiple","Night").has("interaction"))
         repeat(2){MatsumotoDialogue.attachComparisons(owner,publication)}
         val rows=org.json.JSONArray().put(owner)
         val entry=MatsumotoDialogue.timeline(rows).single{it.comparison!=null}

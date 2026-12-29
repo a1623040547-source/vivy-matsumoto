@@ -239,6 +239,12 @@ internal object MatsumotoRoom:SideRoom {
         val hasPending=next()!=null
         // Independent from the composer and from receipt delivery. No synthetic user turn.
         val arrival=remember(port,room){messages}
+        // Reconcile a committed opening if the process died between local persistence and Core confirmation.
+        LaunchedEffect(port,room){
+            val last=arrival.optJSONObject(arrival.length()-1)
+            if(last?.has("opening")==true)
+                port.confirmSavedOpening(room,last.optString("follows"),last.getString("uid"))
+        }
         val quiet=messages===arrival && !hasPending && input.isEmpty() && !blocked && !picking && picked==null &&
             share==null && !missing && !confirm
         LaunchedEffect(port,room,quiet){
@@ -303,8 +309,8 @@ internal object MatsumotoRoom:SideRoom {
                 if(state=="done" || state=="cancelled")update(id){row->
                     if(row.optString("core")=="interrupted"){
                         ReplyParts.merge(row,r,System.currentTimeMillis())
-                        MatsumotoDialogue.attachComparisons(row,r.optJSONArray("comparisons"))
                         row.put("core",state).put("reply",r.optString("text"))
+                        MatsumotoDialogue.attachComparisons(row,r.optJSONArray("comparisons"))
                     }
                 }
             }
@@ -351,8 +357,7 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                                 // Only static role instructions belong in the system message.
                                 val base=if(event==null)MatsumotoDialogue.guidance("",null).trim() else ""
-                                val persona=if(event==null)base+
-                                    "\nUse core_info to open tools for real work, including research, edits and status. Check outcomes before reporting." else ""
+                                val persona=base
                                 val context=MatsumotoDialogue.submissionContext(row,guidance.removePrefix(base).trim())
                                 port.sendAgent(room,uid,goal,context,if(phase=="retry")previous else "",
                                     event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona)
@@ -383,7 +388,6 @@ internal object MatsumotoRoom:SideRoom {
                         if(previous.isBlank() || phase!="active" || state!="active" || appended){
                             check(update(uid){
                                 it.put("thread",receipt.getString("thread")).put("job",receipt.getString("job")).put("core",state)
-                                if(state=="done")MatsumotoDialogue.attachComparisons(it,receipt.optJSONArray("comparisons"))
                                 if(appended){
                                     val now=System.currentTimeMillis()
                                     ReplyParts.merge(it,receipt,now)
@@ -395,6 +399,7 @@ internal object MatsumotoRoom:SideRoom {
                                 }?.let{cause->it.put("connectionIssue",cause)}
                                 if(text.isNotBlank() && !it.has("interaction"))it.put("reply",text)
                                 if(state!="active")it.put("answered",System.currentTimeMillis())
+                                if(state=="done")MatsumotoDialogue.attachComparisons(it,receipt.optJSONArray("comparisons"))
                             })
                         }
                         if(state!="active")break
