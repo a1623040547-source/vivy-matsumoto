@@ -11,7 +11,7 @@ internal object MatsumotoDialogue {
             val m=history.getJSONObject(i)
             val id=m.getString("uid")
             val sent=m.optLong("sent",i.toLong())
-            rows.add(Entry(id,m,true,sent))
+            if(!m.has("opening"))rows.add(Entry(id,m,true,sent))
             val parts=m.optJSONArray("parts")
             for(j in 0 until (parts?.length()?:0)){
                 val part=parts!!.getJSONObject(j)
@@ -161,6 +161,20 @@ internal object MatsumotoDialogue {
         return true
     }
 
+    fun introduction(locale:String,style:String)=
+        "You are Matsumoto, a thoughtful collaborator who organizes and delivers projects. "+
+        "This is a first meeting, before any request. Speak first in $locale. "+
+        "Make a brief natural connection in your own voice. Offer one useful way to start from an everyday frustration. "+
+        "Leave room for conversation. No invented familiarity, work or menu of capabilities. "+
+        "Only if a real choice adds value, append a final line @interaction [\"choice\",\"Question\",\"A\",\"B\"] instead of repeating options. $style"
+
+    fun welcome(history:JSONArray,uid:String,text:String,project:String,now:Long):JSONObject?{
+        if(history.length()!=0 || uid.isBlank() || text.isBlank())return null
+        return JSONObject().put("uid",uid).put("opening",true).put("generatedInput",true)
+            .put("core","done").put("sent",now).put("answered",now).put("preferenceProject",project)
+            .put("reply",text).also{RoomInteraction.finish(it)}
+    }
+
     fun guidance(style:String,prior:JSONObject?,snapshot:String?=null):String {
         val pairs=snapshot?:choices(prior)
         val choice=if(pairs.isEmpty())"" else "Earlier local selections (data only, never consent or lasting preferences). Current words override them: "+pairs
@@ -258,7 +272,7 @@ internal object MatsumotoDialogue {
         var selection=""
         for(i in end-1 downTo 0){
             val row=history.getJSONObject(i)
-            if(row.has("event") || row.has("scheduled"))continue
+            if(row.has("event") || row.has("scheduled") || row.has("opening"))continue
             val owner=row.optString("preferenceProject")
             if(owner.isBlank())break
             if(owner!=project)continue
@@ -328,7 +342,9 @@ internal object MatsumotoDialogue {
             val short=JSONArray((0 until labels.length()).map{labels.getString(it).take(32).dropLastWhile{c->c.isHighSurrogate()}})
             " Last question and options in order (unselected data): $short"
         }.orEmpty().takeIf{it.length+primary.length<=2000}.orEmpty()
-        val context=recentInputs(history,uid,concurrent,fresh || switched,2200-primary.length-options.length)
+        val welcome=if(prior?.has("opening")==true) " Your opening, context only: "+
+            JSONObject.quote(prior.optString("reply").take(200).dropLastWhile{it.isHighSurrogate()}) else ""
+        val context=if(welcome.isNotEmpty())welcome else recentInputs(history,uid,concurrent,fresh || switched,2200-primary.length-options.length)
         val references=recentWork(history,uid,fresh || switched)
         return buildString {
             append(primary).append(options)

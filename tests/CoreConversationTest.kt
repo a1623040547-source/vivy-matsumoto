@@ -57,6 +57,17 @@ fun main(){
         val old=response(text).put("events",JSONObject().put(itemKey(parseItems(text)[1],1),1))
         check(RoomInteraction.legacy(old).single()=="✓ discuss alternatives")
     }
+    run {
+        val history=org.json.JSONArray()
+        val opener=checkNotNull(MatsumotoDialogue.welcome(history,"start","Welcome from here","p",1))
+        check(!opener.has("input"))
+        history.put(opener)
+        check(MatsumotoDialogue.timeline(history).single().input==false)
+        check(MatsumotoDialogue.welcome(history,"start","Again","p",2)==null)
+        history.put(turn("next").put("sent",3).put("input","How?").put("preferenceProject","p"))
+        check("Welcome from here" in MatsumotoDialogue.foreground(history,"next","",true))
+        check(MatsumotoDialogue.welcome(history,"later","Late","p",4)==null)
+    }
     val background=turn("event").put("event",JSONObject())
     val two=listOf(turn("a","active"),turn("b"),turn("c"))
     check(MatsumotoDialogue.runnable(listOf(background)+two)==listOf("a","b"))

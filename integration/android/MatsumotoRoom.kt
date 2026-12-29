@@ -76,6 +76,7 @@ internal object MatsumotoRoom:SideRoom {
             SessionLog(project,room,job.ifBlank{row.getString("uid")}).skill(id)
                 .event("feedback",status,span,"room_"+stage,0,count,0,elapsed)
         }
+        val metKey="$key.met"
         val shareKey="shares.$room"
         var shares by remember(room){mutableStateOf(JSONArray(prefs.getString(shareKey,"[]")!!))}
         var discarding by remember(room){mutableStateOf(false)}
@@ -153,7 +154,7 @@ internal object MatsumotoRoom:SideRoom {
                 WorkReferences.retire(room,row){k,v->e.putString(k,v)}
             }
             if(!trimmed){note=MatsuText.queue_full(zh);return false}
-            e.putString(key,list.toString())
+            e.putString(key,list.toString()).putBoolean(metKey,true)
             if(event!=null){
                 val bound=owner?:WorkReferences.owner(room,event){prefs.getString(it,null)}
                 if(!bound.isNullOrBlank())WorkReferences.append(room,bound,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
@@ -232,6 +233,29 @@ internal object MatsumotoRoom:SideRoom {
         fun waiting()=(0 until messages.length()).map{messages.getJSONObject(it)}.filter(::pending)
         fun next()=waiting().firstOrNull()
         val hasPending=next()!=null
+        // Independent from the composer and from receipt delivery. No synthetic user turn.
+        val quiet=messages.length()==0 && input.isEmpty() && !blocked && !picking && picked==null &&
+            share==null && !missing && !confirm
+        LaunchedEffect(port,room,quiet){
+            if(!quiet || prefs.getBoolean(metKey,false))return@LaunchedEffect
+            val origin=room
+            fun idle()=origin==room && port.current() && view.isShown && port.conversation.visible() &&
+                port.conversation.connected() && messages.length()==0 && input.isEmpty() &&
+                picked==null && shares.length()==0 && !port.pickingAttachments(room) && !prefs.getBoolean(metKey,false)
+            delay(650)
+            if(!idle())return@LaunchedEffect
+            try{
+                val style=MatsumotoDialogue.style(store.read())
+                val instructions=MatsumotoDialogue.introduction(Locale.getDefault().toLanguageTag(),style)
+                port.opening(origin,instructions,idle=::idle){uid,text->
+                    if(!idle())return@opening false
+                    val entry=MatsumotoDialogue.welcome(messages,uid,text,project,System.currentTimeMillis())
+                        ?:return@opening false
+                    persist(JSONArray().put(entry))
+                }
+            }catch(c:CancellationException){throw c}
+            catch(_:Exception){ /* A failed opener never takes ownership of the user's draft. */ }
+        }
         LaunchedEffect(port,room){
             while(port.current()){
                 if(view.isShown && port.conversation.visible())try{
@@ -316,7 +340,12 @@ internal object MatsumotoRoom:SideRoom {
                                         (answer.isBlank() || !guidance.contains(answer)))"error" else "ok")
                                     prepared=true
                                 }
-                                port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")
+                                // Only static role instructions belong in the system message.
+                                val base=if(event==null)MatsumotoDialogue.guidance("",null).trim() else ""
+                                val persona=if(event==null)base+
+                                    "\nUse core_info to open tools for real work, including research, edits and status. Check outcomes before reporting." else ""
+                                port.sendAgent(room,uid,goal,guidance.removePrefix(base).trim(),if(phase=="retry")previous else "",
+                                    event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona)
                             }
                         if(reply==null && phase!="active"){
                             if(++refused>=40){update(uid){it.put("core","interrupted")};break}
@@ -412,7 +441,7 @@ internal object MatsumotoRoom:SideRoom {
                 if(messages.length()==0){
                     Column(Modifier.fillMaxWidth().padding(top=48.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         SkillIcon(icon,"M",Modifier.size(64.dp))
-                        if(share==null)Text(MatsuText.introduction(zh),Modifier.padding(top=14.dp).widthIn(max=252.dp),
+                        if(share==null && missing)Text(MatsuText.introduction(zh),Modifier.padding(top=14.dp).widthIn(max=252.dp),
                             textAlign=androidx.compose.ui.text.style.TextAlign.Center,color=ink,fontSize=16.sp,lineHeight=23.sp)
                         TextButton(onClick=::details){Text(MatsuText.privacy(zh),color=MatsuTone.muted,fontSize=14.sp)}
                     }
@@ -431,7 +460,7 @@ internal object MatsumotoRoom:SideRoom {
                                     val fresh=UUID.randomUUID().toString()
                                     val remove=prefs.edit()
                                     prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
-                                    if(remove.putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
+                                    if(remove.putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
                                         messages=JSONArray();room=fresh;actions="";note=""
                                     }else note=MatsuText.clear_error(zh)
                                 }
