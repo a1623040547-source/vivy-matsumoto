@@ -68,3 +68,53 @@ internal fun noteBlocks(body:String):List<NoteBlock>{
     text(lines.size)
     return out
 }
+
+// Only a terminal, typed record can publish a control. Neither Markdown nor a
+// partially streamed payload can change the meaning of a conversation.
+internal object RoomInteraction {
+    private const val prefix="@interaction "
+    fun visible(stream:String):String {
+        val tail=stream.substringAfterLast('\n')
+        return if(tail.startsWith(prefix) || prefix.startsWith(tail))
+            stream.dropLast(tail.length).trimEnd() else stream
+    }
+
+    fun finish(row:org.json.JSONObject){
+        if(row.optString("core")!="done" || row.has("interaction"))return
+        val raw=row.optString("reply").trimEnd()
+        val last=raw.substringAfterLast('\n')
+        if(!last.startsWith(prefix))return
+        val body=raw.dropLast(last.length).trimEnd()
+        if(body.lineSequence().count{it.trimStart().startsWith("```") || it.trimStart().startsWith("~~~")}%2!=0)return
+        val data=runCatching{
+            val token=org.json.JSONTokener(last.removePrefix(prefix))
+            val list=token.nextValue() as org.json.JSONArray
+            require(token.nextClean()=='\u0000')
+            require(list.length() in 3..13)
+            val fields=(1 until list.length()).map{(list.get(it) as String).trim()}
+            require(fields.all{it.length in 1..240 && it.none(Char::isISOControl)})
+            val type=list.getString(0)
+            when(type){
+                "choice","multiple"->require(fields.size in 3..9 && fields.drop(1).distinct().size==fields.size-1)
+                "checklist"->require(fields.distinct().size==fields.size)
+                "flip"->require(fields.size==2)
+                else->error("Unknown interaction")
+            }
+            org.json.JSONObject().put("type",type).put("fields",org.json.JSONArray(fields))
+                .put("id",row.getString("uid")+"/interaction/0").put("events",org.json.JSONObject())
+        }.getOrNull()?:return
+        row.put("reply",body).put("interaction",data)
+    }
+
+    fun items(card:org.json.JSONObject):List<MatsuItem>{
+        val data=card.getJSONArray("fields")
+        val labels=(0 until data.length()).map{data.getString(it)}
+        return when(card.getString("type")){
+            "multiple"->listOf(MatsuItem("multiple",labels))
+            "choice"->listOf(MatsuItem("poll",labels))
+            "checklist"->labels.map{MatsuItem("check",listOf(it))}
+            "flip"->listOf(MatsuItem("flip",labels))
+            else->emptyList()
+        }
+    }
+}

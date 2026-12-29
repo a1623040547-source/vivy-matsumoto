@@ -23,26 +23,15 @@ import org.json.JSONObject
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,current:Boolean,menu:()->Unit,render:@Composable (String)->Unit,record:(String,Int)->Unit) {
+internal fun MatsumotoArtifact(items:List<MatsuItem>,events:JSONObject?,zh:Boolean,current:Boolean,menu:()->Unit,record:(String,Int)->Unit) {
     fun Modifier.choice(checked:Boolean,change:()->Unit)=semantics {
         toggleableState=ToggleableState(checked)
     }.combinedClickable(role=Role.Checkbox,onLongClick=menu,onClick=change)
-    val items=remember(reply){parseItems(reply)}
     val ink=MatsuTone.ink
     val muted=MatsuTone.muted
     val total=items.count{it.kind=="check"}
-    var notes by remember(reply) { mutableStateOf(false) }
-    val flips=items.count{it.kind=="flip"}
-    val fold=flips>1 && items.first().kind=="text" && items.first().fields.first().length>120
-    val legacy=if(fold || items.any{it.kind=="text" && it.fields[0].contains(" :: ")})null else events
-    fun value(i:Int):Int{
-        val key=itemKey(items[i],i)
-        return if(events?.has(key)==true)events.getInt(key) else legacy?.optInt("i$i")?:0
-    }
+    fun value(i:Int)=events?.optInt(itemKey(items[i],i))?:0
     Column(Modifier.fillMaxWidth()){
-        if(fold) TextButton(onClick={notes=!notes}){
-            Text(if(notes)MatsuText.hide_notes(zh) else MatsuText.draft_notes(zh),color=ink)
-        }
         if(total>0){
             val done=items.indices.count{items[it].kind=="check" && value(it)==1}
             Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
@@ -61,10 +50,8 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,curren
             val active=choice==1
             val title=item.fields.first()
             when(item.kind){
-                "text" -> if(i!=0 || !fold || notes) {
-                    render(title)
-                }
-                "poll" -> InlineChoice(item,choice,current,MatsumotoDialogue.chinese(item,zh),menu){record(id,it)}
+                "poll","multiple" -> InlineChoice(item,choice,current,MatsumotoDialogue.chinese(item,zh),menu,
+                    {record(id,it)},{record("submit",it)})
                 "flip" -> {
                     val shape=RoundedCornerShape(16.dp)
                     Row(Modifier.padding(vertical=4.dp).fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape)
@@ -95,7 +82,9 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,curren
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,menu:()->Unit,select:(Int)->Unit){
+private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,menu:()->Unit,select:(Int)->Unit,submit:(Int)->Unit){
+    val multi=item.kind=="multiple"
+    fun marked(n:Int)=if(multi && value>0 && n>0)value and (1 shl (n-1))!=0 else n==value
     val ink=MatsuTone.ink
     val muted=MatsuTone.muted
     val options=item.fields.drop(1).mapIndexed{ i,label->i+1 to label }+(-1 to MatsuText.neither(zh))
@@ -103,7 +92,7 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
         Text(item.fields.first(),fontSize=17.sp,lineHeight=24.sp,fontWeight=FontWeight.SemiBold,
             color=if(current)ink else muted,modifier=Modifier.padding(bottom=9.dp))
         if(!current){
-            val selected=options.firstOrNull{it.first==value}?.second
+            val selected=if(multi && value==0)null else options.filter{marked(it.first)}.joinToString(" · "){it.second}.takeIf{it.isNotEmpty()}
             Text(if(selected==null)MatsuText.past_question(zh) else MatsuText.previous_answer(zh,selected),
                 color=muted,fontSize=14.sp,lineHeight=21.sp)
         }else{
@@ -111,11 +100,15 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
             Column(Modifier.fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape).selectableGroup()){
                 options.forEachIndexed{index,(number,label)->
                     if(index>0)HorizontalDivider(color=MatsuTone.line)
-                    val chosen=value==number
+                    val chosen=marked(number)
                     val surface by animateColorAsState(if(chosen)MatsuTone.soft else MatsuTone.paper,tween(125))
                     val parts=label.split(" · ",limit=2)
                     Row(Modifier.fillMaxWidth().background(surface).semantics{selected=chosen}
-                        .combinedClickable(role=Role.RadioButton,onLongClick=menu,onClick={select(if(chosen)0 else number)})
+                        .combinedClickable(role=if(multi)Role.Checkbox else Role.RadioButton,onLongClick=menu,onClick={
+                            if(!multi)submit(number)
+                            else if(number<0)select(if(chosen)0 else -1)
+                            else select(value.coerceAtLeast(0) xor (1 shl (number-1)))
+                        })
                         .heightIn(min=52.dp).padding(horizontal=14.dp,vertical=11.dp),
                         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                         Box(Modifier.size(20.dp).then(if(chosen)Modifier.background(ink,CircleShape)
@@ -129,6 +122,9 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
                         }
                     }
                 }
+            }
+            if(multi)TextButton(enabled=value!=0,onClick={submit(value)},modifier=Modifier.align(Alignment.End)){
+                Text(MatsuText.send(zh),color=if(value!=0)ink else muted)
             }
         }
     }

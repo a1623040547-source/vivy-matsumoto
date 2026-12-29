@@ -160,6 +160,7 @@ internal object MatsumotoRoom:SideRoom {
             val list=JSONArray(messages.toString())
             val row=(0 until list.length()).map{list.getJSONObject(it)}.singleOrNull{it.optString("uid")==uid}?:return false
             change(row)
+            RoomInteraction.finish(row)
             return persist(list)
         }
         var missing by remember(port,room){mutableStateOf(false)}
@@ -304,7 +305,7 @@ internal object MatsumotoRoom:SideRoom {
                         val text=receipt.optString("text")
                         if(state=="active"){
                             val current=receipt.optString("stream")
-                            streams[uid]=current.takeUnless{it==receipt.optString("comment")}.orEmpty()
+                            streams[uid]=RoomInteraction.visible(current.takeUnless{it==receipt.optString("comment")}.orEmpty())
                         }else streams.remove(uid)
                         val appended=(receipt.optJSONArray("parts")?.length()?:0)>(row.optJSONArray("parts")?.length()?:0)
                         if(previous.isBlank() || phase!="active" || state!="active" || appended){
@@ -425,28 +426,40 @@ internal object MatsumotoRoom:SideRoom {
                     val live=pending(m)
                     val answer=m.optString("reply").ifBlank{m.optJSONObject("work")?.optString("reply").orEmpty()}
                     val shown=if(live)streams[uid].orEmpty() else answer
-                    val interactive=!live && !m.has("commentary") && parseItems(answer).any{it.kind!="text"}
+                    val card=entry.card
+                    val interactive=card!=null
                     fun copyOriginal(){
                         actions=""
-                        clipboard.setText(AnnotatedString(answer))
+                        clipboard.setText(AnnotatedString(card?.getJSONArray("fields")?.let{fields->(0 until fields.length()).joinToString("\n"){fields.getString(it)}}?:answer))
                         if(android.os.Build.VERSION.SDK_INT<33)
                             android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
                     }
                     if(m.optString("core")=="cancelled"){
                         Text(MatsuText.stopped(zh),color=MatsuTone.muted,fontSize=14.sp)
                     }
-                    if(interactive)key(uid){
+                    if(card!=null)key(entry.id){
                       Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
                         IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                             SkillIcon(icon,"M",Modifier.size(34.dp))
                         }
                         Spacer(Modifier.width(4.dp))
                         Box(Modifier.weight(1f).padding(end=12.dp)){
-                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh,uid==currentQuestion,{actions=uid},{port.AssistantReply(it)}){field,value->
-                                if(MatsumotoDialogue.editable(answer,field) || uid==MatsumotoDialogue.latestInput(messages,project)?.optString("uid"))
-                                    update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
+                            MatsumotoArtifact(RoomInteraction.items(card),card.optJSONObject("events"),zh,uid==currentQuestion,{actions=entry.id}){field,value->
+                                if(field=="submit"){
+                                    if(port.current() && port.conversation.connected()){
+                                        val list=JSONArray(messages.toString())
+                                        if(MatsumotoDialogue.answer(list,project,entry.id,value,zh,System.currentTimeMillis()) && persist(list)){
+                                            follow=true
+                                            actions=""
+                                        }
+                                    }else if(port.current()){missing=true;connect()}
+                                }else if(card.getString("type")!="multiple" || uid==MatsumotoDialogue.latestInput(messages,project)?.optString("uid"))
+                                    update(uid){row->
+                                        row.optJSONObject("interaction")?.takeIf{it.getString("id")==entry.id}
+                                            ?.getJSONObject("events")?.put(field,value)
+                                    }
                             }
-                            DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){
+                            DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                 DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})
                             }
                         }
@@ -467,11 +480,11 @@ internal object MatsumotoRoom:SideRoom {
                             Box{
                                 Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
                                     enabled=!live || canStop,
-                                    onLongClick={actions=uid},onClick={if(canStop)actions=uid}
+                                    onLongClick={actions=entry.id},onClick={if(canStop)actions=entry.id}
                                 ).padding(horizontal=14.dp,vertical=9.dp)){
                                     if(shown.isEmpty())TypingDots() else port.AssistantReply(shown)
                                 }
-                                DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){
+                                DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                     if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
                                     else if(!live)DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})
                                 }
@@ -553,8 +566,9 @@ internal object MatsumotoRoom:SideRoom {
                     Text(selection,Modifier.weight(1f).padding(start=8.dp),color=ink,fontSize=15.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                     MatsuAction("close",MatsuText.clear_selection(zh)){
                         update(draftQuestion.getString("uid")){r->
-                            parseItems(r.optString("reply")).forEachIndexed{i,item->
-                                if(item.kind=="poll")r.optJSONObject("events")?.put(itemKey(item,i),0)
+                            val card=r.optJSONObject("interaction")
+                            (card?.let(RoomInteraction::items)?:parseItems(r.optString("reply"))).forEachIndexed{i,item->
+                                if(item.kind=="poll")(card?:r).optJSONObject("events")?.put(itemKey(item,i),0)
                             }
                         }
                     }
