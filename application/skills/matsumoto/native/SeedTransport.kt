@@ -32,7 +32,8 @@ internal object SeedTransport {
             out.toByteArray()
         }
     }
-    suspend fun load(context:Context,uri:Uri,pass:String) = withContext(Dispatchers.IO) {
-        Heartseed.unpack(read(context,uri),pass)
+    suspend fun open(context:Context,uri:Uri) = withContext(Dispatchers.IO) { read(context,uri) }
+    suspend fun unlock(bytes:ByteArray,pass:String) = withContext(Dispatchers.IO) {
+        Heartseed.unpack(bytes,pass)
     }
 }

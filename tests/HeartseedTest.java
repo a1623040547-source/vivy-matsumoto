@@ -63,6 +63,9 @@ public final class HeartseedTest {
         check(blank.getJSONObject("proof").getInt("count")==0 && blank.getJSONObject("lens").getString("last").isEmpty());
         String pass = "合成口令•test🔑";
         byte[] protectedFile = Heartseed.pack(state,proof,lens,pass);
+        check(!Heartseed.needsPassphrase(plain) && Heartseed.needsPassphrase(protectedFile));
+        reject(()->Heartseed.needsPassphrase(new byte[128]));
+        reject(()->Heartseed.needsPassphrase(Arrays.copyOf(protectedFile,20)));
         check(protectedFile.length <= Heartseed.MAX_BYTES);
         check(!Arrays.equals(protectedFile,Heartseed.pack(state,proof,lens,pass)));
         JSONObject decoded = Heartseed.unpack(protectedFile,pass);

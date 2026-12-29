@@ -170,13 +170,19 @@ public final class Heartseed {
         return Arrays.copyOf(out.array(),out.position());
     }
 
-    public static JSONObject unpack(byte[] bytes, String pass) throws Exception {
+    public static boolean needsPassphrase(byte[] bytes) {
         require(bytes != null && bytes.length <= MAX_BYTES && bytes.length >= HEADER+15+32);
-        byte[] file = bytes.clone();
+        require(Arrays.equals(MAGIC,Arrays.copyOf(bytes,MAGIC.length)) &&
+                bytes[5]==1 && (bytes[6]==0 || bytes[6]==1) &&
+                bytes[7]==1 && bytes[8]==1 && bytes[9]==1);
+        if(bytes[6]==1)require(bytes.length>=HEADER+28+15+16);
+        return bytes[6]==1;
+    }
+
+    public static JSONObject unpack(byte[] bytes, String pass) throws Exception {
         boolean locked = encrypted(pass);
-        require(Arrays.equals(MAGIC,Arrays.copyOf(file,MAGIC.length)) &&
-                file[5] == 1 && file[6] == (locked ? 1 : 0) &&
-                file[7] == 1 && file[8] == 1 && file[9] == 1);
+        require(needsPassphrase(bytes)==locked);
+        byte[] file = bytes.clone();
         byte[] plain;
         if (locked) {
             int start = HEADER+28;
