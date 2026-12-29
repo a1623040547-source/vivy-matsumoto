@@ -378,7 +378,7 @@ internal object MatsumotoRoom:SideRoom {
                         if(phase!="active")trace(row,"routed",job=receipt.getString("job"))
                         // resumeTurn starts asynchronously. The first read can still be the old
                         // failed run. Poll the same identity without submitting the prompt again.
-                        if(phase=="retry")resumingUntil=android.os.SystemClock.elapsedRealtime()+8000L
+                        if(phase=="retry" && receipt.optString("connectionIssue")!="original_connection")resumingUntil=android.os.SystemClock.elapsedRealtime()+8000L
                         if(state=="interrupted" && android.os.SystemClock.elapsedRealtime()<resumingUntil){
                             if(phase=="retry")check(update(uid){it.put("core","active")})
                             delay(400)
@@ -400,7 +400,7 @@ internal object MatsumotoRoom:SideRoom {
                                 if(appended)it.put("answered",now)
                                 it.remove("connectionIssue")
                                 if(state=="interrupted")receipt.optString("connectionIssue").takeIf{cause->
-                                    cause in setOf("auth","network","timeout","model_unavailable")
+                                    cause in setOf("auth","network","timeout","model_unavailable","original_connection","core_timeout")
                                 }?.let{cause->it.put("connectionIssue",cause)}
                                 if(state!="active")it.put("answered",System.currentTimeMillis())
                                 if(state=="done")MatsumotoDialogue.attachComparisons(it,receipt.optJSONArray("comparisons"))
@@ -718,6 +718,8 @@ internal object MatsumotoRoom:SideRoom {
                     if(m.optString("core")=="interrupted" && !missing && MatsumotoDialogue.canContinue(m,project)){
                         val issue=m.optString("connectionIssue")
                         val explanation=when(issue){
+                            "original_connection"->MatsuText.original_connection
+                            "core_timeout"->MatsuText.local_timeout
                             "auth"->MatsuText.access_denied
                             "model_unavailable"->MatsuText.unsupported_model
                             "network"->MatsuText.network_error
@@ -728,10 +730,11 @@ internal object MatsumotoRoom:SideRoom {
                             if(explanation!=null)Text(explanation(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp)
                             TextButton(onClick={
                                 if(!port.conversation.connected()){missing=true;connect()}
-                                else if(issue=="auth" || issue=="model_unavailable")connect(uid)
+                                else if(issue in setOf("auth","model_unavailable","original_connection"))connect(uid)
                                 else update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}
                             }){
                                 val action=when{
+                                    issue=="original_connection"->MatsuText.switch_connection
                                     issue=="auth"->MatsuText.reconnect
                                     issue=="model_unavailable"->MatsuText.choose_model
                                     explanation!=null->MatsuText.retry
