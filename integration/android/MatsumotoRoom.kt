@@ -118,6 +118,34 @@ internal object MatsumotoRoom:SideRoom {
         fun next()=(0 until messages.length()).map{messages.getJSONObject(it)}.firstOrNull(::pending)
         val hasPending=next()!=null
         LaunchedEffect(port,room){
+            port.orderEvents(room).collect { event->
+                val job=event.getString("job")
+                val status=event.getString("status")
+                val stored=update(event.getString("sourceUid")){source->
+                    val orders=source.optJSONObject("orders")?:JSONObject()
+                    if(orders.optJSONObject(job)?.optString("status")!=status)orders.put(job,event)
+                    source.put("orders",orders)
+                }
+                if(stored)try{port.acknowledgeOrder(room,job,status)}
+                    catch(c:CancellationException){throw c}
+                    catch(_:Exception){ /* The host replays unacknowledged receipts. */ }
+            }
+        }
+        LaunchedEffect(port,room){
+            val snapshot=messages
+            for(i in 0 until snapshot.length()){
+                val m=snapshot.getJSONObject(i)
+                if(m.optString("core")!="interrupted" || !m.has("job"))continue
+                val id=m.getString("uid")
+                val r=try{port.agentTurn(room,id)}catch(c:CancellationException){throw c}catch(_:Exception){null}?:continue
+                val state=runCatching{MatsumotoDialogue.validate(m,r)}.getOrNull()
+                if(state=="done" || state=="cancelled")update(id){row->
+                    if(row.optString("core")=="interrupted")row.put("core",state).put("reply",r.optString("text"))
+                }
+            }
+        }
+        LaunchedEffect(port,room){
+            var fresh=true
             snapshotFlow{next()?.getString("uid")}.collect{uid->
                 if(uid==null)return@collect
                 var faults=0
@@ -128,15 +156,30 @@ internal object MatsumotoRoom:SideRoom {
                     try{
                         val previous=row.optString("job")
                         val phase=row.getString("core")
+                        var context=""
                         val reply=if(phase=="active")port.agentTurn(room,uid)
                             else {
                                 val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
-                                val prior=(0 until messages.length()).map{messages.getJSONObject(it)}.takeWhile{it.optString("uid")!=uid}.lastOrNull()
-                                port.sendAgent(room,uid,goal,MatsumotoDialogue.guidance(hint,prior),if(phase=="retry")previous else "")
+                                val history=(0 until messages.length()).map{messages.getJSONObject(it)}.takeWhile{it.optString("uid")!=uid}
+                                context=MatsumotoDialogue.context(history,fresh)
+                                port.sendAgent(room,uid,goal,MatsumotoDialogue.guidance(hint,history.lastOrNull())+context,if(phase=="retry")previous else "")
                             }
                         if(reply==null && phase!="active"){delay(450);continue}
                         val receipt=checkNotNull(reply)
                         val state=MatsumotoDialogue.validate(row,receipt)
+                        fresh=false
+                        if(context.isNotEmpty()){
+                            val copy=JSONArray(messages.toString())
+                            var changed=false
+                            for(i in 0 until copy.length()){
+                                val orders=copy.getJSONObject(i).optJSONObject("orders")?:continue
+                                for(job in orders.keys())if(context.contains("\njob $job ")){
+                                    orders.getJSONObject(job).put("seen",true)
+                                    changed=true
+                                }
+                            }
+                            if(changed)persist(copy)
+                        }
                         val text=receipt.optString("text")
                         if(state=="active"){
                             streams[uid]=receipt.optString("stream").ifBlank{receipt.optString("comment")}
@@ -161,10 +204,7 @@ internal object MatsumotoRoom:SideRoom {
         fun details(){
             focus.clearFocus()
             host.pages.open(t("Conversation & privacy","会话与隐私")){page->
-                MatsuData(host,zh)
-                if(messages.length()>0 && !hasPending)TextButton(onClick={page.dismiss();confirm=true}){
-                    Text(t("Clear conversation","清空本页对话"),color=MatsuTone.error)
-                }
+                MatsuData(host,zh,if(messages.length()>0 && !hasPending){ { page.dismiss();confirm=true } }else null)
             }
         }
         Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){

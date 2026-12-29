@@ -50,14 +50,16 @@ import org.json.JSONObject
         }
     }
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        SkillIcon(host.skills.artwork("matsumoto","heartseed"),"♥",Modifier.size(64.dp))
         if(mode.isEmpty()){
-            SkillNote(t("Move choices and verification records between devices. Chats and files stay here.","将选择与核验记录带到另一台设备。聊天和工程文件留在这里。"))
-            TextButton(onClick={mode="save"}){Text(t("Save to this device","保存到本机"))}
-            TextButton(onClick={mode="load"}){Text(t("Restore from a file","从文件恢复"))}
+            MatsuHeading(host,t("Move to another device","换一台设备"),
+                t("Take choices and checks with you. Chats and project files stay here.","带走选择与核验记录。对话和工程文件留在原处。"),true)
+            HorizontalDivider(color=MatsuTone.line)
+            DataRow("save",t("Save a copy","保存副本"),t("Choose a location and optional passphrase.","选择保存位置，可设置口令。")){mode="save"}
+            DataRow("folder",t("Restore from a file","从文件恢复"),t("Review the contents before replacing data.","先核对内容，再决定是否替换。")){mode="load"}
             return@Column
         }
-        Text(t("Project · ","当前工程 · ")+target.getString("path").substringAfterLast('/'))
+        SkillTitle(if(mode=="save")t("Save a copy","保存副本") else t("Restore from a file","从文件恢复"))
+        SkillNote(target.getString("path").substringAfterLast('/'))
         if(incoming==null) {
             SkillNote(if(mode=="save")t("Includes choices, dates, feedback, method versions, counts and fingerprints.","包含选择、日期、反馈、方法版本、计数和文件指纹。") else t("For encrypted files enter the passphrase first.","如文件已加密，请先填写口令。"))
             OutlinedTextField(value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
