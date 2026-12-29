@@ -52,7 +52,6 @@ internal fun projectLabel(target:JSONObject):String {
 
 
 @Composable internal fun MatsuData(host:Main,zh:Boolean,erase:(()->Unit)?=null) {
-    fun t(en:String,cn:String)=if(zh) cn else en
     val store=remember(host){MatsuStore(host)}
     var s by remember { mutableStateOf(store.collect()) }
     var show by remember { mutableStateOf(false) }
@@ -61,7 +60,7 @@ internal fun projectLabel(target:JSONObject):String {
     fun edit(change:(JSONObject)->Unit) {
         runCatching { store.edit(s.optInt("revision"),change) }
             .onSuccess { s=it;warning="" }.onFailure {
-                warning=t("State changed. Check and try again.","记录已变化，请核对后重试。")
+                warning=MatsuText.state_changed(zh)
                 runCatching{store.read()}.onSuccess{s=it}
             }
     }
@@ -70,36 +69,36 @@ internal fun projectLabel(target:JSONObject):String {
     val votes=s.optJSONArray("votes")
     val enabled=s.optBoolean("enabled")
     Column(Modifier.fillMaxWidth()){
-        MatsuHeading(host,t("Matsumoto","松本"),t("Preferences for $target","$target 的偏好设置"))
+        MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
         HorizontalDivider(color=MatsuTone.line)
-        DataRow("adjust",t("Use my choices","参考我的选择"),
-            if(enabled)t("Up to 48 comparisons from the last 90 days.","仅参考近 90 天内的 48 次方案选择。")
-            else if((votes?.length()?:0)>0)t("Saved choices are paused.","已保留记录，暂不使用。")
-            else t("Learn from options you explicitly compare.","只根据你主动比较过的方案调整偏好。"),toggle=enabled){
+        DataRow("adjust",MatsuText.use_choices(zh),
+            if(enabled)MatsuText.retention(zh)
+            else if((votes?.length()?:0)>0)MatsuText.paused(zh)
+            else MatsuText.learn_choices(zh),toggle=enabled){
             edit{
                 it.put("enabled",!enabled).remove("forecast")
                 if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
             }
         }
         if(votes!=null && votes.length()>0) {
-            TextButton(onClick={show=!show}){Text(if(show)t("Hide choices","收起记录") else t("Review choices","查看选择记录"))}
+            TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
             if(show) {
                 for(i in votes.length()-1 downTo 0) {
                     val v=votes.getJSONObject(i)
                     TextButton(onClick={edit{ it.getJSONArray("votes").remove(i);MatsuModel.update(it,System.currentTimeMillis()) }}) {
-                        Text(android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(v.optLong("at")))+"   "+v.optString("key")+t("   · Remove","   · 删除记录"))
+                        Text(android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(v.optLong("at")))+"   "+v.optString("key")+MatsuText.remove_choice(zh))
                     }
                 }
                 TextButton(onClick={if(clear){edit { MatsuModel.clear(it) };clear=false}else clear=true}) {
-                    Text(if(clear)t("Confirm removal","确认清空") else t("Remove all choices","清空选择记录"))
+                    Text(if(clear)MatsuText.confirm_remove(zh) else MatsuText.clear_choices(zh))
                 }
             }
         }
-        DataRow("save",t("Heartseed","心种"),t("Transfer preferences and checks.","迁移偏好与核验记录。")){
-            host.pages.open(t("Heartseed","心种"),privateInput=true){ SeedPage(host,zh) }
+        DataRow("save",MatsuText.heartseed(zh),MatsuText.transfer(zh)){
+            host.pages.open(MatsuText.heartseed(zh),privateInput=true){ SeedPage(host,zh) }
         }
-        if(report!=null) DataRow("file",t("Last result","最近成果"),report.getString("goal").take(72)){
-            host.pages.open(t("Last result","最近成果")){
+        if(report!=null) DataRow("file",MatsuText.last_result(zh),report.getString("goal").take(72)){
+            host.pages.open(MatsuText.last_result(zh)){
                 SkillTitle(report.getString("goal"))
                 Text(report.getString("result"))
                 SkillNote(report.getString("evidence"))
@@ -109,12 +108,12 @@ internal fun projectLabel(target:JSONObject):String {
         if(erase!=null){
             Spacer(Modifier.height(18.dp))
             HorizontalDivider(color=MatsuTone.line)
-            DataRow("delete",t("Clear this chat","清空本页对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
+            DataRow("delete",MatsuText.clear_chat(zh),MatsuText.remove_help(zh),danger=true,action=erase)
         }
         if(s.optBoolean("allowed")) TextButton(onClick={edit{ it.put("allowed",false).remove("cycle") }}){
-            Text(t("Stop follow-up access","撤销跟进授权"))
+            Text(MatsuText.stop_followup(zh))
         }
-        if(s.has("schedule")) SkillNote(t("Manage the separate scheduled task in Vivy chat options.","请在 Vivy 会话选项中另行管理已登记的定时任务。"))
+        if(s.has("schedule")) SkillNote(MatsuText.scheduled_help(zh))
         if(warning.isNotBlank())Text(warning,color=MatsuTone.error)
     }
 }

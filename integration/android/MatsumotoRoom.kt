@@ -35,7 +35,6 @@ internal object MatsumotoRoom:SideRoom {
     private const val id="matsumoto"
     @OptIn(ExperimentalFoundationApi::class)
     @Composable override fun Content(host:Main,port:RoomPort,zh:Boolean) {
-        fun t(en:String,cn:String)=if(zh)cn else en
         val ink=MatsuTone.ink
         val clipboard=LocalClipboardManager.current
         val focus=LocalFocusManager.current
@@ -72,7 +71,7 @@ internal object MatsumotoRoom:SideRoom {
         val share=shares.optJSONObject(0)
         fun saveShares(list:JSONArray):Boolean {
             if(!prefs.edit().putString(shareKey,list.toString()).commit()){
-                note=t("Couldn't save the shared draft.","无法保存分享草稿。")
+                note=MatsuText.share_save_error(zh)
                 return false
             }
             shares=list
@@ -84,10 +83,10 @@ internal object MatsumotoRoom:SideRoom {
                     val id=item.getString("id")
                     val sent=(0 until messages.length()).any{messages.getJSONObject(it).optString("shareId")==id}
                     if(sent || ShareDrafts.find(shares,id)!=null || saveShares(ShareDrafts.append(shares,item))){
-                        if(!port.ackShare(room,id))note=t("The shared item needs to be checked again.","需要重新核对分享内容。")
+                        if(!port.ackShare(room,id))note=MatsuText.share_check(zh)
                     }
                 }catch(c:CancellationException){throw c}
-                catch(_:Exception){note=t("Couldn't open the shared item. Your draft is safe.","无法打开分享内容，原草稿已保留。")}
+                catch(_:Exception){note=MatsuText.share_open_error(zh)}
             }
         }
         val anchor="reading.$room"
@@ -115,14 +114,14 @@ internal object MatsumotoRoom:SideRoom {
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
         fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null):Boolean{
             while(list.length()>64){
-                if(pending(list.getJSONObject(0))){note=t("Message queue full. Your draft is saved.","待发送的消息已满，草稿已保留。");return false}
+                if(pending(list.getJSONObject(0))){note=MatsuText.queue_full(zh);return false}
                 list.remove(0)
             }
             val e=prefs.edit().putString(key,list.toString())
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
             if(clearDraft)e.remove(draftKey).remove(anchor)
-            if(!e.commit()){note=t("Could not save locally.","本机保存失败。");return false}
+            if(!e.commit()){note=MatsuText.local_error(zh);return false}
             if(remaining!=null)shares=remaining
             messages=list
             if(clearDraft)input=""
@@ -138,10 +137,10 @@ internal object MatsumotoRoom:SideRoom {
         fun send(){
             if(discarding)return
             val body=if(share==null)input.trim() else share.getString("text").trim().ifBlank{
-                if(share.getJSONArray("files").length()>0)t("Shared files","分享的文件") else ""
+                if(share.getJSONArray("files").length()>0)MatsuText.files(zh) else ""
             }
             if(body.isBlank() || !port.current())return
-            if(!port.conversation.connected()){note=t("Reconnect in Vivy. Your draft is saved.","连接暂时不可用，草稿已保留。");return}
+            if(!port.conversation.connected()){note=MatsuText.reconnect(zh);return}
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             val sharedId=share?.getString("id")
             if(share!=null)row.put("shareId",sharedId).put("shared",JSONObject(share.toString()).also{it.remove("text")})
@@ -181,6 +180,7 @@ internal object MatsumotoRoom:SideRoom {
             snapshotFlow{next()?.getString("uid")}.collect{uid->
                 if(uid==null)return@collect
                 var faults=0
+                var resumingUntil=0L
                 while(port.current()){
                     val row=next()?.takeIf{it.getString("uid")==uid}?:break
                     if(!view.isShown || !port.conversation.connected()){delay(600);continue}
@@ -204,6 +204,15 @@ internal object MatsumotoRoom:SideRoom {
                         if(reply==null && phase!="active"){delay(450);continue}
                         val receipt=checkNotNull(reply)
                         val state=MatsumotoDialogue.validate(row,receipt)
+                        // resumeTurn starts asynchronously. The first read can still be the old
+                        // failed run. Poll the same identity without submitting the prompt again.
+                        if(phase=="retry")resumingUntil=android.os.SystemClock.elapsedRealtime()+8000L
+                        if(state=="interrupted" && android.os.SystemClock.elapsedRealtime()<resumingUntil){
+                            if(phase=="retry")check(update(uid){it.put("core","active")})
+                            delay(400)
+                            continue
+                        }
+                        if(state=="active")resumingUntil=0L
                         fresh=false
                         val text=receipt.optString("text")
                         if(state=="active"){
@@ -230,7 +239,7 @@ internal object MatsumotoRoom:SideRoom {
         var checking by remember{mutableStateOf(false)}
         fun details(){
             focus.clearFocus()
-            host.pages.open(t("Conversation & privacy","会话与隐私")){page->
+            host.pages.open(MatsuText.privacy(zh)){page->
                 MatsuData(host,zh,if(messages.length()>0 && !hasPending && shares.length()==0){ { page.dismiss();confirm=true } }else null)
             }
         }
@@ -238,30 +247,30 @@ internal object MatsumotoRoom:SideRoom {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 if(messages.length()==0){
                     Spacer(Modifier.height(88.dp))
-                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){IconButton(onClick=::details,modifier=Modifier.size(72.dp).semantics{contentDescription=t("Conversation & privacy","会话与隐私")}){ SkillIcon(icon,"M",Modifier.size(64.dp)) }}
+                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){IconButton(onClick=::details,modifier=Modifier.size(72.dp).semantics{contentDescription=MatsuText.privacy(zh)}){ SkillIcon(icon,"M",Modifier.size(64.dp)) }}
                 }
                 if(confirm) AlertDialog(onDismissRequest={if(!checking)confirm=false},containerColor=Color.White,
-                    title={Text(t("Clear this chat?","清空本页对话？"))},
-                    text={Text(t("The next message starts a new chat. Vivy keeps task records, files and preferences.","下一条消息会开启新对话。Vivy 仍会保留执行记录、文件和偏好。"))},
+                    title={Text(MatsuText.clear_question(zh))},
+                    text={Text(MatsuText.clear_summary(zh))},
 
                     confirmButton={TextButton(enabled=!checking,onClick={
                         checking=true
                         scope.launch {
                             try {
                                 if(next()!=null || !port.canClearRoom(room) || next()!=null || shares.length()>0){
-                                    note=t("Work is still in progress. This chat will stay open for the result.","还有工作在进行，先保留这段对话接收结果。")
+                                    note=MatsuText.active_work(zh)
                                 }else{
                                     val fresh=UUID.randomUUID().toString()
                                     if(prefs.edit().putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
                                         messages=JSONArray();room=fresh;actions="";note=""
-                                    }else note=t("Could not clear messages.","清空失败，消息已保留。")
+                                    }else note=MatsuText.clear_error(zh)
                                 }
                             }catch(c:CancellationException){throw c}
-                            catch(_:Exception){note=t("Couldn't check active work. Messages kept.","暂时无法核对任务，消息已保留。")}
+                            catch(_:Exception){note=MatsuText.busy_error(zh)}
                             finally{confirm=false;checking=false}
                         }
-                    }){Text(t("Clear","清空"),color=MatsuTone.error)}},
-                    dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(t("Cancel","取消"),color=ink)}})
+                    }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
+                    dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
                 for(i in 0 until messages.length()){
                     val m=messages.getJSONObject(i)
                     m.optJSONObject("shared")?.let{ShareStrip(it,zh)}
@@ -276,18 +285,18 @@ internal object MatsumotoRoom:SideRoom {
                     val shown=if(live)streams[uid].orEmpty() else answer
                     val interactive=!live && parseItems(answer).any{it.kind!="text"}
                     if(interactive || (!live && shown.isBlank())){
-                        IconButton(onClick=::details,modifier=Modifier.size(48.dp).semantics{contentDescription=t("Conversation & privacy","会话与隐私")}){
+                        IconButton(onClick=::details,modifier=Modifier.size(48.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                             SkillIcon(icon,"M",Modifier.size(34.dp))
                         }
                     }
                     if(interactive)key(uid){
-                        MatsumotoArtifact(answer,m.optJSONObject("events"),zh || m.optString("input").any{it.code in 0x4e00..0x9fff}){field,value->
+                        MatsumotoArtifact(answer,m.optJSONObject("events"),zh){field,value->
                             update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
                         }
                     }
                     if(live || shown.isNotBlank() && !interactive){
                         Row(Modifier.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
-                            IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=t("Conversation & privacy","会话与隐私")}){
+                            IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                                 SkillIcon(icon,"M",Modifier.size(34.dp))
                             }
                             Spacer(Modifier.width(4.dp))
@@ -301,26 +310,26 @@ internal object MatsumotoRoom:SideRoom {
                         }
 
                         if(actions==uid && live && m.has("job"))TextButton(onClick={port.stopAgent(room,uid,m.getString("job"));actions=""}){
-                            Text(t("Stop this reply","停止这次回复"))
+                            Text(MatsuText.stop_reply(zh))
                         }
                     }
                     if(m.optString("core")=="interrupted"){
                         TextButton(onClick={update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}}){
-                            if(m.has("event")) Text(t("Check the result again","重新查看结果")) else Text(t("Continue from here","从这里继续"))
+                            if(m.has("event")) Text(MatsuText.check_result(zh)) else Text(MatsuText.resume(zh))
                         }
                     }
                     val readable=if(live)"" else answer
                     if(readable.isNotBlank() && actions==uid){
-                                MatsuAction("copy",t("Copy","复制")){
+                                MatsuAction("copy",MatsuText.copy(zh)){
                                     clipboard.setText(AnnotatedString(readable))
-                                    note=t("Copied","已复制")
+                                    note=MatsuText.copied(zh)
                                 }
                     }
                 }
             }
             if(note.isNotEmpty()) Row(verticalAlignment=Alignment.CenterVertically){
                 Text(note,Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
-                MatsuAction("close",t("Dismiss","关闭提示")){note=""}
+                MatsuAction("close",MatsuText.dismiss(zh)){note=""}
             }
             if(share!=null)ShareStrip(share,zh){
                 if(!discarding){
@@ -329,9 +338,9 @@ internal object MatsumotoRoom:SideRoom {
                         try {
                             val id=share.getString("id")
                             if(port.discardShare(room,id))saveShares(ShareDrafts.remove(shares,id))
-                            else note=t("Couldn't remove this item.","无法移除本次分享。")
+                            else note=MatsuText.remove_error(zh)
                         }catch(c:CancellationException){throw c}
-                        catch(_:Exception){note=t("Couldn't remove this item.","无法移除本次分享。")}
+                        catch(_:Exception){note=MatsuText.remove_error(zh)}
                         finally{discarding=false}
                     }
                 }
@@ -344,7 +353,7 @@ internal object MatsumotoRoom:SideRoom {
                             list.getJSONObject(0).put("text",it)
                             saveShares(list)
                         }
-                    }else note=t("Limit: 1,600 characters. Draft kept.","最多 1600 字，原草稿已保留。")
+                    }else note=MatsuText.message_limit(zh)
                 },{send()},hasFiles=(share?.getJSONArray("files")?.length()?:0)>0,enabled=!discarding)
             }
         }

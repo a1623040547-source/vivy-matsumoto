@@ -17,7 +17,6 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 @Composable internal fun SeedPage(host:Main,zh:Boolean) {
-    fun t(en:String,cn:String)=if(zh) cn else en
 
     val store=remember{MatsuStore(host)}
     val target=remember{host.skills.target()}
@@ -40,8 +39,8 @@ import org.json.JSONObject
     var protect by remember(k){mutableStateOf(config.getBoolean(key,false))}
     var confirm by remember { mutableStateOf(false) }
     LaunchedEffect(k){
-        if(interrupted)message=if(downloads)t("Saving was interrupted. Check Downloads before trying again.","保存中断，请先查看下载目录，再决定是否重试。")
-            else t("Saving was interrupted. Check the selected folder for an unfinished .part file.","保存中断，请检查之前选择的文件夹，可能留有未完成的 .part 文件。")
+        if(interrupted)message=if(downloads)MatsuText.interrupted_download(zh)
+            else MatsuText.interrupted_folder(zh)
     }
     fun home(){
         config.edit().remove(key).apply()
@@ -56,10 +55,10 @@ import org.json.JSONObject
             catch(e:kotlinx.coroutines.CancellationException){throw e}
             catch(_:Exception){
                 message=when{
-                    mode=="save"->t("Could not save the copy. Check available storage.","未能保存副本，请检查剩余空间。")
-                    locked!=null->t("Cannot open this copy. Check the passphrase or choose another file.","未能解锁，请核对口令或更换文件。")
-                    incoming!=null->t("Could not replace records. Reopen this file to check the latest state.","无法替换，请重新选取文件核对当前记录。")
-                    else->t("Choose a valid Heartseed file stored on this device.","请选择保存在本机的有效心种文件。")
+                    mode=="save"->MatsuText.save_error(zh)
+                    locked!=null->MatsuText.unlock_error(zh)
+                    incoming!=null->MatsuText.replace_error(zh)
+                    else->MatsuText.invalid_file(zh)
                 }
             }
             finally {pass="";busy=false}
@@ -69,7 +68,7 @@ import org.json.JSONObject
         val request=pending
         pending=null
         if(request==null){
-            message=t("Choose your settings again to save.","请重新选择加密方式再保存。")
+            message=MatsuText.choose_settings(zh)
             return
         }
         runJob {
@@ -79,8 +78,8 @@ import org.json.JSONObject
             MatsuModel.prune(s,System.currentTimeMillis())
             val name=SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
             home()
-            message=if(downloads)t("Saved and verified in Downloads · Matsumoto\n$name","已保存并核对 · 下载 / Matsumoto\n$name")
-                else t("Saved and verified · $name","已保存并核对 · $name")
+            message=if(downloads)MatsuText.verified_download(zh,name)
+                else MatsuText.verified_copy(zh,name)
         }
     }
     val folder=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
@@ -112,12 +111,12 @@ import org.json.JSONObject
     val saving=mode=="save"
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
         if(mode.isEmpty()){
-            MatsuHeading(host,t("Move to another device","换一台设备"),
-                t("Take choices and checks with you. Chats and project files stay here.","带走选择与核验记录。对话和工程文件留在原处。"),true)
+            MatsuHeading(host,MatsuText.move_device(zh),
+                MatsuText.contents(zh),true)
             HorizontalDivider(color=MatsuTone.line)
             if(!busy){
-                DataRow("save",t("Save a copy","保存副本"),here){mode="save";message=""}
-                DataRow("folder",t("Restore from a file","从文件恢复"),t("Choose a copy to preview.","选择本机副本，先预览内容。")){choose()}
+                DataRow("save",MatsuText.save_copy(zh),here){mode="save";message=""}
+                DataRow("folder",MatsuText.restore_file(zh),MatsuText.choose_copy(zh)){choose()}
             }
         }else{
             Column(Modifier.fillMaxWidth().background(MatsuTone.soft,RoundedCornerShape(20.dp)).padding(20.dp),
@@ -125,16 +124,16 @@ import org.json.JSONObject
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                     SkillIcon(host.skills.artwork("matsumoto","heartseed"),"M",Modifier.size(60.dp))
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                        Text(when{saving->t("Your Heartseed","我的心种");bytes!=null->t("Locked copy","加密副本")
-                            else->t("Inside this copy","副本内容")},fontWeight=FontWeight.SemiBold,fontSize=20.sp,color=MatsuTone.ink)
+                        Text(when{saving->MatsuText.personal_copy(zh);bytes!=null->MatsuText.locked_copy(zh)
+                            else->MatsuText.inside_copy(zh)},fontWeight=FontWeight.SemiBold,fontSize=20.sp,color=MatsuTone.ink)
                         if(!saving && source.isNotEmpty())Text(source,fontSize=13.sp,color=MatsuTone.muted,maxLines=2)
-                        Text(if(saving)here else t("Restore to ","恢复到 ")+here,fontSize=14.sp,color=MatsuTone.muted)
+                        Text(if(saving)here else MatsuText.restore_target(zh,here),fontSize=14.sp,color=MatsuTone.muted)
                     }
                 }
                 if(bytes==null){
                     HorizontalDivider(color=MatsuTone.line)
                     if(!empty)Row(Modifier.fillMaxWidth()){
-                        for((label,value) in listOf(t("Choices","选择") to votes,t("Trials","比较") to trials,t("Checks","核验") to checks)){
+                        for((label,value) in listOf(MatsuText.choices(zh) to votes,MatsuText.trials(zh) to trials,MatsuText.checks(zh) to checks)){
                             Column(Modifier.weight(1f)){
                                 Text(value.toString(),fontSize=25.sp,fontWeight=FontWeight.Medium,color=MatsuTone.ink)
                                 Text(label,fontSize=13.sp,color=MatsuTone.muted)
@@ -142,35 +141,33 @@ import org.json.JSONObject
                         }
                     }
                     Text(when{
-                        empty && saving->t("There’s nothing to save yet. Your choices and checks will appear here.","还没有可保存的记录。做过方案选择或核验后，记录会出现在这里。")
-                        empty->t("No records to restore. Your local data will stay as it is.","这份副本没有可恢复的记录，本机数据将保持不变。")
-                        original>votes->t("Expired choices excluded · ${original-votes}","已排除 ${original-votes} 条过期选择")
-                        else->t("Chats and project files stay on this device.","不含聊天和工程文件。")
+                        empty && saving->MatsuText.empty_export(zh)
+                        empty->MatsuText.empty_restore(zh)
+                        original>votes->MatsuText.expired(zh,original-votes)
+                        else->MatsuText.excluded(zh)
                     },
                         fontSize=13.sp,lineHeight=19.sp,color=MatsuTone.muted)
                 }
             }
-            if(saving && !empty)DataRow("access",t("Encrypt this copy","加密副本"),
-                if(protect)t("A lost passphrase cannot be recovered.","口令丢失后无法找回。") else t("Anyone with the file can read it.","未加密时，获得文件的人都能读取。"),
+            if(saving && !empty)DataRow("access",MatsuText.encrypt(zh),
+                if(protect)MatsuText.lost_password(zh) else MatsuText.readable(zh),
                 toggle=protect){if(!busy){protect=!protect;pass=""}}
             if(protect || bytes!=null){
                 OutlinedTextField(modifier=Modifier.fillMaxWidth(),value=pass,onValueChange={pass=it},isError=pass.length>128,singleLine=true,enabled=!busy,
-                    label={Text(if(saving)t("Passphrase · 8 or more characters","口令 · 至少 8 个字符") else t("Passphrase","口令"))},
+                    label={Text(if(saving)MatsuText.password_hint(zh) else MatsuText.password(zh))},
                     visualTransformation=PasswordVisualTransformation())
-                if(pass.length>128)Text(t("Use at most 128 characters.","口令最多 128 个字符。"),color=MatsuTone.error)
+                if(pass.length>128)Text(MatsuText.password_limit(zh),color=MatsuTone.error)
             }
             if(packet!=null && !empty){
                 val prior=store.read()
                 val previous=prior.optJSONArray("votes")?.length()?:0
-                SkillNote(if(previous>0)t("Replaces $previous saved choices and local checks. The last report will be cleared. Learning stays off.",
-                    "将替换本机的 ${previous} 次选择和核验记录，移除上次报告。学习保持关闭。")
-                    else t("Local preferences and checks will be replaced. The last report will be cleared. Learning stays off.",
-                    "将替换本机偏好和核验记录，移除上次报告。学习保持关闭。"))
-                if(store.read().optBoolean("allowed"))SkillNote(t("Stop the active follow-up before restoring.","请先停止当前跟进。"))
-                if(confirm)SkillNote(t("The sender cannot be verified. Only replace records if you trust this file.","无法验证发送者。请确认文件来源可信。"))
+                SkillNote(if(previous>0)MatsuText.replace_choices(zh,previous)
+                    else MatsuText.replace_local(zh))
+                if(store.read().optBoolean("allowed"))SkillNote(MatsuText.stop_first(zh))
+                if(confirm)SkillNote(MatsuText.trust(zh))
             }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                TextButton(enabled=!busy,onClick={home()}){Text(if(empty && bytes==null)t("Done","完成") else t("Cancel","取消"),color=MatsuTone.muted)}
+                TextButton(enabled=!busy,onClick={home()}){Text(if(empty && bytes==null)MatsuText.done(zh) else MatsuText.cancel(zh),color=MatsuTone.muted)}
                 when{
                     empty && bytes==null->Unit
                     saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length in 8..128),
@@ -178,12 +175,12 @@ import org.json.JSONObject
                             if(config.edit().putBoolean(key,protect).commit()){
                                 message="";pending=Triple(k,stamp(),protect)
                                 if(downloads)publish(null) else folder.launch(null)
-                            }else message=t("Could not start saving.","无法开始保存。")
-                        }){Text(if(downloads)t("Save to Downloads","存入下载目录") else t("Choose folder","选择文件夹"))}
+                            }else message=MatsuText.start_error(zh)
+                        }){Text(if(downloads)MatsuText.save_downloads(zh) else MatsuText.choose_folder(zh))}
                     bytes!=null->Button(enabled=!busy && pass.length<=128 && pass.isNotBlank(),onClick={message="";runJob{
                         incoming=SeedTransport.unlock(bytes,pass);locked=null
-                    }}){Text(t("Preview","解锁并预览"))}
-                    packet!=null && !confirm->Button(enabled=!busy && !store.read().optBoolean("allowed"),onClick={confirm=true}){Text(t("Restore…","恢复…"))}
+                    }}){Text(MatsuText.preview(zh))}
+                    packet!=null && !confirm->Button(enabled=!busy && !store.read().optBoolean("allowed"),onClick={confirm=true}){Text(MatsuText.restore(zh))}
                     packet!=null->Button(enabled=!busy,onClick={runJob{
                         check(before==stamp() && !empty)
                         val old=store.read()
@@ -201,13 +198,13 @@ import org.json.JSONObject
                                 s.put("enabled",false).put("restored",true)
                             }
                             home()
-                            message=t("Restored locally. Review choices before resuming.","已恢复。继续前请检查选择。")
+                            message=MatsuText.restored(zh)
                         } catch(e:Exception) {
                             proof.edit().putString(k,p).commit()
                             lens.edit().putString(k,l).commit()
                             throw e
                         }
-                    }}){Text(t("Replace records","确认替换"))}
+                    }}){Text(MatsuText.replace(zh))}
                 }
             }
         }

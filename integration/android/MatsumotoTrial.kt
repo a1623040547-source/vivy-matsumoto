@@ -19,7 +19,6 @@ private val sheet = RoundedCornerShape(16.dp)
 
 @Composable
 internal fun SplitTrial(plan:JSONObject, trial:JSONArray?, zh:Boolean, save:(JSONArray)->Unit) {
-    fun t(en:String,cn:String)=if(zh)cn else en
     val rows=plan.getJSONArray("rows")
     val original=List(rows.length()){rows.getJSONObject(it).getInt("n")}
     val counts=if(trial==null)original else List(rows.length()){trial.getInt(it)}
@@ -29,9 +28,9 @@ internal fun SplitTrial(plan:JSONObject, trial:JSONArray?, zh:Boolean, save:(JSO
     var from by remember(counts) { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxWidth().background(MatsuTone.soft,sheet).padding(14.dp),
         verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Text(t("Try a different split","试试另一种分法")+"  ·  "+total,color=trialInk,fontWeight=FontWeight.Bold)
-        Text(if(from<0)t("Tap a row to move one unit.","点一行，移出一份。")
-            else t("Choose a destination or tap again to cancel.","点接收方，或再点一次取消。"))
+        Text(MatsuText.split(zh)+"  ·  "+total,color=trialInk,fontWeight=FontWeight.Bold)
+        Text(if(from<0)MatsuText.move_unit(zh)
+            else MatsuText.destination(zh))
         counts.forEachIndexed { i,n ->
             val row=rows.getJSONObject(i)
             val cap=row.getInt("cap")
@@ -60,24 +59,23 @@ internal fun SplitTrial(plan:JSONObject, trial:JSONArray?, zh:Boolean, save:(JSO
                 }
             }
         }
-        Text(t("Squared load","份额平方和")+" $cost  ·  "+if(delta==0)t("Minimum for these caps","当前上限下已最小") else t("+$delta above minimum","比最小值高 $delta"),color=trialInk)
-        SkillNote(t("Saved as a project trial. The report stays unchanged.","试算只保存在本机当前工程，不改原报告。"))
+        Text(MatsuText.squared_load(zh)+" $cost  ·  "+if(delta==0)MatsuText.minimum(zh) else MatsuText.above_minimum(zh,delta),color=trialInk)
+        SkillNote(MatsuText.trial_saved(zh))
         if(counts!=original || from>=0) TextButton(onClick={from=-1;save(JSONArray(original))}){
-            Text(t("Reset trial","恢复原方案"))
+            Text(MatsuText.reset_trial(zh))
         }
     }
 }
 
 @Composable
 internal fun DirectionSurvey(report:JSONObject,choice:String,zh:Boolean,select:(String)->Unit){
-    fun t(en:String,cn:String)=if(zh)cn else en
     var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(MatsuTone.paper,sheet).padding(10.dp)){
         TextButton(onClick={open=!open}){
-            Text(if(open)t("Hide alternatives","收起方案") else t("Compare alternatives","比较方案"),color=MatsuTone.muted)
+            Text(if(open)MatsuText.hide_alternatives(zh) else MatsuText.compare_alternatives(zh),color=MatsuTone.muted)
         }
         if(open){
-            SkillNote(t("Optional. Tap again to undo or say it in chat.","可以跳过，也可以直接在对话中说。选择只在本项目可见，再点一次撤回。"))
+            SkillNote(MatsuText.optional(zh))
             listOf("A","B","C").forEach { key ->
                 OutlinedButton(onClick={select(if(key==choice)"" else key)},modifier=Modifier.fillMaxWidth()){
                     Text((if(key==choice)"✓ " else "")+key+"  "+report.getString(key.lowercase()),color=trialInk)

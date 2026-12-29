@@ -39,8 +39,8 @@ internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
     send:()->Unit,hasFiles:Boolean=false,enabled:Boolean=true) {
     val ink=MatsuTone.ink
     val ready=enabled && (input.isNotBlank() || hasFiles)
-    val hint=if(zh)"发消息给松本" else "Message Matsumoto"
-    val label=if(zh)"发送" else "Send"
+    val hint=MatsuText.message(zh)
+    val label=MatsuText.send(zh)
     val shape=RoundedCornerShape(28.dp)
     val compact=LocalConfiguration.current.screenHeightDp<500
     Row(Modifier.fillMaxWidth().background(MatsuTone.paper,shape).border(1.dp,Color(0xFFD7D7D7),shape)

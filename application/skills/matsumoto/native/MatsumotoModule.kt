@@ -49,7 +49,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
     override val routes=setOf("overview","seed")
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
         if(route=="seed") SeedPage(host,zh) else {
-            TextButton(onClick={host.skills.composeInChat()}){Text(if(zh)"回到对话" else "Go to chat")}
+            TextButton(onClick={host.skills.composeInChat()}){Text(MatsuText.chat(zh))}
             MatsuData(host,zh)
         }
     }

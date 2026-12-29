@@ -46,13 +46,13 @@ internal object ShareDrafts {
     Row(Modifier.fillMaxWidth().padding(start=12.dp),verticalAlignment=Alignment.CenterVertically){
         Glyph(if(files.length()>0)"file" else "share",MatsuTone.muted,Modifier.size(18.dp))
         Column(Modifier.weight(1f).padding(horizontal=10.dp,vertical=6.dp)){
-            Text((if(zh)"来自分享" else "Shared")+(if(source.isEmpty())"" else " · $source"),
+            Text((MatsuText.shared(zh))+(if(source.isEmpty())"" else " · $source"),
                 fontSize=13.sp,color=MatsuTone.muted,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(files.length()>0) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(16.dp)){
                 for(i in 0 until files.length()){
                     val f=files.getJSONObject(i)
                     val size=f.optLong("size",-1)
-                    Text(f.optString("name").ifBlank{if(zh)"文件" else "File"}+when{
+                    Text(f.optString("name").ifBlank{MatsuText.file(zh)}+when{
                         size<0->""
                         size<1024->" · $size B"
                         else->" · ${size/1024} KB"
@@ -60,6 +60,6 @@ internal object ShareDrafts {
                 }
             }
         }
-        if(discard!=null) MatsuAction("close",if(zh)"移除本次分享" else "Remove shared item",act=discard)
+        if(discard!=null) MatsuAction("close",MatsuText.remove_share(zh),act=discard)
     }
 }
