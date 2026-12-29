@@ -71,7 +71,21 @@ fun main(){
     check(MatsumotoDialogue.recentWork(history,"next").isEmpty())
     check("topic1" in MatsumotoDialogue.recentWork(history,"next",true))
     val short=MatsumotoDialogue.foreground(history,"next","",false)
-    repeat(91){history.getJSONObject(1).put("reply","trace ".repeat(320)+it)}
+    val rotated=org.json.JSONArray(history.toString())
+    val reference=MatsumotoDialogue.notice("room",first)
+    repeat(91){i->
+        rotated.put(turn("other$i","done").put("input","unrelated $i").put("reply","trace ".repeat(320)))
+        if(rotated.length()>64)rotated.remove(0)
+    }
+    check(rotated.length()==64 && "topic0" !in MatsumotoDialogue.noticeGuide(rotated,first))
+    rotated.remove(0)
+    rotated.put(reference.put("core","done").put("reply","trace ".repeat(320)))
+    rotated.remove(0)
+    rotated.put(turn("next"))
+    val handoff=MatsumotoDialogue.foreground(rotated,"next","",true)
+    check(first.getString("job") in handoff && "topic0" !in handoff && "trace " !in handoff)
+    check(handoff.length<=2200 && rotated.length()==64)
+    history.getJSONObject(1).put("reply","trace ".repeat(320))
     check(short==MatsumotoDialogue.foreground(history,"next","",false))
     val cold=MatsumotoDialogue.foreground(history,"next","",true)
     check("topic1" in cold && "topic2" !in cold && "trace " !in cold && cold.length<=2200)
