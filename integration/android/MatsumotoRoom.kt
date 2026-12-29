@@ -289,10 +289,9 @@ internal object MatsumotoRoom:SideRoom {
             port.orderEvents(room).collect { event->
                 val job=event.getString("job")
                 val status=event.getString("status")
-                val notice=MatsumotoDialogue.notice(room,event).put("sent",System.currentTimeMillis())
-                val uid=notice.getString("uid")
-                val stored=(0 until messages.length()).any{messages.getJSONObject(it).optString("uid")==uid} ||
-                    persist(JSONArray(messages.toString()).put(notice))
+                val stored=MatsumotoDialogue.storeNotice(room,messages,event,System.currentTimeMillis()){
+                    persist(it)
+                }
                 if(stored)try{port.acknowledgeOrder(room,job,status)}
                     catch(c:CancellationException){throw c}
                     catch(_:Exception){ /* The host replays unacknowledged receipts. */ }
@@ -308,8 +307,8 @@ internal object MatsumotoRoom:SideRoom {
                 val state=runCatching{MatsumotoDialogue.validate(m,r)}.getOrNull()
                 if(state=="done" || state=="cancelled")update(id){row->
                     if(row.optString("core")=="interrupted"){
-                        ReplyParts.merge(row,r,System.currentTimeMillis())
-                        row.put("core",state).put("reply",r.optString("text"))
+                        MatsumotoDialogue.acceptOutput(row,r,System.currentTimeMillis())
+                        row.put("core",state)
                         MatsumotoDialogue.attachComparisons(row,r.optJSONArray("comparisons"))
                     }
                 }
@@ -362,6 +361,8 @@ internal object MatsumotoRoom:SideRoom {
                                 port.sendAgent(room,uid,goal,context,if(phase=="retry")previous else "",
                                     event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona)
                             }
+                        // The event collector may have replaced this queued result during admission.
+                        if(row.has("event") && waiting().none{it.optString("uid")==uid})break
                         if(reply==null && phase!="active"){
                             if(++refused>=40){update(uid){it.put("core","interrupted")};break}
                             delay(450);continue
@@ -378,26 +379,23 @@ internal object MatsumotoRoom:SideRoom {
                             continue
                         }
                         if(state=="active")resumingUntil=0L
-                        fresh=false
-                        val text=receipt.optString("text")
+                        if(!row.has("event"))fresh=false
                         if(state=="active"){
                             val current=receipt.optString("stream")
-                            streams[uid]=RoomInteraction.visible(current.takeUnless{it==receipt.optString("comment")}.orEmpty())
+                            val visible=RoomInteraction.visible(current.takeUnless{it==receipt.optString("comment")}.orEmpty())
+                            streams[uid]=MatsumotoDialogue.receiptText(row,visible,receipt)
                         }else streams.remove(uid)
                         val appended=(receipt.optJSONArray("parts")?.length()?:0)>(row.optJSONArray("parts")?.length()?:0)
                         if(previous.isBlank() || phase!="active" || state!="active" || appended){
                             check(update(uid){
                                 it.put("thread",receipt.getString("thread")).put("job",receipt.getString("job")).put("core",state)
-                                if(appended){
-                                    val now=System.currentTimeMillis()
-                                    ReplyParts.merge(it,receipt,now)
-                                    it.put("answered",now)
-                                }
+                                val now=System.currentTimeMillis()
+                                MatsumotoDialogue.acceptOutput(it,receipt,now)
+                                if(appended)it.put("answered",now)
                                 it.remove("connectionIssue")
                                 if(state=="interrupted")receipt.optString("connectionIssue").takeIf{cause->
                                     cause in setOf("auth","network","timeout","model_unavailable")
                                 }?.let{cause->it.put("connectionIssue",cause)}
-                                if(text.isNotBlank() && !it.has("interaction"))it.put("reply",text)
                                 if(state!="active")it.put("answered",System.currentTimeMillis())
                                 if(state=="done")MatsumotoDialogue.attachComparisons(it,receipt.optJSONArray("comparisons"))
                             })

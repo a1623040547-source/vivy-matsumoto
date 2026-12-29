@@ -137,7 +137,54 @@ fun main(){
         repeat(2){MatsumotoDialogue.attachComparisons(owner,publication)}
         val rows=org.json.JSONArray().put(owner)
         val entry=MatsumotoDialogue.timeline(rows).single{it.comparison!=null}
-        val background=turn(uuid(),"done").put("event",JSONObject()).put("preferenceProject","studio")
+        run {
+        fun id()=java.util.UUID.randomUUID().toString()
+        val source=id()
+        val job=id()
+        val event=JSONObject().put("job",job).put("status","Failed").put("sourceUid",source)
+            .put("thread",id()).put("slot","review")
+        var log=org.json.JSONArray().put(turn(source,"done").put("preferenceProject","A"))
+        var writes=0
+        fun receive(e:JSONObject)=MatsumotoDialogue.storeNotice("room",log,e,5){
+            writes++
+            log=org.json.JSONArray(it.toString())
+            true
+        }
+        check(!MatsumotoDialogue.storeNotice("room",log,event,1){false} && log.length()==1)
+        check(receive(event) && receive(event) && writes==1)
+        for(key in listOf("thread","sourceUid","slot"))check(!receive(JSONObject(event.toString()).put(key,id())))
+        val other=JSONObject(event.toString()).put("job",id())
+        check(receive(other))
+        val done=JSONObject(event.toString()).put("status","Completed")
+        check(!MatsumotoDialogue.storeNotice("room",log,done,2){false})
+        check(log.getJSONObject(1).getString("core")=="queued")
+        check(receive(done) && receive(done) && writes==3)
+        val row=log.getJSONObject(3)
+        check(log.getJSONObject(1).getString("supersededBy")==row.getString("uid"))
+        check(log.getJSONObject(2).getString("core")=="queued")
+        check(MatsumotoDialogue.timeline(log).none{it.message.has("supersededBy")})
+        val unrelated=id()
+        val replyId=id()
+        val answer=JSONObject().put("sourceUid",row.getString("uid")).put("job",replyId).put("thread",id())
+            .put("parts",org.json.JSONArray().put(JSONObject().put("id","$replyId/comment:1").put("text","See $job")))
+            .put("text","Updated $unrelated for "+job.uppercase()+"\n@interaction [\"detail\",\"Result\",\"$replyId\"]")
+        for(token in listOf(job,source,replyId,event.getString("thread"),answer.getString("thread"))){
+            for(n in 1 until token.length)check(MatsumotoDialogue.receiptText(row,"Ref "+token.take(n),answer)=="Ref ")
+        }
+        check(MatsumotoDialogue.receiptText(turn("personal"),job)==job)
+        row.put("job",replyId).put("thread",answer.getString("thread")).put("core","done")
+        repeat(2){MatsumotoDialogue.acceptOutput(row,answer,7)}
+        RoomInteraction.finish(row)
+        check(row.getString("reply")=="Updated $unrelated for …")
+        check(row.getJSONObject("interaction").getJSONArray("fields").getString(1)=="…")
+        check(row.getJSONArray("parts").length()==1 && row.getJSONArray("parts").getJSONObject(0).getString("text")=="See …")
+        check(row.getJSONObject("event").getString("job")==job)
+        val retired=org.json.JSONArray().put(row.put("preferenceProject","A")).put(turn("resume").put("preferenceProject","A"))
+        check(job in MatsumotoDialogue.recentWork(retired,"resume",true))
+        retired.getJSONObject(1).put("preferenceProject","B")
+        check(job !in MatsumotoDialogue.recentWork(retired,"resume",true))
+    }
+    val background=turn(uuid(),"done").put("event",JSONObject()).put("preferenceProject","studio")
             .put("reply","""@interaction ["choice","Try it?","Now","Later"]""")
         RoomInteraction.finish(background)
         val returned=org.json.JSONArray().put(background)

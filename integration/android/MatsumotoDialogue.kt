@@ -19,6 +19,7 @@ internal object MatsumotoDialogue {
         }
         for(i in 0 until history.length()){
             val m=history.getJSONObject(i)
+            if(m.has("supersededBy"))continue
             val id=m.getString("uid")
             val sent=m.optLong("sent",i.toLong()).coerceAtMost(ceiling[i])
             fun time(t:Long)=t.coerceIn(sent,ceiling[i])
@@ -339,6 +340,68 @@ internal object MatsumotoDialogue {
             .put("input","[Background receipt] job $job $status")
     }
 
+    // Core owns execution. Acknowledge only an exact replay or a durable local handoff.
+    fun storeNotice(room:String,history:JSONArray,event:JSONObject,now:Long,save:(JSONArray)->Boolean):Boolean {
+        val next=notice(room,event).put("sent",now)
+        val uid=next.getString("uid")
+        val job=event.getString("job")
+        val obsolete=mutableListOf<Int>()
+        for(i in 0 until history.length()){
+            val row=history.getJSONObject(i)
+            val old=row.optJSONObject("event")
+            val same=row.optString("uid")==uid
+            if(old?.optString("job")!=job){
+                if(same)return false
+                continue
+            }
+            if(listOf("sourceUid","slot","thread").any{old.optString(it)!=event.optString(it)})return false
+            if(same)return old.getString("status")==event.getString("status")
+            // A retried job can finish before its failure has been announced.
+            // Never infer a revision from a new user message or a shared slot name.
+            if(old.getString("status") in setOf("Failed","Provider failed") &&
+                event.getString("status") in setOf("Completed","Answered","Activated","Draft saved","Exported") &&
+                row.optString("core") in setOf("queued","retry","interrupted") && !row.has("job") &&
+                row.optString("reply").isBlank() && !row.has("parts"))obsolete.add(i)
+        }
+        val copy=JSONArray(history.toString())
+        for(i in obsolete)copy.getJSONObject(i).put("core","cancelled").put("supersededBy",uid)
+        return save(copy.put(next))
+    }
+
+    // Restrict masking to this receipt's transport identities, not arbitrary user data.
+    fun receiptText(row:JSONObject,raw:String,stream:JSONObject?=null):String {
+        val event=row.optJSONObject("event")?:return raw
+        var text=raw
+        for(record in listOfNotNull(event,row,stream))for(key in listOf("job","thread","sourceUid","uid")){
+            val token=record.optString(key)
+            if(token.length!=36 || token.count{it=='-'}!=4)continue
+            text=text.replace(token,"…",ignoreCase=true)
+            if(stream!=null){
+                for(n in minOf(token.length-1,text.length) downTo 1){
+                    if((text.length==n || !text[text.length-n-1].isLetterOrDigit()) &&
+                        text.regionMatches(text.length-n,token,0,n,ignoreCase=true)){
+                        text=text.dropLast(n)
+                        break
+                    }
+                }
+            }
+        }
+        return text
+    }
+
+    fun acceptOutput(row:JSONObject,result:JSONObject,now:Long) {
+        val start=row.optJSONArray("parts")?.length()?:0
+        ReplyParts.merge(row,result,now)
+        if(row.has("event"))row.optJSONArray("parts")?.let{parts->
+            for(i in start until parts.length()){
+                val part=parts.getJSONObject(i)
+                part.put("text",receiptText(row,part.getString("text")))
+            }
+        }
+        val text=result.optString("text")
+        if(text.isNotBlank() && !row.has("interaction"))row.put("reply",receiptText(row,text))
+    }
+
     // Only this room's user turn can identify a receipt. A forwarded file is not an instruction.
     private fun original(history:JSONArray,event:JSONObject):String {
         val source=event.optString("sourceUid").takeIf{it.isNotBlank()}?:return ""
@@ -387,10 +450,13 @@ internal object MatsumotoDialogue {
         for(i in end-1 downTo 0){
             val event=history.getJSONObject(i).optJSONObject("event")?:continue
             val project=history.getJSONObject(end).optString("preferenceProject")
-            if(project.isNotEmpty() && (0 until i).none{j->
-                val source=history.getJSONObject(j)
-                source.optString("uid")==event.optString("sourceUid") && source.optString("preferenceProject")==project
-            })continue
+            if(project.isNotEmpty()){
+                val saved=history.getJSONObject(i).optString("preferenceProject")
+                val source=(0 until i).asSequence().map(history::getJSONObject)
+                    .firstOrNull{it.optString("uid")==event.optString("sourceUid")}
+                val owner=source?.optString("preferenceProject")?:saved
+                if(owner!=project || (saved.isNotEmpty() && saved!=project))continue
+            }
             val job=event.getString("job")
             if(!jobs.add(job))continue
             index.put(JSONObject().put("job",job).put("state",event.getString("status"))
