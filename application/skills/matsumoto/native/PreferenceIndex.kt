@@ -1,0 +1,77 @@
+package app.vivy.android
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Closed vocabulary. Never persist a quote or an inferred identity in this index. */
+internal object PreferenceIndex {
+    val fields=mapOf("units" to setOf("metric","imperial"),
+        "clock" to setOf("12h","24h"),"layout" to setOf("prose","list","table"))
+    const val PERSONAL="personal.preferences"
+
+    fun change(profile:JSONObject,local:JSONObject,rows:JSONArray,project:String,origin:String,
+               request:JSONObject,now:Long):JSONObject {
+        require(project.isNotBlank() && origin.isNotBlank() && local.optBoolean("enabled"))
+        val field=request.getString("field")
+        val value=request.getString("value")
+        val allowed=fields.getValue(field)
+        require(value in allowed || value=="forget")
+        val message=(rows.length()-1 downTo 0).asSequence().map(rows::getJSONObject).first{
+            !it.has("event") && !it.has("scheduled") && it.optString("preferenceProject")==project
+        }
+        val quote=request.getString("quote")
+        val sent=message.getLong("sent")
+        require(!message.has("shareId") && !message.has("shared") && !message.optBoolean("generatedInput") &&
+            origin==message.getString("uid") && quote.isNotBlank() && quote.length<=160 &&
+            message.getString("input").contains(quote) && sent<=now &&
+            sent>maxOf(local.optLong("privacyChange"),profile.optLong("privacyChange")))
+        val index=profile.optJSONObject("preferences")?:JSONObject()
+        val old=index.optJSONObject(field)
+        if(old!=null){
+            if(old.getString("source")==origin && old.getString("value")==value)return old
+            check(sent>old.getLong("sent") && origin!=old.getString("source"))
+        }
+        if(value=="forget"){
+            erase(profile,field,now)
+            return JSONObject().put("removed",true)
+        }
+        val item=JSONObject().put("source",origin).put("sent",sent).put("value",value)
+            .put("revision",Math.addExact(old?.getInt("revision")?:0,1))
+        profile.put("preferences",index.put(field,item))
+        return item
+    }
+
+    fun erase(profile:JSONObject,field:String,now:Long){
+        val index=profile.optJSONObject("preferences")?:return
+        index.remove(field)
+        if(index.length()==0)profile.remove("preferences")
+        profile.put("privacyChange",now)
+    }
+
+    fun effective(local:JSONObject,shared:JSONObject):JSONObject {
+        val out=JSONObject()
+        if(!local.optBoolean("enabled"))return out
+        for(field in fields.keys){
+            val project=local.optJSONObject("preferences")?.optJSONObject(field)
+            val item=project?:shared.optJSONObject("preferences")?.optJSONObject(field)?:continue
+            if(item.optString("value") !in fields.getValue(field))continue
+            out.put(field,JSONObject().put("value",item.getString("value"))
+                .put("audience",if(project==null)"personal" else "project").put("revision",item.getInt("revision")))
+        }
+        return out
+    }
+
+    fun key(scope:String,field:String,n:Int)="pref.${scope.length}:$scope:$field:$n"
+    fun archive(scope:String,before:JSONObject?,after:JSONObject?,write:(String,String?)->Unit){
+        for(field in fields.keys){
+            val old=before?.optJSONObject(field)?:continue
+            val n=old.getInt("revision")
+            val current=after?.optJSONObject(field)
+            if(current==null)for(i in 1 until n)write(key(scope,field,i),null)
+            else if(current.getInt("revision")!=n){
+                check(current.getInt("revision")==n+1)
+                write(key(scope,field,n),old.toString())
+            }
+        }
+    }
+}

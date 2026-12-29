@@ -124,7 +124,7 @@ internal object MatsumotoDialogue {
             Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Keep known constraints. Retry only with a change. For numerical caps use skill_call namespace matsu_proof action quantity. Pass count, cap and the observed total or mean. Never reconstruct items. A per-unit limit requires each, not mean.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
             Optional: checkbox lines, term :: answer, or ? question | option | option. For comparisons use name · verified details in each option. Rejection is built in.
-            Only on explicit request use matsumoto record for project notes or preference for reply style (brief/detailed/plain/forget). Quote exact words. Never save temporary choices.
+            Use matsumoto learn for lasting preferences (units, clock, layout), preference for reply style, record only for requested notes. Temporary choices stay local.
             $style
             $choice
         """.trimIndent()
@@ -197,7 +197,7 @@ internal object MatsumotoDialogue {
     }
 
     fun recall(fresh:Boolean,previous:Boolean):String =
-        if(fresh && previous)" For missing context, use session_history here or matsumoto recall with query for project notes and recent work across threads." else ""
+        if(fresh && previous)" For missing context use session_history, matsumoto recall or work_refs then task_status. Match the goal before revising." else ""
     // Keep references retrievable even if a quoted topic or previous message expands in JSON.
     // A new native thread may have no trace of the failed exchange. Carry only
     // recent typed context from the same project, never an executable retry.

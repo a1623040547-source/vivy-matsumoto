@@ -54,6 +54,7 @@ internal fun projectLabel(target:JSONObject):String {
 @Composable internal fun MatsuData(host:Main,zh:Boolean,erase:(()->Unit)?=null) {
     val store=remember(host){MatsuStore(host)}
     var s by remember { mutableStateOf(store.collect()) }
+    var personal by remember {mutableStateOf(store.personal())}
     var show by remember { mutableStateOf(false) }
     var clear by remember { mutableStateOf(false) }
     var warning by remember { mutableStateOf("") }
@@ -68,7 +69,7 @@ internal fun projectLabel(target:JSONObject):String {
     val target=remember(host){projectLabel(host.skills.target())}
     val votes=s.optJSONArray("votes")?:org.json.JSONArray()
     val enabled=s.optBoolean("enabled")
-    val saved=s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
+    val saved=s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
         s.optString("choice").isNotEmpty() || s.optString("feedback").isNotEmpty()
     Column(Modifier.fillMaxWidth()){
         MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
@@ -98,6 +99,22 @@ internal fun projectLabel(target:JSONObject):String {
                         else -> MatsuText.plain_replies(zh)
                     }
                     Text(label+MatsuText.remove_choice(zh))
+                }
+                for(shared in listOf(false,true)){
+                    val profile=if(shared)personal else s
+                    for(field in PreferenceIndex.fields.keys){
+                        val setting=profile.optJSONObject("preferences")?.optJSONObject(field)?:continue
+                        val label=if(shared)MatsuText.personal_setting else MatsuText.local_setting
+                        TextButton(onClick={
+                            val remove:(JSONObject)->Unit={target->
+                                check(target.getJSONObject("preferences").getJSONObject(field).getString("source")==setting.getString("source"))
+                                PreferenceIndex.erase(target,field,System.currentTimeMillis())
+                            }
+                            if(shared)runCatching{store.editPersonal(remove)}.onSuccess{personal=it}
+                                .onFailure{warning=MatsuText.state_changed(zh);personal=store.personal()}
+                            else edit(remove)
+                        }){Text(label(zh,setting.getString("value"))+MatsuText.remove_choice(zh))}
+                    }
                 }
                 val index=s.optJSONObject("evidence")
                 index?.keys()?.asSequence()?.toList()?.forEach{topic->

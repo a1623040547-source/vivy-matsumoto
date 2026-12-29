@@ -133,8 +133,14 @@ internal object MatsumotoRoom:SideRoom {
         }
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
         fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null):Boolean{
+            val event=list.optJSONObject(list.length()-1)?.optJSONObject("event")
+            val owner=event?.let{e->(0 until list.length()).asSequence().map(list::getJSONObject)
+                .firstOrNull{it.optString("uid")==e.optString("sourceUid")}?.optString("preferenceProject")}
             if(!MatsumotoDialogue.trimWindow(list)){note=MatsuText.queue_full(zh);return false}
             val e=prefs.edit().putString(key,list.toString())
+            if(event!=null && !owner.isNullOrBlank()){
+                WorkReferences.append(room,owner,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
+            }
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
             if(clearDraft)e.remove(draftKey).remove(anchor)
@@ -384,7 +390,9 @@ internal object MatsumotoRoom:SideRoom {
                                     note=MatsuText.active_work(zh)
                                 }else{
                                     val fresh=UUID.randomUUID().toString()
-                                    if(prefs.edit().putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
+                                    val remove=prefs.edit()
+                                    prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
+                                    if(remove.putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
                                         messages=JSONArray();room=fresh;actions="";note=""
                                     }else note=MatsuText.clear_error(zh)
                                 }

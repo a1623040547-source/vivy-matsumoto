@@ -34,11 +34,15 @@ internal class MatsuStore(private val host:Main) {
         require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
         val s=read()
         check(s.optInt("revision")==revision)
+        val previous=s.optJSONObject("preferences")?.let{JSONObject(it.toString())}
         val before=s.optJSONObject("communication")
         val oldIndex=s.optJSONObject("evidence")?.let{JSONObject(it.toString())}
         change(s)
         s.put("revision",revision+1)
         val editor=prefs.edit()
+        PreferenceIndex.archive(key,previous,s.optJSONObject("preferences")) { k,value ->
+            if(value==null)editor.remove(k) else editor.putString(k,value)
+        }
         StyleHistory.change(key,before,s.optJSONObject("communication")) { k,value ->
             if(value==null)editor.remove(k) else editor.putString(k,value)
         }
@@ -56,6 +60,31 @@ internal class MatsuStore(private val host:Main) {
         require(scope()==key)
         return ProjectEvidence.read(state,topic,n,ownerReview){prefs.getString(ProjectEvidence.key(key,topic,it),null)}
     }
+    fun personal():JSONObject=JSONObject(prefs.getString(PreferenceIndex.PERSONAL,"{}")!!)
+    fun editPersonal(change:(JSONObject)->Unit):JSONObject{
+        require(scope()==key && android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+        val profile=personal()
+        val previous=profile.optJSONObject("preferences")?.let{JSONObject(it.toString())}
+        change(profile)
+        val editor=prefs.edit()
+        PreferenceIndex.archive(PreferenceIndex.PERSONAL,previous,profile.optJSONObject("preferences")){k,v->
+            if(v==null)editor.remove(k) else editor.putString(k,v)
+        }
+        check(editor.putString(PreferenceIndex.PERSONAL,profile.toString()).commit())
+        return profile
+    }
+    fun preference(field:String,audience:String,n:Int):JSONObject?{
+        val local=read()
+        if(!local.optBoolean("enabled"))return null
+        val shared=audience=="personal"
+        require(field in PreferenceIndex.fields && (shared || audience=="project"))
+        val head=(if(shared)personal() else local).optJSONObject("preferences")?.optJSONObject(field)?:return null
+        val latest=head.getInt("revision")
+        require(n in 0..latest)
+        if(n==0 || n==latest)return JSONObject(head.toString()).put("status","current")
+        val k=PreferenceIndex.key(if(shared)PreferenceIndex.PERSONAL else key,field,n)
+        return JSONObject(prefs.getString(k,null)?:return null).put("status","superseded")
+    }
     fun collect():JSONObject {
         val s=read(cleanup=true)
         if(!s.optBoolean("enabled")) {
@@ -72,7 +101,7 @@ internal class MatsuStore(private val host:Main) {
 
 internal class MatsumotoModule : SkillModule, SkillPages {
     override val id="matsumoto"
-    override val actions=setOf("inspect","report","refresh","recurring","practice","preference","recall","record")
+    override val actions=setOf("inspect","report","refresh","recurring","practice","preference","recall","record","learn","work_refs")
     override val routes=setOf("overview","seed")
     @Composable override fun Page(host:Main, route:String, zh:Boolean, open:(String)->Unit) {
         if(route=="seed") SeedPage(host,zh) else {
@@ -106,13 +135,43 @@ internal class MatsumotoModule : SkillModule, SkillPages {
         val result=runCatching {
             val store=MatsuStore(host)
             val op=request.getString("action")
-            if(op=="recall" || op=="record"){
+            if(op=="work_refs"){
+                val uid=checkNotNull(guide.roomMessageId())
+                val project=host.skills.target().getString("id")
+                val prefs=SkillUserSpace(host,id).data
+                val rows=org.json.JSONArray(prefs.getString("conversation.device","[]")!!)
+                require((0 until rows.length()).any{
+                    val row=rows.getJSONObject(it)
+                    row.optString("uid")==uid && row.optString("preferenceProject")==project
+                })
+                val room=checkNotNull(prefs.getString("core.room.conversation.device",null))
+                return@runCatching WorkReferences.lookup(room,project,request.optString("job"),request.optInt("before")){
+                    prefs.getString(it,null)
+                }
+            }
+            if(op=="recall" || op=="record" || op=="learn"){
                 val origin=checkNotNull(guide.roomMessageId())
                 val target=host.skills.target()
                 val project=target.getString("id")
                 val state=store.read()
                 if(!state.optBoolean("enabled"))return@runCatching JSONObject().put("status","paused")
                 val rows=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
+                val audience=request.optString("audience","project")
+                if(op=="learn"){
+                    require(audience=="project" || audience=="personal")
+                    var result=JSONObject()
+                    val write:(JSONObject)->Unit={profile->
+                        result=PreferenceIndex.change(profile,state,rows,project,origin,request,System.currentTimeMillis())
+                        if(audience=="project" && !result.has("removed") && !result.has("seq")){
+                            result.put("seq",guide.messageSeq).put("workspaceRevision",target.optString("revision"))
+                        }
+                    }
+                    if(audience=="personal")store.editPersonal(write)
+                    else store.edit(state.optInt("revision"),change=write)
+                    return@runCatching result
+                }
+                if(request.has("field"))return@runCatching JSONObject().put("preference",
+                    store.preference(request.getString("field"),audience,request.optInt("version"))?:JSONObject.NULL)
                 val topic=request.optString("topic")
                 if(op=="record"){
                     if(!state.optBoolean("excerpts"))return@runCatching JSONObject()
@@ -126,7 +185,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 }
                 val query=request.optString("query")
                 val recent=ProjectEvidence.recent(state,rows,project,origin,query)
-                val out=JSONObject().put("observations",recent)
+                val out=JSONObject().put("observations",recent).put("preferences",PreferenceIndex.effective(state,store.personal()))
                 if(topic.isNotBlank()){
                     val n=if(request.has("version"))request.getInt("version") else 0
                     val note=store.note(state,topic,n)
