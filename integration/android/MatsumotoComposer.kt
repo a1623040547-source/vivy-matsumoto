@@ -36,9 +36,9 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
-    send:()->Unit) {
+    send:()->Unit,hasFiles:Boolean=false,enabled:Boolean=true) {
     val ink=MatsuTone.ink
-    val ready=input.isNotBlank()
+    val ready=enabled && (input.isNotBlank() || hasFiles)
     val hint=if(zh)"发消息给松本" else "Message Matsumoto"
     val label=if(zh)"发送" else "Send"
     val shape=RoundedCornerShape(28.dp)
