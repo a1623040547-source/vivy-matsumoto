@@ -844,7 +844,7 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..b3de36dfcf4fd56f0201878bd2b75c0c41864acc
+index 0000000000000000000000000000000000000000..339592b380cdf63d68874ae5971b500d6ecc9764
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
 @@ -0,0 +1,180 @@
@@ -865,10 +865,10 @@ index 0000000000000000000000000000000000000000..b3de36dfcf4fd56f0201878bd2b75c0c
 +        return "project."+target.getString("id")
 +    }
 +    private val key=scope()
-+    fun read():JSONObject {
++    fun read(cleanup:Boolean=false):JSONObject {
 +        require(scope()==key)
 +        val state=JSONObject(prefs.getString(key,"{}") ?: "{}")
-+        if(Practice.prune(state,System.currentTimeMillis()))prefs.edit().putString(key,state.toString()).apply()
++        if(Practice.prune(state,System.currentTimeMillis()) && cleanup)prefs.edit().putString(key,state.toString()).apply()
 +        return state
 +    }
 +    // Match the pending receipt on fresh state. A derived check must never
@@ -890,7 +890,7 @@ index 0000000000000000000000000000000000000000..b3de36dfcf4fd56f0201878bd2b75c0c
 +        return s
 +    }
 +    fun collect():JSONObject {
-+        val s=read()
++        val s=read(cleanup=true)
 +        if(!s.optBoolean("enabled")) {
 +            val count=s.optJSONArray("votes")?.length()
 +            MatsuModel.prune(s,System.currentTimeMillis())
@@ -996,7 +996,7 @@ index 0000000000000000000000000000000000000000..b3de36dfcf4fd56f0201878bd2b75c0c
 +                }
 +                else -> error("unknown action")
 +            }
-+            if(s.has("pendingCheck"))runCatching{review(host,store,s)}
++            if((op=="report" || op=="refresh") && s.has("pendingCheck"))runCatching{review(host,store,s)}
 +            val active=s.optBoolean("allowed") && s.optString("owner")==host.thread
 +            JSONObject().put("revision",s.optInt("revision")).put("round",s.optInt("round"))
 +                .put("report",s.optJSONObject("report")).put("feedback",s.optString("feedback"))

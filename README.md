@@ -30,7 +30,7 @@ node tests/ordering.mjs
 # JSON_JAR points to an org.json implementation. Use a temporary class directory.
 classes=$(mktemp -d)
 javac -cp "$JSON_JAR" -d "$classes" application/skills/matsumoto/native/*.java tests/*.java
-for suite in MatsuModelTest HeartseedTest SplitTest
+for suite in MatsuModelTest HeartseedTest SplitTest PracticeTest PracticeMethodTest
 do
   java -cp "$classes:$JSON_JAR" app.vivy.android.$suite || exit 1
 done

@@ -15,10 +15,10 @@ internal class MatsuStore(private val host:Main) {
         return "project."+target.getString("id")
     }
     private val key=scope()
-    fun read():JSONObject {
+    fun read(cleanup:Boolean=false):JSONObject {
         require(scope()==key)
         val state=JSONObject(prefs.getString(key,"{}") ?: "{}")
-        if(Practice.prune(state,System.currentTimeMillis()))prefs.edit().putString(key,state.toString()).apply()
+        if(Practice.prune(state,System.currentTimeMillis()) && cleanup)prefs.edit().putString(key,state.toString()).apply()
         return state
     }
     // Match the pending receipt on fresh state. A derived check must never
@@ -40,7 +40,7 @@ internal class MatsuStore(private val host:Main) {
         return s
     }
     fun collect():JSONObject {
-        val s=read()
+        val s=read(cleanup=true)
         if(!s.optBoolean("enabled")) {
             val count=s.optJSONArray("votes")?.length()
             MatsuModel.prune(s,System.currentTimeMillis())
@@ -146,7 +146,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 }
                 else -> error("unknown action")
             }
-            if(s.has("pendingCheck"))runCatching{review(host,store,s)}
+            if((op=="report" || op=="refresh") && s.has("pendingCheck"))runCatching{review(host,store,s)}
             val active=s.optBoolean("allowed") && s.optString("owner")==host.thread
             JSONObject().put("revision",s.optInt("revision")).put("round",s.optInt("round"))
                 .put("report",s.optJSONObject("report")).put("feedback",s.optString("feedback"))
