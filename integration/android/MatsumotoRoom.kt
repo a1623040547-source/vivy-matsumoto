@@ -165,7 +165,9 @@ internal object MatsumotoRoom:SideRoom {
                     if(last.has("responseType")){
                         val question=last.getString("responseTo")
                         trace(last,"question",question)
-                        trace(last,"option","$question/"+last.getInt("option"))
+                        last.optJSONArray("options")?.let{ids->
+                            for(i in 0 until ids.length())trace(last,"option",ids.getString(i))
+                        }
                     }
                 }
             }

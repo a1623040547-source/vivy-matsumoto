@@ -121,7 +121,8 @@ internal object RoomInteraction {
                 else->error("Unknown interaction")
             }
             org.json.JSONObject().put("type",type).put("fields",org.json.JSONArray(fields))
-                .put("id",row.getString("uid")+"/interaction/0").put("events",org.json.JSONObject())
+                .put("id",java.util.UUID.randomUUID().toString()).put("events",org.json.JSONObject())
+                .put("optionIds",org.json.JSONArray(fields.map{java.util.UUID.randomUUID().toString()}))
         }.getOrNull()?:run{
             // Preserve readable content on malformed output without exposing framing.
             row.put("reply",body.ifBlank{last.removePrefix(prefix)})

@@ -147,7 +147,11 @@ internal object MatsumotoDialogue {
         val input=JSONObject().put("uid",uid).put("core","queued").put("sent",now)
             .put("input",body).put("generatedInput",true).put("preferenceProject",project)
             .put("responseTo",id).put("sourceUid",owner.getString("uid"))
-            .put("responseType",card.getString("type")).put("option",value)
+            .put("responseType",card.getString("type"))
+        val ids=card.optJSONArray("optionIds")
+        if(ids!=null)input.put("options",JSONArray((0..count).filter{n->
+            if(value==-1)n==0 else if(multi)n>0 && value and (1 shl (n-1))!=0 else value==n
+        }.map{ids.getString(it)}))
             .put("choiceSnapshot",if(snapshot.length<=500)snapshot else JSONArray().put(item.fields.first().take(100))
                 .put(JSONArray(selected.map{it.take(35)})).toString())
         card.put("answeredBy",uid).put("answeredAt",now)
