@@ -102,5 +102,18 @@ fun main(){
     history.getJSONObject(2).put("input","\n".repeat(1600))
     val busy=MatsumotoDialogue.foreground(history,"next","Prefer plain explanations.",true)
     check("task_status" in busy && busy.length<=2200 && "trace " !in busy)
+    fun local(id:String,body:String,state:String="done")=turn(id,state).put("input",body).put("preferenceProject","project")
+    val broken=org.json.JSONArray().put(local("old","other","done").put("preferenceProject","outside"))
+        .put(local("draft","find a class")).put(local("size","two students"))
+        .put(local("no","no address","interrupted").put("connectionIssue","timeout"))
+        .put(local("now","you there","queued"))
+    for(fresh in listOf(true,false)){
+        val g=MatsumotoDialogue.foreground(broken,"now","",fresh)
+        check("interrupted (timeout)" in g && "two students" in g && "no address" in g && "find a class" in g && "other" !in g && g.length<=2200)
+    }
+    broken.getJSONObject(2).put("shared",JSONObject())
+    check("two students" !in MatsumotoDialogue.foreground(broken,"now","",true))
+    broken.getJSONObject(3).put("core","cancelled")
+    check("interrupted" !in MatsumotoDialogue.foreground(broken,"now","",true))
     println("Receipt, profile and transient feedback checks passed")
 }

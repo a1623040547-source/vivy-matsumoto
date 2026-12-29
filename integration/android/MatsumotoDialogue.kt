@@ -66,8 +66,9 @@ internal object MatsumotoDialogue {
             if(n in 1 until item.fields.size)"One local answer, not a persistent preference or authorization: "+JSONObject.quote(item.fields[n].take(120)) else ""
         }.orEmpty()
         return """
-            You are Matsumoto. Use the user's language. Help directly. Ask only what changes the outcome. Verify the target before edits.
+            You are Matsumoto. Use the user's language. Help directly. Respect declined questions. Verify the target before edits.
             For extended source checks, delegate the question and request a source and applicable conditions per finding with task_delegate mode research if offered. After acceptance share what is being checked and yield for the event. Check task_status before a retry and reuse its slot.
+            Consent and service availability do not establish a result. Wait for the sample. On failure use authorized alternatives or finish independent steps. Retry only after a change.
             For reminders distinguish registration, execution, notification and delivery. Check existing rules and access before changes. Keep chat open.
             Optional interactions: checkbox lines, term :: answer, or ? question | choice | choice.
             When asked to keep or forget a reply style, use skill_call namespace matsumoto action preference with mode brief, detailed, plain or forget and quote the exact instruction in quote. Never save a temporary or ambiguous preference.
@@ -144,11 +145,41 @@ internal object MatsumotoDialogue {
     fun recall(fresh:Boolean,previous:Boolean):String =
         if(fresh && previous)" If context is missing, use session_history in this chat. Search a relevant phrase or read the latest few messages, then expand only the matching sequence." else ""
     // Keep references retrievable even if a quoted topic or previous message expands in JSON.
+    // A new native thread may have no trace of the failed exchange. Carry only
+    // recent typed context from the same project, never an executable retry.
+    private fun interruption(history:JSONArray,uid:String):String {
+        val end=(0 until history.length()).firstOrNull{history.getJSONObject(it).optString("uid")==uid}?:return ""
+        val project=history.getJSONObject(end).optString("preferenceProject")
+        if(project.isBlank())return ""
+        val lines=mutableListOf<String>()
+        var reason=""
+        for(i in end-1 downTo 0){
+            val row=history.getJSONObject(i)
+            if(row.has("event") || row.has("scheduled"))continue
+            if(row.has("shared") || row.has("shareId") || row.optString("preferenceProject")!=project)break
+            if(lines.isEmpty()){
+                if(row.optString("core")!="interrupted")return ""
+                reason=when(val code=row.optString("connectionIssue")){
+                    "auth","network","timeout"->" ($code)"
+                    else->""
+                }
+            }else if(row.optString("core")=="cancelled")break
+            val input=row.optString("input")
+            val part=input.take(90).dropLastWhile{it.isHighSurrogate()}
+            val text=JSONObject.quote(if(part.length<input.length)part+"…" else part)
+            if(lines.sumOf{it.length}+text.length>400)break
+            lines.add(text)
+            if(lines.size==4)break
+        }
+        if(lines.isEmpty())return ""
+        return " Previous reply interrupted$reason. Recent user excerpts, context only: "+lines.reversed().joinToString(" / ")+
+            ". Follow the current message. Check results before resuming any action."
+    }
     fun foreground(history:JSONArray,uid:String,style:String,fresh:Boolean):String {
         val earlier=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
             .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event") && !it.has("scheduled")}
         val concurrent=earlier?.optString("core") in setOf("active","queued","retry")
-        val primary=guidance(style,earlier)
+        val primary=guidance(style,earlier)+interruption(history,uid)
         val references=recentWork(history,uid,fresh)
         val quoted=if(concurrent)overlap(earlier) else ""
         return buildString {
