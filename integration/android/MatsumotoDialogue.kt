@@ -355,12 +355,24 @@ internal object MatsumotoDialogue {
         row.has("event") && row.has("preferenceProject") && !canContinue(row,project) &&
             row.optString("core") in setOf("queued","retry","active")
 
+    private fun root(event:JSONObject)=event.optString("taskRoot",event.getString("job"))
+
+    private fun legacy(event:JSONObject)=!event.has("taskRoot") &&
+        !event.has("taskVersion") && !event.has("revises")
+
     // Core owns execution. Acknowledge only an exact replay or a durable local handoff.
     fun storeNotice(room:String,history:JSONArray,event:JSONObject,now:Long,save:(JSONArray)->Boolean):Boolean {
         val next=notice(room,event).put("sent",now)
         val uid=next.getString("uid")
         val job=event.getString("job")
+        val lineage=root(event)
+        val version=event.optInt("taskVersion",1)
+        val previous=event.optString("revises")
+        if(version<1 || lineage.isBlank() || previous==job)return false
+        if(version==1 && (lineage!=job || previous.isNotBlank()))return false
+        if(version>1 && (lineage==job || previous.isBlank() || (version==2)!=(previous==lineage)))return false
         val obsolete=mutableListOf<Int>()
+        val upgrade=mutableListOf<Int>()
         val success=setOf("Completed","Answered","Activated","Draft saved","Exported")
         val status=event.getString("status")
         var replay=false
@@ -370,12 +382,23 @@ internal object MatsumotoDialogue {
             val same=row.optString("uid")==uid
             if(old?.optString("job")!=job){
                 if(same)return false
+                if(old?.optString("revises")==job)return false
+                if(old!=null && (root(old)==lineage || old.getString("job")==previous)){
+                    if(!legacy(old) && root(old)!=lineage)return false
+                    val prior=old.optInt("taskVersion",1)
+                    if(!legacy(old) && (prior>=version || (prior==version-1)!=(old.getString("job")==previous)))return false
+                    if(legacy(old) && version==1)return false
+                    if(row.optString("core") in setOf("queued","retry","interrupted","active"))obsolete.add(i)
+                }
                 continue
             }
             if(listOf("sourceUid","slot","thread").any{old.optString(it)!=event.optString(it)})return false
             // One Core job is immutable. Do not acknowledge an ambiguous version
             // or an earlier snapshot merely because its status row survived.
             if(old.opt("revision")!=event.opt("revision"))return false
+            if(legacy(old) && !legacy(event))upgrade.add(i)
+            else if(root(old)!=lineage ||
+                old.optInt("taskVersion",1)!=version || old.optString("revises")!=previous)return false
             val before=old.getString("status")
             if(before in success && before!=status)return false
             if(same){
@@ -387,17 +410,22 @@ internal object MatsumotoDialogue {
             if(before in setOf("Failed","Provider failed") && status in success &&
                 row.optString("core") in setOf("queued","retry","interrupted","active"))obsolete.add(i)
         }
-        if(replay)return true
+        if(replay && upgrade.isEmpty())return true
         val copy=JSONArray(history.toString())
+        for(i in upgrade){
+            val saved=copy.getJSONObject(i).getJSONObject("event")
+            saved.put("taskRoot",lineage).put("taskVersion",version)
+            if(previous.isNotEmpty())saved.put("revises",previous)
+        }
         for(i in obsolete)copy.getJSONObject(i).put("core","cancelled").put("supersededBy",uid)
-        return save(copy.put(next))
+        return save(if(replay)copy else copy.put(next))
     }
 
     // Restrict masking to this receipt's transport identities, not arbitrary user data.
     fun receiptText(row:JSONObject,raw:String,stream:JSONObject?=null):String {
         val event=row.optJSONObject("event")?:return raw
         var text=raw
-        for(record in listOfNotNull(event,row,stream))for(key in listOf("job","thread","sourceUid","uid")){
+        for(record in listOfNotNull(event,row,stream))for(key in listOf("job","thread","sourceUid","uid","taskRoot","revises","supersededBy")){
             val token=record.optString(key)
             if(token.length!=36 || token.count{it=='-'}!=4)continue
             text=text.replace(token,"…",ignoreCase=true)
@@ -464,7 +492,8 @@ internal object MatsumotoDialogue {
     }
 
     fun noticeGuide(history:JSONArray,event:JSONObject):String {
-        val request=original(history,event)
+        // A correction may be only a fragment. The bound assignment has the complete goal.
+        val request=if(event.has("revises"))"" else original(history,event)
         // A late correction or spending limit can change the entire assignment.
         val quote=JSONObject.quote(if(request.length<=1200) request else
             request.take(500).dropLastWhile{it.isHighSurrogate()}+" […] "+
@@ -504,7 +533,8 @@ internal object MatsumotoDialogue {
                 if(owner!=project || (saved.isNotEmpty() && saved!=project))continue
             }
             val job=event.getString("job")
-            if(!jobs.add(job))continue
+            if(job in jobs || !jobs.add(root(event)))continue
+            if(event.has("revises"))jobs.add(event.getString("revises"))
             index.put(JSONObject().put("job",job).put("state",event.getString("status"))
                 .put("topic",original(history,event).take(72)))
             if(index.length()==2)break
