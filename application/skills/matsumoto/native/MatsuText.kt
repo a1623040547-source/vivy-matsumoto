@@ -86,6 +86,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     share_open_error("Couldn't open the shared item. Your draft is safe.","无法打开分享内容，原草稿已保留。"),
     queue_full("Message queue full. Your draft is saved.","待发送的消息已满，草稿已保留。"),
     local_error("Could not save locally.","本机保存失败。"),
+    inspect_files("Please review the attachments.","请查看附件。"),
     files("Shared files","分享的文件"),
     connect("Connect","连接"),
     connect_hint("Connect a model to chat. Your draft stays here.","连接模型后即可聊天，草稿会保留在这里。"),

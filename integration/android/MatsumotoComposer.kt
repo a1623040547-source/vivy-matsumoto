@@ -36,7 +36,7 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
-    send:()->Unit,hasFiles:Boolean=false,enabled:Boolean=true) {
+    send:()->Unit,hasFiles:Boolean=false,enabled:Boolean=true,attach:(@Composable ()->Unit)?=null) {
     val ink=MatsuTone.ink
     val ready=enabled && (input.isNotBlank() || hasFiles)
     val hint=MatsuText.message(zh)
@@ -45,7 +45,7 @@ internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
     val compact=LocalConfiguration.current.screenHeightDp<500
     Row(Modifier.fillMaxWidth().background(MatsuTone.paper,shape).border(1.dp,Color(0xFFD7D7D7),shape)
         .padding(3.dp),verticalAlignment=Alignment.Bottom) {
-        Spacer(Modifier.width(14.dp))
+        if(attach==null)Spacer(Modifier.width(14.dp)) else attach()
         BasicTextField(value=input,onValueChange=edit,maxLines=if(compact)2 else 5,cursorBrush=SolidColor(ink),
             textStyle=TextStyle(color=ink,fontSize=16.sp,lineHeight=23.sp),
             modifier=Modifier.weight(1f).heightIn(min=48.dp).semantics{contentDescription=hint},

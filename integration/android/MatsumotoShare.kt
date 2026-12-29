@@ -15,6 +15,11 @@ import org.json.JSONObject
 import java.util.UUID
 
 internal object ShareDrafts {
+    fun unsent(messages:JSONArray,draft:JSONObject?)=draft?.takeIf{d->
+        (d.optJSONArray("attachments")?.length()?:0) in 1..6 && d.optString("id").isNotEmpty() &&
+            (0 until messages.length()).none{messages.getJSONObject(it).optString("shareId")==d.optString("id")}
+    }
+
     fun find(queue:JSONArray,id:String)=(0 until queue.length()).firstOrNull {
         queue.getJSONObject(it).getString("id")==id
     }
@@ -29,7 +34,7 @@ internal object ShareDrafts {
         for(i in 0 until files.length()){
             val file=files.getJSONObject(i)
             names.put(JSONObject().put("name",file.optString("name").replace(Regex("[\\p{Cc}\\p{Cf}]"),"").take(100))
-                .put("size",file.optLong("size",-1)))
+                .put("format",file.optString("format").take(16)).put("size",file.optLong("size",-1)))
         }
         // Keep display metadata only. File grants and opaque tool references belong to the host.
         return JSONArray(queue.toString()).put(JSONObject().put("id",id).put("text",text)
