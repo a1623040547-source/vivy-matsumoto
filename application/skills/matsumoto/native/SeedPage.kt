@@ -18,10 +18,15 @@ import org.json.JSONObject
 
 @Composable internal fun SeedPage(host:Main,zh:Boolean) {
     fun t(en:String,cn:String)=if(zh) cn else en
-    var mode by remember { mutableStateOf("") }
+
     val store=remember{MatsuStore(host)}
     val target=remember{host.skills.target()}
     val k=target.getString("id")
+    val downloads=android.os.Build.VERSION.SDK_INT>=29
+    val config=remember{SkillUserSpace(host,"matsumoto").config}
+    val key="seed.export.$k"
+    val interrupted=remember(k){config.contains(key)}
+    var mode by remember(k){mutableStateOf(if(interrupted)"save" else "")}
     val proof=remember{SkillUserSpace(host,"matsu_proof").data}
     val lens=remember{SkillUserSpace(host,"matsu_lens").data}
     val scope=rememberCoroutineScope()
@@ -32,9 +37,13 @@ import org.json.JSONObject
     var locked by remember { mutableStateOf<ByteArray?>(null) }
     var pending by remember{mutableStateOf<Triple<String,String,Boolean>?>(null)}
     var source by remember{mutableStateOf("")}
-    var protect by remember { mutableStateOf(false) }
+    var protect by remember(k){mutableStateOf(config.getBoolean(key,false))}
     var confirm by remember { mutableStateOf(false) }
+    LaunchedEffect(k){
+        if(interrupted)message=t("Saving was interrupted. Check Downloads before trying again.","保存中断，请先查看下载目录，再决定是否重试。")
+    }
     fun home(){
+        config.edit().remove(key).apply()
         incoming=null;locked=null;pass="";pending=null;source="";protect=false;mode="";confirm=false;message=""
     }
     var before by remember{mutableStateOf("")}
@@ -46,7 +55,7 @@ import org.json.JSONObject
             catch(e:kotlinx.coroutines.CancellationException){throw e}
             catch(_:Exception){
                 message=when{
-                    mode=="save"->t("Save failed. Choose a folder on this device.","保存失败，请选择本机文件夹。")
+                    mode=="save"->t("Could not save the copy. Check available storage.","未能保存副本，请检查剩余空间。")
                     locked!=null->t("Cannot open this copy. Check the passphrase or choose another file.","未能解锁，请核对口令或更换文件。")
                     incoming!=null->t("Could not replace records. Reopen this file to check the latest state.","无法替换，请重新选取文件核对当前记录。")
                     else->t("Choose a valid Heartseed file stored on this device.","请选择保存在本机的有效心种文件。")
@@ -55,21 +64,26 @@ import org.json.JSONObject
             finally {pass="";busy=false}
         }
     }
-    val save=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
+    fun publish(uri:android.net.Uri?){
         val request=pending
         pending=null
-        if(uri!=null && request==null){
-            home()
-            message=t("Save interrupted. Choose your settings again.","保存已中断，请重新选择加密方式。")
-        }else if(uri!=null)runJob {
+        if(request==null){
+            message=t("Choose your settings again to save.","请重新选择加密方式再保存。")
+            return
+        }
+        runJob {
             check(mode=="save" && request==Triple(k,stamp(),protect))
             check(if(protect)pass.length>=8 && pass.isNotBlank() else pass.isEmpty())
             val s=store.read()
             MatsuModel.prune(s,System.currentTimeMillis())
-            SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
+            val name=SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
             home()
-            message=t("Saved and verified on this device.","已保存并回读核对。")
+            message=if(downloads)t("Saved and verified in Downloads · Matsumoto\n$name","已保存并核对 · 下载 / Matsumoto\n$name")
+                else t("Saved and verified · $name","已保存并核对 · $name")
         }
+    }
+    val folder=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
+        if(uri!=null)publish(uri) else {pending=null;config.edit().remove(key).apply()}
     }
     val load=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null)runJob {
@@ -158,7 +172,12 @@ import org.json.JSONObject
                 when{
                     empty && bytes==null->Unit
                     saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length>=8),
-                        onClick={message="";pending=Triple(k,stamp(),protect);save.launch("Matsumoto.heartseed")}){Text(t("Choose location","选择位置"))}
+                        onClick={
+                            if(config.edit().putBoolean(key,protect).commit()){
+                                message="";pending=Triple(k,stamp(),protect)
+                                if(downloads)publish(null) else folder.launch(null)
+                            }else message=t("Could not start saving.","无法开始保存。")
+                        }){Text(if(downloads)t("Save to Downloads","存入下载目录") else t("Choose folder","选择文件夹"))}
                     bytes!=null->Button(enabled=!busy && pass.isNotBlank(),onClick={message="";runJob{
                         incoming=SeedTransport.unlock(bytes,pass);locked=null
                     }}){Text(t("Preview","解锁并预览"))}

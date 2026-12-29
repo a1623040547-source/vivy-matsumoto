@@ -191,11 +191,13 @@ internal object MatsumotoRoom:SideRoom {
                         val event=row.optJSONObject("event")
                         val reply=if(phase=="active")port.agentTurn(room,uid)
                             else {
-                                val guidance=if(event!=null)MatsumotoDialogue.noticeGuide() else {
+                                val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
                                     val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
                                         .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event")}
-                                    MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh,prior!=null)
+                                    val base=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh,prior!=null)
+                                    val references=MatsumotoDialogue.recentWork(messages,uid)
+                                    if(base.length+references.length<=2200)base+references else base
                                 }
                                 port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")
                             }

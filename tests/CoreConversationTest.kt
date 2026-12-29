@@ -31,5 +31,21 @@ fun main(){
     check(MatsumotoDialogue.notice("room",event.put("status","Failed")).getString("uid")!=uid)
     check(MatsumotoDialogue.recall(false,true).isEmpty())
     check("session_history" in MatsumotoDialogue.recall(true,true))
+    val history=org.json.JSONArray()
+    repeat(3){i->
+        history.put(JSONObject().put("uid","req$i").put("input","topic$i"))
+        val e=JSONObject().put("job",java.util.UUID.randomUUID().toString()).put("status","Completed").put("sourceUid","req$i")
+        history.put(MatsumotoDialogue.notice("room",e).put("reply","private worker report"))
+    }
+    history.put(JSONObject().put("uid","now").put("input","different topic"))
+    val first=history.getJSONObject(1).getJSONObject("event")
+    val guide=MatsumotoDialogue.noticeGuide(history,first)
+    check("topic0" in guide && "different topic" !in guide)
+    check("topic0" !in MatsumotoDialogue.noticeGuide(org.json.JSONArray(),first))
+    val refs=MatsumotoDialogue.recentWork(history,"now")
+    check("topic0" !in refs && "topic1" in refs && "topic2" in refs && "worker report" !in refs)
+    check(MatsumotoDialogue.recentWork(history,"req0").isEmpty())
+    history.getJSONObject(4).put("shareId","share")
+    check("topic2" !in MatsumotoDialogue.recentWork(history,"now"))
     println("Receipt, profile and transient feedback checks passed")
 }

@@ -2,7 +2,7 @@
 
 ![Heartseed](../artwork/heartseed/96.png)
 
-In **Matsumoto → Heartseed**, check the project and selected direction before exporting. The Android file picker may display a generic binary file. Keep both file and passphrase out of chat, Git, and shared folders.
+In **Matsumoto → Heartseed**, check the project and selected direction before exporting. Android 10+ publishes verified copies under Downloads/Matsumoto. Android 9 uses a selected local folder. The file picker may show a generic file icon. Keep both file and passphrase out of chat, Git, and shared folders.
 
 The file carries the current round, choice, feedback, up to 48 dated choices, method version, and the last digest and change count for each companion. Disabling learning preserves prior history. Clear it before export if needed. Reports, source files, free text, chat, inferred preferences, permissions, accounts, credentials, and schedules are excluded.
 

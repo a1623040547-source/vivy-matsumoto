@@ -809,10 +809,10 @@ index 0000000000000000000000000000000000000000..6026728ebe884c01fd1d6a8ec1a92ff4
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c769f5d6765
+index 0000000000000000000000000000000000000000..51409c75cf683d78211a0761a6332104ee81d3e6
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,215 @@
 +package app.vivy.android
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -833,10 +833,15 @@ index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c76
 +
 +@Composable internal fun SeedPage(host:Main,zh:Boolean) {
 +    fun t(en:String,cn:String)=if(zh) cn else en
-+    var mode by remember { mutableStateOf("") }
++
 +    val store=remember{MatsuStore(host)}
 +    val target=remember{host.skills.target()}
 +    val k=target.getString("id")
++    val downloads=android.os.Build.VERSION.SDK_INT>=29
++    val config=remember{SkillUserSpace(host,"matsumoto").config}
++    val key="seed.export.$k"
++    val interrupted=remember(k){config.contains(key)}
++    var mode by remember(k){mutableStateOf(if(interrupted)"save" else "")}
 +    val proof=remember{SkillUserSpace(host,"matsu_proof").data}
 +    val lens=remember{SkillUserSpace(host,"matsu_lens").data}
 +    val scope=rememberCoroutineScope()
@@ -847,9 +852,13 @@ index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c76
 +    var locked by remember { mutableStateOf<ByteArray?>(null) }
 +    var pending by remember{mutableStateOf<Triple<String,String,Boolean>?>(null)}
 +    var source by remember{mutableStateOf("")}
-+    var protect by remember { mutableStateOf(false) }
++    var protect by remember(k){mutableStateOf(config.getBoolean(key,false))}
 +    var confirm by remember { mutableStateOf(false) }
++    LaunchedEffect(k){
++        if(interrupted)message=t("Saving was interrupted. Check Downloads before trying again.","保存中断，请先查看下载目录，再决定是否重试。")
++    }
 +    fun home(){
++        config.edit().remove(key).apply()
 +        incoming=null;locked=null;pass="";pending=null;source="";protect=false;mode="";confirm=false;message=""
 +    }
 +    var before by remember{mutableStateOf("")}
@@ -861,7 +870,7 @@ index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c76
 +            catch(e:kotlinx.coroutines.CancellationException){throw e}
 +            catch(_:Exception){
 +                message=when{
-+                    mode=="save"->t("Save failed. Choose a folder on this device.","保存失败，请选择本机文件夹。")
++                    mode=="save"->t("Could not save the copy. Check available storage.","未能保存副本，请检查剩余空间。")
 +                    locked!=null->t("Cannot open this copy. Check the passphrase or choose another file.","未能解锁，请核对口令或更换文件。")
 +                    incoming!=null->t("Could not replace records. Reopen this file to check the latest state.","无法替换，请重新选取文件核对当前记录。")
 +                    else->t("Choose a valid Heartseed file stored on this device.","请选择保存在本机的有效心种文件。")
@@ -870,21 +879,26 @@ index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c76
 +            finally {pass="";busy=false}
 +        }
 +    }
-+    val save=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
++    fun publish(uri:android.net.Uri?){
 +        val request=pending
 +        pending=null
-+        if(uri!=null && request==null){
-+            home()
-+            message=t("Save interrupted. Choose your settings again.","保存已中断，请重新选择加密方式。")
-+        }else if(uri!=null)runJob {
++        if(request==null){
++            message=t("Choose your settings again to save.","请重新选择加密方式再保存。")
++            return
++        }
++        runJob {
 +            check(mode=="save" && request==Triple(k,stamp(),protect))
 +            check(if(protect)pass.length>=8 && pass.isNotBlank() else pass.isEmpty())
 +            val s=store.read()
 +            MatsuModel.prune(s,System.currentTimeMillis())
-+            SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
++            val name=SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
 +            home()
-+            message=t("Saved and verified on this device.","已保存并回读核对。")
++            message=if(downloads)t("Saved and verified in Downloads · Matsumoto\n$name","已保存并核对 · 下载 / Matsumoto\n$name")
++                else t("Saved and verified · $name","已保存并核对 · $name")
 +        }
++    }
++    val folder=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
++        if(uri!=null)publish(uri) else {pending=null;config.edit().remove(key).apply()}
 +    }
 +    val load=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
 +        if(uri!=null)runJob {
@@ -973,7 +987,12 @@ index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c76
 +                when{
 +                    empty && bytes==null->Unit
 +                    saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length>=8),
-+                        onClick={message="";pending=Triple(k,stamp(),protect);save.launch("Matsumoto.heartseed")}){Text(t("Choose location","选择位置"))}
++                        onClick={
++                            if(config.edit().putBoolean(key,protect).commit()){
++                                message="";pending=Triple(k,stamp(),protect)
++                                if(downloads)publish(null) else folder.launch(null)
++                            }else message=t("Could not start saving.","无法开始保存。")
++                        }){Text(if(downloads)t("Save to Downloads","存入下载目录") else t("Choose folder","选择文件夹"))}
 +                    bytes!=null->Button(enabled=!busy && pass.isNotBlank(),onClick={message="";runJob{
 +                        incoming=SeedTransport.unlock(bytes,pass);locked=null
 +                    }}){Text(t("Preview","解锁并预览"))}
@@ -1011,14 +1030,20 @@ index 0000000000000000000000000000000000000000..eeff0dff6576f0639dbc95f133409c76
 +}
 diff --git a/application/skills/matsumoto/native/SeedTransport.kt b/application/skills/matsumoto/native/SeedTransport.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..056cf30b713f886c2fd9d45196408445210a54e6
+index 0000000000000000000000000000000000000000..80633e7dcca1a693531fad7de6f4480afec718a4
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedTransport.kt
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,83 @@
 +package app.vivy.android
 +
 +import android.content.Context
 +import android.net.Uri
++import android.content.ContentValues
++import android.os.Build
++import android.provider.DocumentsContract
++import android.provider.MediaStore
++import kotlinx.coroutines.ensureActive
++import java.util.UUID
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.withContext
 +import org.json.JSONObject
@@ -1028,15 +1053,44 @@ index 0000000000000000000000000000000000000000..056cf30b713f886c2fd9d45196408445
 +    private fun local(uri:Uri) {
 +        require(uri.scheme=="content" && uri.authority in setOf("com.android.externalstorage.documents","com.android.providers.downloads.documents"))
 +    }
-+    suspend fun save(context:Context,uri:Uri,s:JSONObject,p:JSONObject,l:JSONObject,pass:String) =
++    // Publish only verified bytes. Pending downloads remain private and expire if Android kills us.
++    suspend fun save(context:Context,tree:Uri?,s:JSONObject,p:JSONObject,l:JSONObject,pass:String) =
 +        withContext(Dispatchers.IO) {
-+            local(uri)
 +            val bytes=Heartseed.pack(s,p,l,pass)
-+            requireNotNull(context.contentResolver.openOutputStream(uri,"wt")).use{it.write(bytes)}
-+            check(read(context,uri).contentEquals(bytes))
++            val name="Matsumoto-"+UUID.randomUUID().toString().take(8)+".heartseed"
++            val resolver=context.contentResolver
++            ensureActive()
++            val uri=if(Build.VERSION.SDK_INT>=29){
++                check(tree==null)
++                requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply{
++                    put(MediaStore.MediaColumns.DISPLAY_NAME,name)
++                    put(MediaStore.MediaColumns.MIME_TYPE,"application/octet-stream")
++                    put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/Matsumoto/")
++                    put(MediaStore.MediaColumns.IS_PENDING,1)
++                }))
++            }else{
++                val dir=requireNotNull(tree)
++                local(dir)
++                val parent=DocumentsContract.buildDocumentUriUsingTree(dir,DocumentsContract.getTreeDocumentId(dir))
++                requireNotNull(DocumentsContract.createDocument(resolver,parent,"application/octet-stream",name+".part"))
++            }
++            try{
++                requireNotNull(resolver.openOutputStream(uri,"wt")).use{it.write(bytes)}
++                check(read(context,uri).contentEquals(bytes))
++                ensureActive()
++                if(Build.VERSION.SDK_INT>=29){
++                    check(resolver.update(uri,ContentValues().apply{put(MediaStore.MediaColumns.IS_PENDING,0)},null,null)==1)
++                }else requireNotNull(DocumentsContract.renameDocument(resolver,uri,name))
++                name
++            }catch(e:Exception){
++                runCatching{
++                    if(Build.VERSION.SDK_INT>=29)resolver.delete(uri,null,null)
++                    else DocumentsContract.deleteDocument(resolver,uri)
++                }
++                throw e
++            }
 +        }
 +    private fun read(context:Context,uri:Uri):ByteArray {
-+        local(uri)
 +        return requireNotNull(context.contentResolver.openInputStream(uri)).use { stream ->
 +            val out=ByteArrayOutputStream()
 +            val buf=ByteArray(256)
@@ -1050,6 +1104,7 @@ index 0000000000000000000000000000000000000000..056cf30b713f886c2fd9d45196408445
 +        }
 +    }
 +    suspend fun open(context:Context,uri:Uri) = withContext(Dispatchers.IO) {
++        local(uri)
 +        val bytes=read(context,uri)
 +        val name=runCatching {
 +            context.contentResolver.query(uri,arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),null,null,null)?.use{
