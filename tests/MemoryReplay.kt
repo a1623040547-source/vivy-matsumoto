@@ -36,6 +36,8 @@ fun main(args:Array<String>) {
             savedNotes.put(p,s.toString())
         }
         if(args[0]=="write"){
+            check(runCatching{pin(0,"transcript",0)}.isFailure)
+            s.put("excerpts",true).put("excerptChange",today-301*day)
             pin(0,"transcript",0)
             pin(60,value,1)
             check("transcript" !in s.toString())
@@ -43,6 +45,9 @@ fun main(args:Array<String>) {
         }
         fun note(n:Int)=ProjectEvidence.read(s,topic,n){savedNotes.optString(ProjectEvidence.key(p,topic,it))}
         check(note(0)!!.getString("quote")==value && note(0)!!.getString("source")=="$p-60")
+        s.put("excerpts",false)
+        check(note(0)==null && runCatching{pin(299,"private",2)}.isFailure)
+        s.put("excerpts",true)
         check(note(1)!!.getString("status")=="superseded" && note(3)==null)
         check(runCatching{pin(299,"stale",1)}.isFailure)
         val selection=row(p,298,"use the red version").put("generatedInput",true).put("choiceSnapshot","red version")

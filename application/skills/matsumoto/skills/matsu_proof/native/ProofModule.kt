@@ -28,8 +28,11 @@ internal class ProofModule:SkillModule,SkillPages {
             path.startsWith("/") || ".." in path) return guide.fail("invalid")
         val snapshot=runCatching{host.skills.workspace.pin()}.getOrNull() ?: return guide.fail("unavailable")
         kotlin.concurrent.thread(name="Proof") {
+            var failure="missing"
             val digest=runCatching {
                 val bytes=requireNotNull(snapshot.files()[path])
+                failure=if(request.optString("action")=="quantity")"invalid_quantity_file" else "invalid_content"
+                if(request.optString("action")=="quantity")require(bytes.size in 1..4096)
                 val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
                 val check=when(request.getString("action")){
                     "readback" -> Readback.inspect(bytes,request,hash)
@@ -41,7 +44,7 @@ internal class ProofModule:SkillModule,SkillPages {
             host.runOnUiThread {
                 if(guide.current()) {
                     if(!snapshot.current()) guide.fail("stale")
-                    else if(digest==null) guide.fail("missing")
+                    else if(digest==null) guide.fail(failure)
                     else if(request.optString("action")!="fingerprint_file")guide.finish(JSONObject().put("ok",true).put("data",digest))
                     else runCatching {
                         val p=SkillUserSpace(host,id).data

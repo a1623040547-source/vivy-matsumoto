@@ -115,6 +115,8 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 val rows=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
                 val topic=request.optString("topic")
                 if(op=="record"){
+                    if(!state.optBoolean("excerpts"))return@runCatching JSONObject()
+                        .put("status","project_notes_disabled").put("saved",false)
                     val updated=store.edit(state.optInt("revision"),topic){profile->
                         val entry=ProjectEvidence.record(profile,rows,project,origin,request,System.currentTimeMillis())
                         entry.put("job",guide.taskKey).put("seq",guide.messageSeq).put("workspaceRevision",target.optString("revision"))
@@ -131,7 +133,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                     return@runCatching out.put("record",note?:JSONObject.NULL)
                 }
                 val matches=org.json.JSONArray()
-                val index=state.optJSONObject("evidence")
+                val index=if(state.optBoolean("excerpts"))state.optJSONObject("evidence") else null
                 index?.keys()?.asSequence()?.filter{
                     it.contains(query,true) || store.note(state,it)?.getString("quote")?.contains(query,true)==true
                 }?.take(5)?.forEach{matches.put(it)}

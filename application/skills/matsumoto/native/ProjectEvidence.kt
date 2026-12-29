@@ -50,14 +50,14 @@ internal object ProjectEvidence {
     fun record(state:JSONObject,rows:JSONArray,project:String,source:String,args:JSONObject,now:Long):JSONObject {
         val topic=args.getString("topic")
         val quote=args.getString("quote")
-        require(state.optBoolean("enabled") && project.isNotBlank() && source.isNotBlank())
+        require(state.optBoolean("enabled") && state.optBoolean("excerpts") && project.isNotBlank() && source.isNotBlank())
         require(topic.matches(Regex("[a-z][a-z0-9_]{0,39}")) && quote.isNotBlank() && quote.length<=160)
         val current=(rows.length()-1 downTo 0).asSequence().map(rows::getJSONObject).first{
             !it.has("event") && !it.has("scheduled") && it.optString("preferenceProject")==project
         }
         val sent=current.getLong("sent")
         require(typed(current) && source==current.getString("uid") && current.getString("input").contains(quote) &&
-            sent>state.optLong("privacyChange") && sent<=now)
+            sent>maxOf(state.optLong("privacyChange"),state.optLong("excerptChange")) && sent<=now)
         val index=state.optJSONObject("evidence")?:JSONObject()
         val head=index.optJSONObject(topic)
         val previous=head?.getInt("revision")?:0
@@ -82,7 +82,7 @@ internal object ProjectEvidence {
     }
 
     fun read(state:JSONObject,topic:String,n:Int,ownerReview:Boolean=false,fetch:(Int)->String?):JSONObject? {
-        if(!state.optBoolean("enabled") && !ownerReview)return null
+        if((!state.optBoolean("enabled") || !state.optBoolean("excerpts")) && !ownerReview)return null
         val head=state.optJSONObject("evidence")?.optJSONObject(topic)?:return null
         val latest=head.getInt("revision")
         if(n !in 0..latest)return null

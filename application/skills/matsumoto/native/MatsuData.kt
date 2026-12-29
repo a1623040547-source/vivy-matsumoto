@@ -83,6 +83,9 @@ internal fun projectLabel(target:JSONObject):String {
                 if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
             }
         }
+        if(enabled)DataRow("edit",MatsuText.excerpts(zh),MatsuText.excerpt_detail(zh),toggle=s.optBoolean("excerpts")){
+            edit{it.put("excerpts",!it.optBoolean("excerpts")).put("excerptChange",System.currentTimeMillis())}
+        }
         // Pausing prevents application, not inspection or erasure by the owner.
         val mode=s.optJSONObject("communication")?.optString("mode").orEmpty()
         if(saved) {

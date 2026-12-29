@@ -404,10 +404,10 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..99aca3b0bee6588df6669d5281cec55e260ce9e5
+index 0000000000000000000000000000000000000000..55291e5832d5e9601ed9e5b3481f2da5039ff3b6
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,158 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -492,6 +492,9 @@ index 0000000000000000000000000000000000000000..99aca3b0bee6588df6669d5281cec55e
 +                if(enabled)it.remove("pendingCheck")
 +                if(!enabled) MatsuModel.update(it,System.currentTimeMillis())
 +            }
++        }
++        if(enabled)DataRow("edit",MatsuText.excerpts(zh),MatsuText.excerpt_detail(zh),toggle=s.optBoolean("excerpts")){
++            edit{it.put("excerpts",!it.optBoolean("excerpts")).put("excerptChange",System.currentTimeMillis())}
 +        }
 +        // Pausing prevents application, not inspection or erasure by the owner.
 +        val mode=s.optJSONObject("communication")?.optString("mode").orEmpty()
@@ -761,10 +764,10 @@ index 0000000000000000000000000000000000000000..dfc400fc0fbdfe440733c3cc2bccb21f
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..f77e3a6d127651095a0189db8f3b49afa76f41e9
+index 0000000000000000000000000000000000000000..dcfb928b86fa259d7966c0fcbd53355d653ee509
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,141 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -776,7 +779,9 @@ index 0000000000000000000000000000000000000000..f77e3a6d127651095a0189db8f3b49af
 +    short_replies("Concise replies","简短回答"),
 +    full_replies("Detailed replies","详细回答"),
 +    plain_replies("Plain language","通俗表达"),
-+    retention("Keep saved excerpts, reply style and revisions until removed. Comparisons and checks last 90 days.","保存的原话、回复偏好和修订保留至删除。比较与核验保留 90 天。"),
++    retention("Keep your reply style and revisions until removed. Comparisons and checks last 90 days.","回复偏好和修订保留至删除。比较与核验保留 90 天。"),
++    excerpts("Project notes","项目摘录"),
++    excerpt_detail("Allow exact excerpts and revisions to be kept until removed. Turn off to pause.","允许保存原话及修订，保留至删除。关闭后暂停读写。"),
 +    paused("Saved choices are paused.","已保留记录，暂不使用。"),
 +    learn_choices("Learn from explicit comparisons and project checks.","参考你主动比较的方案和项目核验结果。"),
 +    hide_choices("Hide saved items","收起记录"),
@@ -924,10 +929,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..92aa3a277f7250ce944fef942f2e28bf7656e9c1
+index 0000000000000000000000000000000000000000..e600f08a5ab23225fccdca181c3963500e7ba7ee
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,245 @@
+@@ -0,0 +1,247 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1045,6 +1050,8 @@ index 0000000000000000000000000000000000000000..92aa3a277f7250ce944fef942f2e28bf
 +                val rows=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
 +                val topic=request.optString("topic")
 +                if(op=="record"){
++                    if(!state.optBoolean("excerpts"))return@runCatching JSONObject()
++                        .put("status","project_notes_disabled").put("saved",false)
 +                    val updated=store.edit(state.optInt("revision"),topic){profile->
 +                        val entry=ProjectEvidence.record(profile,rows,project,origin,request,System.currentTimeMillis())
 +                        entry.put("job",guide.taskKey).put("seq",guide.messageSeq).put("workspaceRevision",target.optString("revision"))
@@ -1061,7 +1068,7 @@ index 0000000000000000000000000000000000000000..92aa3a277f7250ce944fef942f2e28bf
 +                    return@runCatching out.put("record",note?:JSONObject.NULL)
 +                }
 +                val matches=org.json.JSONArray()
-+                val index=state.optJSONObject("evidence")
++                val index=if(state.optBoolean("excerpts"))state.optJSONObject("evidence") else null
 +                index?.keys()?.asSequence()?.filter{
 +                    it.contains(query,true) || store.note(state,it)?.getString("quote")?.contains(query,true)==true
 +                }?.take(5)?.forEach{matches.put(it)}
@@ -1325,7 +1332,7 @@ index 0000000000000000000000000000000000000000..744393e21230d7c6468edbdcf275426f
 +}
 diff --git a/application/skills/matsumoto/native/ProjectEvidence.kt b/application/skills/matsumoto/native/ProjectEvidence.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..53f9663511094aa0ccbda4a09b69b25d6add925a
+index 0000000000000000000000000000000000000000..2c36fb8cc084da00f4aa3dc1a7a3ff26dfa79cd5
 --- /dev/null
 +++ b/application/skills/matsumoto/native/ProjectEvidence.kt
 @@ -0,0 +1,95 @@
@@ -1381,14 +1388,14 @@ index 0000000000000000000000000000000000000000..53f9663511094aa0ccbda4a09b69b25d
 +    fun record(state:JSONObject,rows:JSONArray,project:String,source:String,args:JSONObject,now:Long):JSONObject {
 +        val topic=args.getString("topic")
 +        val quote=args.getString("quote")
-+        require(state.optBoolean("enabled") && project.isNotBlank() && source.isNotBlank())
++        require(state.optBoolean("enabled") && state.optBoolean("excerpts") && project.isNotBlank() && source.isNotBlank())
 +        require(topic.matches(Regex("[a-z][a-z0-9_]{0,39}")) && quote.isNotBlank() && quote.length<=160)
 +        val current=(rows.length()-1 downTo 0).asSequence().map(rows::getJSONObject).first{
 +            !it.has("event") && !it.has("scheduled") && it.optString("preferenceProject")==project
 +        }
 +        val sent=current.getLong("sent")
 +        require(typed(current) && source==current.getString("uid") && current.getString("input").contains(quote) &&
-+            sent>state.optLong("privacyChange") && sent<=now)
++            sent>maxOf(state.optLong("privacyChange"),state.optLong("excerptChange")) && sent<=now)
 +        val index=state.optJSONObject("evidence")?:JSONObject()
 +        val head=index.optJSONObject(topic)
 +        val previous=head?.getInt("revision")?:0
@@ -1413,7 +1420,7 @@ index 0000000000000000000000000000000000000000..53f9663511094aa0ccbda4a09b69b25d
 +    }
 +
 +    fun read(state:JSONObject,topic:String,n:Int,ownerReview:Boolean=false,fetch:(Int)->String?):JSONObject? {
-+        if(!state.optBoolean("enabled") && !ownerReview)return null
++        if((!state.optBoolean("enabled") || !state.optBoolean("excerpts")) && !ownerReview)return null
 +        val head=state.optJSONObject("evidence")?.optJSONObject(topic)?:return null
 +        val latest=head.getInt("revision")
 +        if(n !in 0..latest)return null
