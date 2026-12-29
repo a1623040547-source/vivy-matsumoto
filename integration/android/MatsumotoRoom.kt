@@ -188,7 +188,7 @@ internal object MatsumotoRoom:SideRoom {
         }
         fun update(uid:String,change:(JSONObject)->Unit):Boolean {
             if(!port.current())return false
-            val list=JSONArray(messages.toString())
+            val list=MatsumotoDialogue.editWindow(messages,uid)
             val row=(0 until list.length()).map{list.getJSONObject(it)}.singleOrNull{it.optString("uid")==uid}?:return false
             if(row.has("supersededBy"))return false
             change(row)
@@ -233,7 +233,7 @@ internal object MatsumotoRoom:SideRoom {
             }
             val payload=share ?: files?.let{ShareDrafts.append(JSONArray(),it).getJSONObject(0)}
             if(payload!=null)row.put("shareId",payload.getString("id")).put("shared",JSONObject(payload.toString()).also{it.remove("text")})
-            if(!persist(JSONArray(messages.toString()).put(row),share==null,share?.getString("id")))return
+            if(!persist(MatsumotoDialogue.editWindow(messages).put(row),share==null,share?.getString("id")))return
             actions="";note="";follow=true
         }
         fun waiting()=(0 until messages.length()).map{messages.getJSONObject(it)}.filter(::pending)
@@ -267,7 +267,7 @@ internal object MatsumotoRoom:SideRoom {
                     if(!idle())return@opening false
                     val entry=MatsumotoDialogue.welcome(messages,uid,text,project,System.currentTimeMillis(),topic)
                         ?:return@opening false
-                    persist(JSONArray(messages.toString()).put(entry))
+                    persist(MatsumotoDialogue.editWindow(messages).put(entry))
                 }
             }catch(c:CancellationException){throw c}
             catch(_:Exception){ /* A failed opener never takes ownership of the user's draft. */ }
@@ -279,7 +279,7 @@ internal object MatsumotoRoom:SideRoom {
                     for(i in 0 until batch.length()){
                         val row=MatsumotoDialogue.scheduled(batch.getJSONObject(i)).put("sent",System.currentTimeMillis())
                         val stored=(0 until messages.length()).any{messages.getJSONObject(it).optString("uid")==row.getString("uid")}
-                        if(!stored && !persist(JSONArray(messages.toString()).put(row)))break
+                        if(!stored && !persist(MatsumotoDialogue.editWindow(messages).put(row)))break
                         if(!port.ackScheduledReply(room,row.getString("job")))break
                     }
                 }catch(c:CancellationException){throw c}
@@ -427,7 +427,7 @@ internal object MatsumotoRoom:SideRoom {
                 try {
                     val receipt=port.agentTurn(origin,uid)
                     if(!port.attachedHere() || origin!=room || picked?.optString("id")!=id)return@launch
-                    val copy=JSONArray(messages.toString())
+                    val copy=MatsumotoDialogue.editWindow(messages,uid)
                     val index=(0 until copy.length()).singleOrNull{copy.getJSONObject(it).optString("uid")==uid}?:return@launch
                     val failed=copy.getJSONObject(index)
                     if(failed.optString("core")!="interrupted" || failed.has("job") || failed.optString("shareId")!=id)return@launch
@@ -485,7 +485,7 @@ internal object MatsumotoRoom:SideRoom {
                     bound==null->LaunchedEffect(entry.id){note=MatsuText.invalid_activity(zh);close()}
                     else->port.ComparisonDetail(origin,pairId,revision,{receipt->
                         if(room==origin && port.current() && comparison==entry.id){
-                            val list=JSONArray(messages.toString())
+                            val list=MatsumotoDialogue.editWindow(messages,owner)
                             if(!MatsumotoDialogue.acceptComparison(list,project,owner,entry.id,bound,
                                     receipt,zh,System.currentTimeMillis()))note=MatsuText.invalid_activity(zh)
                             else if(persist(list))follow=true
@@ -531,7 +531,8 @@ internal object MatsumotoRoom:SideRoom {
                     }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
                     dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
                 val currentQuestion=MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
-                for(entry in timeline)key(entry.id){
+                for((index,entry) in timeline.withIndex())key(entry.id){
+                    val adjacent=with(MatsumotoDialogue){entry.answeredImmediatelyBy(timeline.getOrNull(index+1))}
                     val m=entry.message
                     val pair=entry.comparison
                     if(pair!=null){
@@ -545,7 +546,7 @@ internal object MatsumotoRoom:SideRoom {
                             }.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
                             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
                                 Text(pair.getString("prompt"),color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                Text(if(chosen)MatsuText.previous_answer(zh,pair.getString("answer")) else title,
+                                if(!adjacent)Text(if(chosen)MatsuText.previous_answer(zh,pair.getString("answer")) else title,
                                     color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                             }
                             if(!chosen)Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
@@ -619,7 +620,7 @@ internal object MatsumotoRoom:SideRoom {
                             fun respond(field:String,value:Int,close:()->Unit){
                                 if(field=="submit"){
                                     if(port.current() && port.conversation.connected()){
-                                        val list=JSONArray(messages.toString())
+                                        val list=MatsumotoDialogue.editWindow(messages,uid)
                                         if(MatsumotoDialogue.answer(list,project,entry.id,value,zh,System.currentTimeMillis()) && persist(list)){
                                             follow=true
                                             close()
@@ -666,11 +667,11 @@ internal object MatsumotoRoom:SideRoom {
                                     }).padding(16.dp),verticalAlignment=Alignment.CenterVertically){
                                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
                                         Text(heading,color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                        Text(caption,color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                        if(!adjacent)Text(caption,color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                                     }
                                     Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
                                 }
-                            }else MatsumotoArtifact(RoomInteraction.items(card),state,zh,uid==currentQuestion,{actions=entry.id}){field,value->
+                            }else MatsumotoArtifact(RoomInteraction.items(card),state,zh,uid==currentQuestion,{actions=entry.id},adjacent){field,value->
                                 respond(field,value){}
                             }
                             DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){

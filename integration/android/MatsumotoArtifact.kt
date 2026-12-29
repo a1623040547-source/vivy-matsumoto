@@ -23,7 +23,7 @@ import org.json.JSONObject
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MatsumotoArtifact(items:List<MatsuItem>,events:JSONObject?,zh:Boolean,current:Boolean,menu:()->Unit,record:(String,Int)->Unit) {
+internal fun MatsumotoArtifact(items:List<MatsuItem>,events:JSONObject?,zh:Boolean,current:Boolean,menu:()->Unit,adjacent:Boolean=false,record:(String,Int)->Unit) {
     fun Modifier.choice(checked:Boolean,change:()->Unit)=semantics {
         toggleableState=ToggleableState(checked)
     }.combinedClickable(role=Role.Checkbox,onLongClick=menu,onClick=change)
@@ -50,7 +50,7 @@ internal fun MatsumotoArtifact(items:List<MatsuItem>,events:JSONObject?,zh:Boole
             val active=choice==1
             val title=item.fields.first()
             when(item.kind){
-                "poll","multiple" -> InlineChoice(item,choice,current,MatsumotoDialogue.chinese(item,zh),menu,
+                "poll","multiple" -> InlineChoice(item,choice,current,MatsumotoDialogue.chinese(item,zh),menu,adjacent,
                     {record(id,it)},{record("submit",it)})
                 "flip" -> {
                     val shape=RoundedCornerShape(16.dp)
@@ -82,7 +82,7 @@ internal fun MatsumotoArtifact(items:List<MatsuItem>,events:JSONObject?,zh:Boole
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,menu:()->Unit,select:(Int)->Unit,submit:(Int)->Unit){
+private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,menu:()->Unit,adjacent:Boolean,select:(Int)->Unit,submit:(Int)->Unit){
     val multi=item.kind=="multiple"
     fun marked(n:Int)=if(multi && value>0 && n>0)value and (1 shl (n-1))!=0 else n==value
     val ink=MatsuTone.ink
@@ -90,12 +90,12 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
     val options=item.fields.drop(1).mapIndexed{ i,label->i+1 to label }+(-1 to MatsuText.neither(zh))
     Column(Modifier.fillMaxWidth().padding(vertical=6.dp)){
         Text(item.fields.first(),fontSize=17.sp,lineHeight=24.sp,fontWeight=FontWeight.SemiBold,
-            color=if(current)ink else muted,modifier=Modifier.padding(bottom=9.dp))
-        if(!current){
+            color=if(current)ink else muted,modifier=Modifier.padding(bottom=if(adjacent)0.dp else 9.dp))
+        if(!current && !adjacent){
             val selected=if(multi && value==0)null else options.filter{marked(it.first)}.joinToString(" · "){it.second}.takeIf{it.isNotEmpty()}
             Text(if(selected==null)MatsuText.past_question(zh) else MatsuText.previous_answer(zh,selected),
                 color=muted,fontSize=14.sp,lineHeight=21.sp)
-        }else{
+        }else if(current){
             val shape=RoundedCornerShape(16.dp)
             Column(Modifier.fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape).then(if(multi)Modifier else Modifier.selectableGroup())){
                 options.forEachIndexed{index,(number,label)->

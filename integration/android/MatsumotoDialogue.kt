@@ -6,6 +6,14 @@ import org.json.JSONObject
 internal object MatsumotoDialogue {
     data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long,val card:JSONObject?=null,
                      val comparison:JSONObject?=null)
+    // Keep the summary when another message intervenes or the response has left the window.
+    fun Entry.answeredImmediatelyBy(next:Entry?):Boolean {
+        val answer=(card?:comparison)?.optString("answeredBy")?.takeIf{it.isNotBlank()}?:return false
+        return next!=null && next.input && next.id==answer && next.message.optString("responseTo")==id &&
+            next.message.optString("sourceUid")==message.optString("uid") &&
+            next.message.optString("input").isNotBlank() && !next.message.has("event") && !next.message.has("scheduled")
+    }
+
     fun timeline(history:JSONArray,project:String?=null):List<Entry> {
         val rows=mutableListOf<Entry>()
         // Wall time can move backwards between visits. Preserve append order across
@@ -57,6 +65,21 @@ internal object MatsumotoDialogue {
             }
         }
         return rows.sortedBy{it.time}
+    }
+
+    // Published rows are immutable. Fork only the rows the transaction will change.
+    // A trailing event may also be stamped with its project during persistence.
+    fun editWindow(history:JSONArray,uid:String?=null):JSONArray =
+        fork(history){_,row->uid!=null && row.optString("uid")==uid}
+
+    private inline fun fork(history:JSONArray,edit:(Int,JSONObject)->Boolean):JSONArray {
+        val copy=JSONArray()
+        for(i in 0 until history.length()){
+            val row=history.getJSONObject(i)
+            val mutable=edit(i,row) || (i==history.length()-1 && row.has("event"))
+            copy.put(if(mutable)JSONObject(row.toString()) else row)
+        }
+        return copy
     }
 
     // A long turn can outlive the recent UI window. Never evict a pending
@@ -420,7 +443,7 @@ internal object MatsumotoDialogue {
                 row.optString("core") in setOf("queued","retry","interrupted","active"))obsolete.add(i)
         }
         if(replay && upgrade.isEmpty())return true
-        val copy=JSONArray(history.toString())
+        val copy=fork(history){i,_->i in upgrade || i in obsolete}
         for(i in upgrade){
             val saved=copy.getJSONObject(i).getJSONObject("event")
             saved.put("taskRoot",lineage).put("taskVersion",version)

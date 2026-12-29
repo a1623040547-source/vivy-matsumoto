@@ -66,6 +66,19 @@ fun main(){
         check("Direction?" in legacyLog.getJSONObject(1).getString("choiceSnapshot"))
         val saved=response(raw)
         val log=org.json.JSONArray().put(saved)
+        val pending=MatsumotoDialogue.editWindow(log,"one")
+        val idBefore=saved.getJSONObject("interaction").getString("id")
+        check(MatsumotoDialogue.answer(pending,"p",idBefore,3,false,3))
+        check(!saved.getJSONObject("interaction").has("answeredBy") && log.length()==1)
+        val prior=turn("prior","done").put("reply","older")
+        val event=turn("event","done").put("event",JSONObject().put("id","nested"))
+        val window=org.json.JSONArray().put(prior).put(saved).put(event)
+        val fork=MatsumotoDialogue.editWindow(window,"one")
+        check(fork.getJSONObject(0)===prior)
+        fork.getJSONObject(2).put("preferenceProject","q").getJSONObject("event").put("id","other")
+        check(!event.has("preferenceProject") && event.getJSONObject("event").getString("id")=="nested")
+        fork.remove(0)
+        check(window.length()==3 && window.getJSONObject(0)===prior)
         val entries=MatsumotoDialogue.timeline(log)
         check(entries.map{it.id}.distinct().size==3 && entries[1].message.getString("reply")==text)
         val card=entries[2].card!!
@@ -79,6 +92,15 @@ fun main(){
         check(MatsumotoDialogue.answer(log,"p",id,4,false,3))
         val reopened=org.json.JSONArray(log.toString())
         check(!MatsumotoDialogue.answer(reopened,"p",id,4,false,4))
+        val visible=MatsumotoDialogue.timeline(reopened)
+        with(MatsumotoDialogue){
+            val owner=visible.single{it.id==id}
+            val submitted=visible.single{it.id==card.getString("answeredBy")}
+            check(owner.answeredImmediatelyBy(submitted))
+            check(!owner.answeredImmediatelyBy(null))
+            check(!owner.answeredImmediatelyBy(visible.first()))
+            check(!owner.answeredImmediatelyBy(submitted.copy(message=JSONObject(submitted.message.toString()).put("responseTo","other"))))
+        }
         val input=reopened.getJSONObject(1)
         check(input.getString("input")=="D" && input.getString("responseTo")==id)
         check(input.getString("uid")==card.getString("answeredBy"))
