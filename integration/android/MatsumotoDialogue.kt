@@ -438,7 +438,9 @@ internal object MatsumotoDialogue {
     private fun original(history:JSONArray,event:JSONObject):String {
         val source=event.optString("sourceUid").takeIf{it.isNotBlank()}?:return ""
         val match=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
-            .singleOrNull{it.optString("uid")==source && !it.has("event") && !it.has("shareId")}
+            .singleOrNull{it.optString("uid")==source}
+            ?.takeIf{!it.has("event") && !it.has("scheduled") && !it.has("opening") &&
+                !it.optBoolean("generatedInput") && localTurn(it)}
         return match?.optString("input").orEmpty()
     }
 
