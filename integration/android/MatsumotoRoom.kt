@@ -189,6 +189,7 @@ internal object MatsumotoRoom:SideRoom {
             if(!port.current())return false
             val list=JSONArray(messages.toString())
             val row=(0 until list.length()).map{list.getJSONObject(it)}.singleOrNull{it.optString("uid")==uid}?:return false
+            if(row.has("supersededBy"))return false
             change(row)
             RoomInteraction.finish(row)
             return persist(list)
@@ -316,7 +317,7 @@ internal object MatsumotoRoom:SideRoom {
         }
         var fresh by remember(port,room){mutableStateOf(true)}
         val slow=remember(port,room){mutableStateMapOf<String,Boolean>()}
-        for(uid in MatsumotoDialogue.runnable(waiting()))key(uid){
+        for(uid in MatsumotoDialogue.runnable(waiting().filterNot{MatsumotoDialogue.deferred(it,project)}))key(uid){
             LaunchedEffect(port,room,uid){
                 try{delay(12000);slow[uid]=true;awaitCancellation()}finally{slow.remove(uid)}
             }
@@ -451,7 +452,7 @@ internal object MatsumotoRoom:SideRoom {
             }
         }
         var comparison by androidx.compose.runtime.saveable.rememberSaveable(room){mutableStateOf("")}
-        val timeline=remember(messages){MatsumotoDialogue.timeline(messages)}
+        val timeline=remember(messages,project){MatsumotoDialogue.timeline(messages,project)}
         if(comparison.isNotEmpty()){
             val entry=timeline.singleOrNull{it.comparison!=null && it.id==comparison}
             val pair=entry?.comparison

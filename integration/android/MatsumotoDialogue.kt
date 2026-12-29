@@ -6,7 +6,7 @@ import org.json.JSONObject
 internal object MatsumotoDialogue {
     data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long,val card:JSONObject?=null,
                      val comparison:JSONObject?=null)
-    fun timeline(history:JSONArray):List<Entry> {
+    fun timeline(history:JSONArray,project:String?=null):List<Entry> {
         val rows=mutableListOf<Entry>()
         // Wall time can move backwards between visits. Preserve append order across
         // that boundary without changing stored timestamps or sorting by job id.
@@ -18,8 +18,8 @@ internal object MatsumotoDialogue {
             if(sent>0)limit=minOf(limit,sent)
         }
         for(i in 0 until history.length()){
-            val m=history.getJSONObject(i)
-            if(m.has("supersededBy"))continue
+            val m=displayReceipt(history.getJSONObject(i))
+            if(m.has("supersededBy") || (project!=null && deferred(m,project)))continue
             val id=m.getString("uid")
             val sent=m.optLong("sent",i.toLong()).coerceAtMost(ceiling[i])
             fun time(t:Long)=t.coerceIn(sent,ceiling[i])
@@ -340,6 +340,11 @@ internal object MatsumotoDialogue {
             .put("input","[Background receipt] job $job $status")
     }
 
+    // Keep work from another project out of both the admission queue and live bubbles.
+    fun deferred(row:JSONObject,project:String):Boolean =
+        row.has("event") && row.has("preferenceProject") && !canContinue(row,project) &&
+            row.optString("core") in setOf("queued","retry","active")
+
     // Core owns execution. Acknowledge only an exact replay or a durable local handoff.
     fun storeNotice(room:String,history:JSONArray,event:JSONObject,now:Long,save:(JSONArray)->Boolean):Boolean {
         val next=notice(room,event).put("sent",now)
@@ -360,8 +365,7 @@ internal object MatsumotoDialogue {
             // Never infer a revision from a new user message or a shared slot name.
             if(old.getString("status") in setOf("Failed","Provider failed") &&
                 event.getString("status") in setOf("Completed","Answered","Activated","Draft saved","Exported") &&
-                row.optString("core") in setOf("queued","retry","interrupted") && !row.has("job") &&
-                row.optString("reply").isBlank() && !row.has("parts"))obsolete.add(i)
+                row.optString("core") in setOf("queued","retry","interrupted","active"))obsolete.add(i)
         }
         val copy=JSONArray(history.toString())
         for(i in obsolete)copy.getJSONObject(i).put("core","cancelled").put("supersededBy",uid)
@@ -377,7 +381,7 @@ internal object MatsumotoDialogue {
             if(token.length!=36 || token.count{it=='-'}!=4)continue
             text=text.replace(token,"…",ignoreCase=true)
             if(stream!=null){
-                for(n in minOf(token.length-1,text.length) downTo 1){
+                for(n in minOf(token.length-1,text.length) downTo 4){
                     if((text.length==n || !text[text.length-n-1].isLetterOrDigit()) &&
                         text.regionMatches(text.length-n,token,0,n,ignoreCase=true)){
                         text=text.dropLast(n)
@@ -387,6 +391,24 @@ internal object MatsumotoDialogue {
             }
         }
         return text
+    }
+
+    // Older rooms may contain unfiltered responses. Project only visible strings,
+    // keeping identifiers, original history and answer routing intact.
+    private fun displayReceipt(row:JSONObject):JSONObject {
+        if(!row.has("event"))return row
+        val view=JSONObject(row.toString())
+        if(view.has("reply"))view.put("reply",receiptText(row,view.optString("reply")))
+        view.optJSONArray("parts")?.let{parts->
+            for(i in 0 until parts.length()){
+                val part=parts.getJSONObject(i)
+                part.put("text",receiptText(row,part.getString("text")))
+            }
+        }
+        view.optJSONObject("interaction")?.optJSONArray("fields")?.let{fields->
+            for(i in 0 until fields.length())fields.put(i,receiptText(row,fields.getString(i)))
+        }
+        return view
     }
 
     fun acceptOutput(row:JSONObject,result:JSONObject,now:Long) {
@@ -448,6 +470,7 @@ internal object MatsumotoDialogue {
         val index=JSONArray()
         val jobs=mutableSetOf<String>()
         for(i in end-1 downTo 0){
+            if(history.getJSONObject(i).has("supersededBy"))continue
             val event=history.getJSONObject(i).optJSONObject("event")?:continue
             val project=history.getJSONObject(end).optString("preferenceProject")
             if(project.isNotEmpty()){
