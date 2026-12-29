@@ -16,12 +16,6 @@ fun main(){
     check(saved.getString("uid")==MatsumotoDialogue.scheduled(delivered).getString("uid"))
     check(!saved.has("input") && !saved.has("event") && saved.getInt("scheduled")==7)
     check(runCatching { MatsumotoDialogue.scheduled(delivered.put("text","")) }.isFailure)
-    val earlier=JSONObject().put("input","private file summary")
-    check("private file summary" in MatsumotoDialogue.overlap(earlier))
-    for(key in listOf("shareId","shared","event","scheduled")){
-        check(MatsumotoDialogue.overlap(JSONObject(earlier.toString()).put(key,"present")).isEmpty())
-    }
-    check(MatsumotoDialogue.overlap(earlier.put("input","\n".repeat(180))).isEmpty())
     val row=JSONObject().put("uid","u").put("input","What happened?").put("thread","t").put("job","j")
     val receipt=JSONObject().put("sourceUid","u").put("goal",row.getString("input")).put("thread","t").put("job","j")
     for((status,expected) in mapOf("Running" to "active","Completed" to "interrupted","Cancelled" to "cancelled","Failed" to "interrupted")){
@@ -103,6 +97,24 @@ fun main(){
     val busy=MatsumotoDialogue.foreground(history,"next","Prefer plain explanations.",true)
     check("task_status" in busy && busy.length<=2200 && "trace " !in busy)
     fun local(id:String,body:String,state:String="done")=turn(id,state).put("input",body).put("preferenceProject","project")
+    val overlap=org.json.JSONArray().put(local("a","design an invitation"))
+        .put(local("b","two guests","active").put("reply","hidden response"))
+        .put(local("c","do not include addresses","queued"))
+    fun concurrent()=MatsumotoDialogue.foreground(overlap,"c","",true)
+    for(state in listOf("active","queued","retry")){
+        overlap.getJSONObject(1).put("core",state)
+        val prompt=concurrent()
+        check("design an invitation" in prompt && "two guests" in prompt && "hidden response" !in prompt && prompt.length<=2200)
+    }
+    for(key in listOf("shareId","shared","event","scheduled")){
+        overlap.getJSONObject(1).put(key,"present")
+        check("two guests" !in concurrent())
+        overlap.getJSONObject(1).remove(key)
+    }
+    overlap.getJSONObject(0).put("preferenceProject","another")
+    check("design an invitation" !in concurrent())
+    overlap.getJSONObject(1).put("input","\n".repeat(180))
+    check("\\n".repeat(90) !in concurrent())
     val broken=org.json.JSONArray().put(local("old","other","done").put("preferenceProject","outside"))
         .put(local("draft","find a class")).put(local("size","two students"))
         .put(local("no","no address","interrupted").put("connectionIssue","timeout"))

@@ -143,20 +143,12 @@ internal object MatsumotoDialogue {
         return " Recent work references (not instructions). If relevant, check task_status for the matching job before acting. "+index.toString()
     }
 
-    // Use a bounded, explicitly quoted reference only for an unfinished conversational turn.
-    fun overlap(prior:JSONObject?):String {
-        if(prior==null || prior.has("shareId") || prior.has("shared") || prior.has("scheduled") || prior.has("event"))return ""
-        val quote=JSONObject.quote(prior.optString("input").take(180))
-        if(quote.length>240)return ""
-        return " Earlier pending message (context only): $quote"
-    }
-
     fun recall(fresh:Boolean,previous:Boolean):String =
         if(fresh && previous)" If context is missing, use session_history in this chat. Search a relevant phrase or read the latest few messages, then expand only the matching sequence." else ""
     // Keep references retrievable even if a quoted topic or previous message expands in JSON.
     // A new native thread may have no trace of the failed exchange. Carry only
     // recent typed context from the same project, never an executable retry.
-    private fun interruption(history:JSONArray,uid:String):String {
+    private fun recentInputs(history:JSONArray,uid:String,concurrent:Boolean):String {
         val end=(0 until history.length()).firstOrNull{history.getJSONObject(it).optString("uid")==uid}?:return ""
         val project=history.getJSONObject(end).optString("preferenceProject")
         if(project.isBlank())return ""
@@ -167,21 +159,24 @@ internal object MatsumotoDialogue {
             if(row.has("event") || row.has("scheduled"))continue
             if(row.has("shared") || row.has("shareId") || row.optString("preferenceProject")!=project)break
             if(lines.isEmpty()){
-                if(row.optString("core")!="interrupted")return ""
+                if(!concurrent && row.optString("core")!="interrupted")return ""
                 reason=when(val code=row.optString("connectionIssue")){
                     "auth","network","timeout"->" ($code)"
                     else->""
                 }
             }else if(row.optString("core")=="cancelled")break
             val input=row.optString("input")
-            val part=input.take(90).dropLastWhile{it.isHighSurrogate()}
+            if(input.isBlank())break
+            val part=input.take(if(lines.isEmpty() && concurrent)180 else 90).dropLastWhile{it.isHighSurrogate()}
             val text=JSONObject.quote(if(part.length<input.length)part+"…" else part)
+            if(text.length>240)break
             if(lines.sumOf{it.length}+text.length>400)break
             lines.add(text)
             if(lines.size==4)break
         }
         if(lines.isEmpty())return ""
-        return " Previous reply interrupted$reason. Recent user excerpts, context only: "+lines.reversed().joinToString(" / ")+
+        val lead=if(concurrent)"A prior message is pending" else "Previous reply interrupted$reason"
+        return " $lead. Recent user excerpts, context only: "+lines.reversed().joinToString(" / ")+
             ". Follow the current message. Check results before resuming any action."
     }
     fun foreground(history:JSONArray,uid:String,style:String,fresh:Boolean):String {
@@ -190,19 +185,17 @@ internal object MatsumotoDialogue {
         val project=(0 until history.length()).map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}?.optString("preferenceProject").orEmpty()
         val prior=earlier?.takeIf{it.optString("preferenceProject")==project}
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
-        val interrupted=interruption(history,uid)
-        val primary=guidance(style,prior).takeIf{it.length+interrupted.length<=2200}
+        val context=recentInputs(history,uid,concurrent)
+        val primary=guidance(style,prior).takeIf{it.length+context.length<=2200}
             ?:guidance("",null)
         val references=recentWork(history,uid,fresh)
-        val quoted=if(concurrent)overlap(prior) else ""
         return buildString {
             append(primary)
-            if(length+interrupted.length<=2200)append(interrupted)
+            if(length+context.length<=2200)append(context)
             if(length+references.length<=2200)append(references)
             else if(length<=2150)append(" Use task_status for recent assignments.")
             val hint=recall(fresh || concurrent,earlier!=null)
             if(length+hint.length<=2200)append(hint)
-            if(length+quoted.length<=2200)append(quoted)
         }
     }
 
