@@ -134,13 +134,32 @@ internal object MatsumotoRoom:SideRoom {
             change(row)
             return persist(list)
         }
+        var missing by remember(port,room){mutableStateOf(false)}
+        LaunchedEffect(port,room){
+            while(port.current() && !port.conversation.visible())delay(200)
+            if(port.current())missing=!port.conversation.connected()
+        }
+        fun connect(rejected:String?=null){
+            val origin=room
+            focus.clearFocus()
+            // Connection owns authorization. Never promote the current draft to a sent turn.
+            val opened=port.openConnection(forceEdit=rejected!=null){
+                if(port.current() && room==origin && prefs.getString(roomKey,null)==origin && port.conversation.connected()){
+                    missing=false
+                    note=""
+                    if(rejected!=null)update(rejected){it.remove("connectionIssue")}
+                }
+            }
+            if(!opened)note=MatsuText.connection_unavailable(zh)
+        }
         fun send(){
             if(discarding)return
             val body=if(share==null)input.trim() else share.getString("text").trim().ifBlank{
                 if(share.getJSONArray("files").length()>0)MatsuText.files(zh) else ""
             }
             if(body.isBlank() || !port.current())return
-            if(!port.conversation.connected()){note=MatsuText.reconnect(zh);return}
+            if(!port.conversation.connected()){missing=true;connect();return}
+            missing=false
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             val sharedId=share?.getString("id")
             if(share!=null)row.put("shareId",sharedId).put("shared",JSONObject(share.toString()).also{it.remove("text")})
@@ -183,7 +202,9 @@ internal object MatsumotoRoom:SideRoom {
                 var resumingUntil=0L
                 while(port.current()){
                     val row=next()?.takeIf{it.getString("uid")==uid}?:break
-                    if(!view.isShown || !port.conversation.connected()){delay(600);continue}
+                    if(!view.isShown || !port.conversation.visible()){delay(600);continue}
+                    if(!port.conversation.connected()){missing=true;delay(600);continue}
+                    missing=false
                     val goal=row.getString("input")
                     try{
                         val previous=row.optString("job")
@@ -221,6 +242,10 @@ internal object MatsumotoRoom:SideRoom {
                         if(previous.isBlank() || phase!="active" || state!="active"){
                             check(update(uid){
                                 it.put("thread",receipt.getString("thread")).put("job",receipt.getString("job")).put("core",state)
+                                it.remove("connectionIssue")
+                                if(state=="interrupted")receipt.optString("connectionIssue").takeIf{cause->
+                                    cause in setOf("auth","network","timeout")
+                                }?.let{cause->it.put("connectionIssue",cause)}
                                 if(text.isNotBlank())it.put("reply",text)
                             })
                         }
@@ -313,9 +338,29 @@ internal object MatsumotoRoom:SideRoom {
                             Text(MatsuText.stop_reply(zh))
                         }
                     }
-                    if(m.optString("core")=="interrupted"){
-                        TextButton(onClick={update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}}){
-                            if(m.has("event")) Text(MatsuText.check_result(zh)) else Text(MatsuText.resume(zh))
+                    if(m.optString("core")=="interrupted" && !missing){
+                        val issue=m.optString("connectionIssue")
+                        val explanation=when(issue){
+                            "auth"->MatsuText.access_denied
+                            "network"->MatsuText.network_error
+                            "timeout"->MatsuText.timeout
+                            else->null
+                        }
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                            if(explanation!=null)Text(explanation(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp)
+                            TextButton(onClick={
+                                if(!port.conversation.connected()){missing=true;connect()}
+                                else if(issue=="auth")connect(uid)
+                                else update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}
+                            }){
+                                val action=when{
+                                    issue=="auth"->MatsuText.reconnect
+                                    explanation!=null->MatsuText.retry
+                                    m.has("event")->MatsuText.check_result
+                                    else->MatsuText.resume
+                                }
+                                Text(action(zh),color=ink)
+                            }
                         }
                     }
                     val readable=if(live)"" else answer
@@ -325,6 +370,13 @@ internal object MatsumotoRoom:SideRoom {
                                     note=MatsuText.copied(zh)
                                 }
                     }
+                }
+            }
+            if(missing)Row(Modifier.fillMaxWidth().padding(start=10.dp),verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                Text(MatsuText.connect_hint(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
+                Button(onClick={connect()},colors=ButtonDefaults.buttonColors(containerColor=ink,contentColor=MatsuTone.paper)){
+                    Text(MatsuText.connect(zh))
                 }
             }
             if(note.isNotEmpty()) Row(verticalAlignment=Alignment.CenterVertically){
@@ -354,7 +406,7 @@ internal object MatsumotoRoom:SideRoom {
                             saveShares(list)
                         }
                     }else note=MatsuText.message_limit(zh)
-                },{send()},hasFiles=(share?.getJSONArray("files")?.length()?:0)>0,enabled=!discarding)
+                },{send()},hasFiles=(share?.getJSONArray("files")?.length()?:0)>0,enabled=!discarding && !missing)
             }
         }
     }
