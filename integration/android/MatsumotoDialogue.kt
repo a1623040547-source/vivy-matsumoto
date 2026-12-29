@@ -71,15 +71,25 @@ internal object MatsumotoDialogue {
     private fun choices(row:JSONObject?):String {
         if(row==null)return ""
         val answers=row.optJSONObject("events")?:return ""
-        val result=JSONArray()
+        val full=JSONArray()
+        val compact=JSONArray()
+        var question=0
         parseItems(row.optString("reply")).forEachIndexed{i,item->
             if(item.kind!="poll")return@forEachIndexed
+            question++
             val n=answers.optInt(itemKey(item,i))
             if(n != -1 && n !in 1 until item.fields.size)return@forEachIndexed
-            val pair=JSONArray().put(item.fields[0]).put(if(n==-1)"None of these" else item.fields[n])
-            if(result.toString().length+pair.toString().length<=500)result.put(pair)
+            val label=if(n==-1)"None of these" else item.fields[n]
+            full.put(JSONArray().put(item.fields[0]).put(label))
+            // At most twelve polls. Reserve each answer before spending space on details.
+            val short=label.substringBefore(" · ").take(20)
+                .filter { it.isLetterOrDigit() || it==' ' }.trim()
+            compact.put(JSONArray().put(question).put(n).put(short))
         }
-        return if(result.length()==0)"" else result.toString()
+        if(full.length()==0)return ""
+        return full.toString().takeIf{it.length<=500}
+            ?: "Poll, option (-1=none), short label: "+compact
+
     }
 
     fun freezeChoices(history:JSONArray,input:JSONObject){

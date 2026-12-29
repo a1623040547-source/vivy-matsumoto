@@ -56,6 +56,16 @@ fun main(){
         MatsumotoDialogue.freezeChoices(history,later)
         check(later.getString("choiceSnapshot").isEmpty())
     }
+    for (count in listOf(3,12)) {
+        val many=(1..count).joinToString("\n") { "? Q$it | Option$it · " + "x".repeat(180) + " | Skip" }
+        val selected=JSONObject()
+        parseItems(many).forEachIndexed { i,item -> selected.put(itemKey(item,i),1) }
+        val row=JSONObject().put("reply",many).put("events",selected).put("preferenceProject","p")
+        val next=JSONObject().put("preferenceProject","p")
+        MatsumotoDialogue.freezeChoices(org.json.JSONArray().put(row),next)
+        val snapshot=next.getString("choiceSnapshot")
+        check(snapshot.length<=500 && (1..count).all { "Option$it" in snapshot })
+    }
     val event=JSONObject().put("job",java.util.UUID.randomUUID().toString()).put("status","Completed")
     val uid=MatsumotoDialogue.notice("room",event).getString("uid")
     check(MatsumotoDialogue.notice("room",event).getString("uid")==uid)
