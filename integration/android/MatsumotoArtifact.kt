@@ -101,9 +101,10 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
                 options.forEachIndexed{index,(number,label)->
                     if(index>0)HorizontalDivider(color=MatsuTone.line)
                     val chosen=marked(number)
+                    val mark=if(multi)RoundedCornerShape(5.dp) else CircleShape
                     val surface by animateColorAsState(if(chosen)MatsuTone.soft else MatsuTone.paper,tween(125))
                     val parts=label.split(" · ",limit=2)
-                    Row(Modifier.fillMaxWidth().background(surface).semantics{selected=chosen}
+                    Row(Modifier.fillMaxWidth().background(surface).semantics{if(multi)toggleableState=ToggleableState(chosen) else selected=chosen}
                         .combinedClickable(role=if(multi)Role.Checkbox else Role.RadioButton,onLongClick=menu,onClick={
                             if(!multi)submit(number)
                             else if(number<0)select(if(chosen)0 else -1)
@@ -111,8 +112,8 @@ private fun InlineChoice(item:MatsuItem,value:Int,current:Boolean,zh:Boolean,men
                         })
                         .heightIn(min=52.dp).padding(horizontal=14.dp,vertical=11.dp),
                         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                        Box(Modifier.size(20.dp).then(if(chosen)Modifier.background(ink,CircleShape)
-                            else Modifier.border(1.dp,muted,CircleShape)),contentAlignment=Alignment.Center){
+                        Box(Modifier.size(20.dp).then(if(chosen)Modifier.background(ink,mark)
+                            else Modifier.border(1.dp,muted,mark)),contentAlignment=Alignment.Center){
                             if(chosen)Glyph("check",MatsuTone.paper,Modifier.size(14.dp))
                         }
                         Column(Modifier.weight(1f)){

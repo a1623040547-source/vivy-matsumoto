@@ -128,7 +128,7 @@ internal object RoomInteraction {
                 .put("optionIds",org.json.JSONArray(fields.map{java.util.UUID.randomUUID().toString()}))
         }.getOrNull()?:run{
             // Preserve readable content on malformed output without exposing framing.
-            row.put("reply",body.ifBlank{last.removePrefix(prefix)})
+            row.put("reply",body).put("interactionError",true)
             return
         }
         row.put("reply",body).put("interaction",data)

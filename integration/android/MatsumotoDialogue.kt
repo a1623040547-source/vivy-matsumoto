@@ -139,21 +139,22 @@ internal object MatsumotoDialogue {
         val multi=item.kind=="multiple"
         val count=item.fields.size-1
         if(value != -1 && value !in 1..(if(multi)(1 shl count)-1 else count))return false
-        val selected=if(value==-1)listOf(MatsuText.neither(chinese(item,zh)))
-            else (1..count).filter{if(multi)value and (1 shl (it-1))!=0 else it==value}.map{item.fields[it]}
-        val body=selected.joinToString(" · "){it.take(180).dropLastWhile{c->c.isHighSurrogate()}}
+        val indices=if(value==-1)listOf(0) else (1..count).filter{if(multi)value and (1 shl (it-1))!=0 else it==value}
+        val selected=indices.map{if(it==0)MatsuText.neither(chinese(item,zh)) else item.fields[it]}
+        fun short(text:String,n:Int)=if(text.length<=n)text else
+            text.take(n/2).dropLastWhile{it.isHighSurrogate()}+"…"+text.takeLast(n/2).dropWhile{it.isLowSurrogate()}
+        val body=selected.joinToString(" · ").takeIf{it.length<=1600} ?:
+            indices.zip(selected).joinToString(" · "){(n,label)->"#$n "+short(label,180)}
         val uid=java.util.UUID.randomUUID().toString()
-        val snapshot=JSONArray().put(item.fields.first()).put(JSONArray(selected)).toString()
+        fun snapshot(limit:Int)=JSONObject().put("question",short(item.fields.first(),limit))
+            .put("numbers",JSONArray(indices)).put("labels",JSONArray(selected.map{short(it,limit)})).toString()
+        val frozen=snapshot(240).takeIf{it.length<=500}?:snapshot(20)
         val input=JSONObject().put("uid",uid).put("core","queued").put("sent",now)
             .put("input",body).put("generatedInput",true).put("preferenceProject",project)
             .put("responseTo",id).put("sourceUid",owner.getString("uid"))
-            .put("responseType",card.getString("type"))
-        val ids=card.optJSONArray("optionIds")
-        if(ids!=null)input.put("options",JSONArray((0..count).filter{n->
-            if(value==-1)n==0 else if(multi)n>0 && value and (1 shl (n-1))!=0 else value==n
-        }.map{ids.getString(it)}))
-            .put("choiceSnapshot",if(snapshot.length<=500)snapshot else JSONArray().put(item.fields.first().take(100))
-                .put(JSONArray(selected.map{it.take(35)})).toString())
+            .put("responseType",card.getString("type")).put("choiceSnapshot",frozen)
+            .put("selectedNumbers",JSONArray(indices))
+        card.optJSONArray("optionIds")?.let{ids->input.put("options",JSONArray(indices.map{ids.getString(it)}))}
         card.put("answeredBy",uid).put("answeredAt",now)
         card.getJSONObject("events").put(itemKey(item,0),value)
         history.put(input)

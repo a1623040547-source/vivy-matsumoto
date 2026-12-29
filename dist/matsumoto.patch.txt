@@ -781,10 +781,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..dfab46b4d783ba55a55ad61ba92f329c772f2b8a
+index 0000000000000000000000000000000000000000..cd953c7cd590627d0f2a5852c0af0a1213b71e2d
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,146 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -866,6 +866,7 @@ index 0000000000000000000000000000000000000000..dfab46b4d783ba55a55ad61ba92f329c
 +    clear_selection("Clear selection","清除选择"),
 +    neither("None of these","都不合适"),
 +    previous_answer("Earlier choice · %s","当时选择 · %s"),
++    invalid_activity("This activity couldn't open. You can still reply in chat.","互动内容未能打开，仍可直接回复。"),
 +    option_count("%s options","%s 个选项"),
 +    read_more("Read more","阅读全文"),
 +    past_question("No longer active","已结束"),

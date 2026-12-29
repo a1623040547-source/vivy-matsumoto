@@ -1,5 +1,8 @@
 package app.vivy.android
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.shape.CircleShape
@@ -458,13 +461,34 @@ internal object MatsumotoRoom:SideRoom {
                     val shown=if(live)streams[uid].orEmpty() else answer
                     val card=entry.card
                     val interactive=card!=null
-                    val seen=remember(entry.id){mutableStateOf(false)}
-                    if(!seen.value && (shown.isNotBlank() || card!=null) && m.optLong("sent")>0 &&
-                        m.optLong("sent")>=openedAt){
-                        LaunchedEffect(entry.id){
-                            withFrameNanos { }
-                            trace(m,if(card==null)"visible" else "question",entry.id)
-                            seen.value=true
+                    var seen by remember(entry.id){mutableStateOf(false)}
+                    var placed by remember(entry.id){mutableStateOf<LayoutCoordinates?>(null)}
+                    val track=!seen && (shown.isNotBlank() || card!=null) && m.optLong("sent")>=openedAt
+                    val observed=if(!track)Modifier else Modifier.onGloballyPositioned{position->
+                        placed=position.takeUnless{it.boundsInWindow().isEmpty}
+                    }
+                    if(track && placed!=null)LaunchedEffect(entry.id,placed){
+                        fun visible()=view.isShown && view.hasWindowFocus() && port.conversation.visible() &&
+                            placed?.let{it.isAttached && !it.boundsInWindow().isEmpty}==true
+                        while(isActive && !seen){
+                            if(!visible()){delay(240);continue}
+                            if(android.os.Build.VERSION.SDK_INT>=29 && view.isHardwareAccelerated){
+                                val committed=CompletableDeferred<Unit>()
+                                val observer=view.viewTreeObserver
+                                val callback=Runnable{committed.complete(Unit)}
+                                observer.registerFrameCommitCallback(callback)
+                                view.postInvalidateOnAnimation()
+                                try{committed.await()}finally{
+                                    if(observer.isAlive)observer.unregisterFrameCommitCallback(callback)
+                                }
+                            }else{
+                                withFrameNanos { }
+                                withFrameNanos { }
+                            }
+                            if(visible()){
+                                trace(m,if(card==null)"visible" else "question",entry.id)
+                                seen=true
+                            }
                         }
                     }
                     fun copyOriginal(){
@@ -473,11 +497,12 @@ internal object MatsumotoRoom:SideRoom {
                         if(android.os.Build.VERSION.SDK_INT<33)
                             android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
                     }
+                    if(m.optBoolean("interactionError"))Text(MatsuText.invalid_activity(zh),color=MatsuTone.muted,fontSize=14.sp)
                     if(m.optString("core")=="cancelled"){
                         Text(MatsuText.stopped(zh),color=MatsuTone.muted,fontSize=14.sp)
                     }
                     if(card!=null){
-                      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
+                      Row(observed.fillMaxWidth(),verticalAlignment=Alignment.Top){
                         IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                             SkillIcon(icon,"M",Modifier.size(34.dp))
                         }
@@ -549,7 +574,7 @@ internal object MatsumotoRoom:SideRoom {
                       }
                     }
                     if(live || shown.isNotBlank() && !interactive){
-                        Row(Modifier.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
+                        Row(observed.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
                             IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                                 SkillIcon(icon,"M",Modifier.size(34.dp))
                             }
