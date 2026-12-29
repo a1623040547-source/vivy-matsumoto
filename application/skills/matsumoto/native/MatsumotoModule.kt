@@ -133,22 +133,18 @@ internal class MatsumotoModule : SkillModule, SkillPages {
         if(!guide.current()) return
         val host=guide.host
         val result=runCatching {
-            val store=MatsuStore(host)
             val op=request.getString("action")
             if(op=="work_refs"){
-                val uid=checkNotNull(guide.roomMessageId())
-                val project=host.skills.target().getString("id")
                 val prefs=SkillUserSpace(host,id).data
-                val rows=org.json.JSONArray(prefs.getString("conversation.device","[]")!!)
-                require((0 until rows.length()).any{
-                    val row=rows.getJSONObject(it)
-                    row.optString("uid")==uid && row.optString("preferenceProject")==project
-                })
                 val room=checkNotNull(prefs.getString("core.room.conversation.device",null))
+                val uid=checkNotNull(guide.roomMessageId(room))
+                val rows=org.json.JSONArray(prefs.getString("conversation.device","[]")!!)
+                val project=checkNotNull(WorkReferences.originProject(rows,uid))
                 return@runCatching WorkReferences.lookup(room,project,request.optString("job"),request.optInt("before")){
                     prefs.getString(it,null)
                 }
             }
+            val store=MatsuStore(host)
             if(op=="recall" || op=="record" || op=="learn"){
                 val origin=checkNotNull(guide.roomMessageId())
                 val target=host.skills.target()

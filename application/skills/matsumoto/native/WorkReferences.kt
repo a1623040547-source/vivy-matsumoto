@@ -4,6 +4,14 @@ import org.json.JSONObject
 
 /** A room-local directory of completed assignment references. Core owns goals and live status. */
 internal object WorkReferences {
+    // uid comes from the host room binding. Never infer a project from the worker mount.
+    fun originProject(rows:org.json.JSONArray,uid:String):String? {
+        if(uid.isBlank())return null
+        val row=(0 until rows.length()).map { rows.getJSONObject(it) }.singleOrNull { it.opt("uid")==uid }
+            ?: return null
+        if(row.has("event") || row.has("scheduled") || row.has("opening"))return null
+        return (row.opt("preferenceProject") as? String)?.takeIf { it.isNotBlank() }
+    }
     private fun prefix(room:String,project:String)="refs.$room.${project.length}:$project."
     // A completed foreground turn may still have several outstanding assignments.
     // Bind its origin to the original project while evicting the UI row.

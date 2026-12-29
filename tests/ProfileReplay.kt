@@ -39,6 +39,18 @@ fun main(args:Array<String>){
         println("600 assignment references plus typed settings: ${file.length()} bytes")
         return
     }
+    val origins=JSONArray().put(row(71,"a")).put(row(72,"b").put("preferenceProject","draft2"))
+    val source=checkNotNull(WorkReferences.originProject(origins,"u71"))
+    check(source=="draft" && WorkReferences.originProject(origins,"u72")=="draft2")
+    check(find(source,"draft-1").getJSONArray("references").length()==1)
+    check(find(source,"draft2-1").getJSONArray("references").length()==0)
+    check(find(source,"draft-1",room="other").getJSONArray("references").length()==0)
+    check(WorkReferences.originProject(origins,"missing")==null)
+    check(WorkReferences.originProject(origins.put(row(71,"a")),"u71")==null)
+    for(flag in listOf("event","scheduled","opening"))
+        check(WorkReferences.originProject(JSONArray().put(row(71,"a").put(flag,true)),"u71")==null)
+    check(WorkReferences.originProject(JSONArray().put(row(71,"a").put("preferenceProject","")),"u71")==null)
+    println("Origin project after restart, duplicate, wrong project, wrong room and event checks passed")
     val late=JSONObject().put("sourceUid","u0").put("job","late")
     fun resolve(room:String)=WorkReferences.owner(room,late){disk.optString(it).ifEmpty{null}}
     check(resolve("main")=="draft" && resolve("other")==null)
