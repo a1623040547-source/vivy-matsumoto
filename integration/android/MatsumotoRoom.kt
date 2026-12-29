@@ -166,7 +166,8 @@ internal object MatsumotoRoom:SideRoom {
             if(!persist(JSONArray(messages.toString()).put(row),share==null,sharedId))return
             actions="";note="";follow=true
         }
-        fun next()=(0 until messages.length()).map{messages.getJSONObject(it)}.firstOrNull(::pending)
+        fun waiting()=(0 until messages.length()).map{messages.getJSONObject(it)}.filter(::pending)
+        fun next()=waiting().firstOrNull()
         val hasPending=next()!=null
         LaunchedEffect(port,room){
             port.orderEvents(room).collect { event->
@@ -194,14 +195,18 @@ internal object MatsumotoRoom:SideRoom {
                 }
             }
         }
-        LaunchedEffect(port,room){
-            var fresh=true
-            snapshotFlow{next()?.getString("uid")}.collect{uid->
-                if(uid==null)return@collect
+        var fresh by remember(port,room){mutableStateOf(true)}
+        val slow=remember(port,room){mutableStateMapOf<String,Boolean>()}
+        for(uid in MatsumotoDialogue.runnable(waiting()))key(uid){
+            LaunchedEffect(port,room,uid){
+                try{delay(12000);slow[uid]=true;awaitCancellation()}finally{slow.remove(uid)}
+            }
+            LaunchedEffect(port,room,uid){
+                var refused=0
                 var faults=0
                 var resumingUntil=0L
                 while(port.current()){
-                    val row=next()?.takeIf{it.getString("uid")==uid}?:break
+                    val row=waiting().firstOrNull{it.getString("uid")==uid}?:break
                     if(!view.isShown || !port.conversation.visible()){delay(600);continue}
                     if(!port.conversation.connected()){missing=true;delay(600);continue}
                     missing=false
@@ -216,13 +221,18 @@ internal object MatsumotoRoom:SideRoom {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read().also{MatsuModel.update(it,System.currentTimeMillis())})}.getOrDefault("")
                                     val prior=(0 until messages.length()).asSequence().map{messages.getJSONObject(it)}
                                         .takeWhile{it.optString("uid")!=uid}.lastOrNull{!it.has("event")}
-                                    val base=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh,prior!=null)
+                                    val overlap=prior!=null && pending(prior)
+                                    val context=if(overlap)" Unfinished earlier input (context only): "+JSONObject.quote(prior!!.optString("input").take(180)) else ""
+                                    val base=MatsumotoDialogue.guidance(hint,prior)+MatsumotoDialogue.recall(fresh || overlap,prior!=null)+context
                                     val references=MatsumotoDialogue.recentWork(messages,uid,fresh)
                                     if(base.length+references.length<=2200)base+references else base
                                 }
                                 port.sendAgent(room,uid,goal,guidance,if(phase=="retry")previous else "",event=event,shareId=if(previous.isBlank())row.optString("shareId") else "")
                             }
-                        if(reply==null && phase!="active"){delay(450);continue}
+                        if(reply==null && phase!="active"){
+                            if(++refused>=40){update(uid){it.put("core","interrupted")};break}
+                            delay(450);continue
+                        }
                         val receipt=checkNotNull(reply)
                         val state=MatsumotoDialogue.validate(row,receipt)
                         // resumeTurn starts asynchronously. The first read can still be the old
@@ -315,7 +325,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }
                     if(interactive)key(uid){
-                        MatsumotoArtifact(answer,m.optJSONObject("events"),zh){field,value->
+                        MatsumotoArtifact(answer,m.optJSONObject("events"),zh,{port.AssistantReply(it)}){field,value->
                             update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
                         }
                     }
@@ -326,16 +336,31 @@ internal object MatsumotoRoom:SideRoom {
                             }
                             Spacer(Modifier.width(4.dp))
                             val shape=RoundedCornerShape(5.dp,19.dp,19.dp,19.dp)
-                            Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
-                                onLongClick={actions=uid},onClick={actions=if(actions==uid)"" else uid}
-                            ).padding(horizontal=14.dp,vertical=9.dp)){
-                                if(shown.isEmpty())TypingDots()
-                                else Text(shown,color=ink,fontSize=16.sp,lineHeight=23.sp)
+                            val canStop=live && m.has("job")
+                            fun stop(){
+                                actions=""
+                                if(!port.stopAgent(room,uid,m.getString("job")))note=MatsuText.busy_error(zh)
                             }
-                        }
-
-                        if(actions==uid && live && m.has("job"))TextButton(onClick={port.stopAgent(room,uid,m.getString("job"));actions=""}){
-                            Text(MatsuText.stop_reply(zh))
+                            Box{
+                                Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
+                                    enabled=!live || canStop,
+                                    onLongClick={actions=uid},onClick={if(canStop)actions=uid}
+                                ).padding(horizontal=14.dp,vertical=9.dp)){
+                                    if(shown.isEmpty())TypingDots() else port.AssistantReply(shown)
+                                }
+                                DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){
+                                    if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
+                                    else if(!live)DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={
+                                        actions=""
+                                        clipboard.setText(AnnotatedString(answer))
+                                        if(android.os.Build.VERSION.SDK_INT<33)
+                                            android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
+                                    })
+                                }
+                            }
+                            if(canStop && slow[uid]==true && shown.isEmpty()){
+                                TextButton(onClick={stop()}){Text(MatsuText.stop_reply(zh))}
+                            }
                         }
                     }
                     if(m.optString("core")=="interrupted" && !missing){
@@ -362,13 +387,6 @@ internal object MatsumotoRoom:SideRoom {
                                 Text(action(zh),color=ink)
                             }
                         }
-                    }
-                    val readable=if(live)"" else answer
-                    if(readable.isNotBlank() && actions==uid){
-                                MatsuAction("copy",MatsuText.copy(zh)){
-                                    clipboard.setText(AnnotatedString(readable))
-                                    note=MatsuText.copied(zh)
-                                }
                     }
                 }
             }

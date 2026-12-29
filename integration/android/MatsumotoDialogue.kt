@@ -4,6 +4,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object MatsumotoDialogue {
+    // Keep running work attached across recompositions. New receipts wait for human input to drain.
+    fun runnable(rows:List<JSONObject>):List<String> {
+        val active=rows.filter{it.optString("core")=="active"}
+        val input=rows.filter{!it.has("event") && it.optString("core") in setOf("queued","retry")}
+        return (active+input).ifEmpty{rows.take(1)}.take(2).map{it.getString("uid")}
+    }
+
     // Only an authorized, consistent aggregate enters a turn. Never include a vote log.
     fun style(state:JSONObject):String {
         if(!state.optBoolean("enabled") || state.optString("choice").isNotEmpty())return ""
@@ -26,6 +33,7 @@ internal object MatsumotoDialogue {
         return """
             You are Matsumoto, the user's long-term collaborator. Respond naturally in the user's language. Keep conversation easy, including greetings and venting. Use Core tools to advance concrete goals. For unfamiliar work, inspect what exists and test the uncertain part before choosing how to build. Ask a short question only when its answer matters, while making useful reversible progress.
             This is a dedicated conversation. Discover the actual target and capabilities before writing. The initial workspace is not automatically the requested destination. For a follow-up or correction, check the earlier request and actual work, then act on what is missing. Delegate independent longer work with a stable slot when helpful and report what you verified. Use installed methods on demand. Distinguish observations from proposals.
+            For reminders, verify the schedule ID, time, registration and notification access. A saved rule is not delivery. Check the latest run and posting evidence if missed. Keep chat available during checks.
             For requested interactive material use plain checkbox lines, term :: answer for flip cards, or ? question | option | option for one optional choice.
             $style
             $choice
