@@ -297,8 +297,12 @@ internal object MatsumotoRoom:SideRoom {
         Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 if(messages.length()==0){
-                    Spacer(Modifier.height(88.dp))
-                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){IconButton(onClick=::details,modifier=Modifier.size(72.dp).semantics{contentDescription=MatsuText.privacy(zh)}){ SkillIcon(icon,"M",Modifier.size(64.dp)) }}
+                    Column(Modifier.fillMaxWidth().padding(top=48.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        SkillIcon(icon,"M",Modifier.size(64.dp))
+                        if(share==null)Text(MatsuText.introduction(zh),Modifier.padding(top=14.dp).widthIn(max=252.dp),
+                            textAlign=androidx.compose.ui.text.style.TextAlign.Center,color=ink,fontSize=16.sp,lineHeight=23.sp)
+                        TextButton(onClick=::details){Text(MatsuText.privacy(zh),color=MatsuTone.muted,fontSize=14.sp)}
+                    }
                 }
                 if(confirm) AlertDialog(onDismissRequest={if(!checking)confirm=false},containerColor=Color.White,
                     title={Text(MatsuText.clear_question(zh))},
@@ -350,7 +354,7 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     if(interactive)key(uid){
                         Box(Modifier.combinedClickable(onClick={},onLongClick={actions=uid})){
-                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh,{port.AssistantReply(it)}){field,value->
+                            MatsumotoArtifact(answer,m.optJSONObject("events"),zh,{actions=uid},{port.AssistantReply(it)}){field,value->
                                 update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}
                             }
                             DropdownMenu(expanded=actions==uid,onDismissRequest={actions=""}){

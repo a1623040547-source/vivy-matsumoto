@@ -678,10 +678,10 @@ index 0000000000000000000000000000000000000000..b885bead99fe6f6732711e2d80072b42
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..68437c37cdace18c1c500bf9d0e388645cb28aed
+index 0000000000000000000000000000000000000000..7ef09df4f6987f8f6c8b827d7a2a26ad54e768c7
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,130 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -773,6 +773,7 @@ index 0000000000000000000000000000000000000000..68437c37cdace18c1c500bf9d0e38864
 +    timeout("The model took too long to respond.","模型响应超时。"),
 +    retry("Try again","重试"),
 +    connection_unavailable("Couldn’t open Connection. Try again here.","暂时无法打开模型连接，请在这里重试。"),
++    introduction("Ask a question or build an app together. You can pick up here later.","随便聊聊，或一起做个应用。下次可以回到这里接着聊。"),
 +    privacy("Conversation & privacy","会话与隐私"),
 +    clear_question("Clear this chat?","清空本页对话？"),
 +    clear_summary("The next message starts a new chat. Vivy keeps task records, files and preferences.","下一条消息会开启新对话。Vivy 仍会保留执行记录、文件和偏好。"),

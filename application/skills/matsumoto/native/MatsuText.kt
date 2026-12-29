@@ -89,6 +89,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     timeout("The model took too long to respond.","模型响应超时。"),
     retry("Try again","重试"),
     connection_unavailable("Couldn’t open Connection. Try again here.","暂时无法打开模型连接，请在这里重试。"),
+    introduction("Ask a question or build an app together. You can pick up here later.","随便聊聊，或一起做个应用。下次可以回到这里接着聊。"),
     privacy("Conversation & privacy","会话与隐私"),
     clear_question("Clear this chat?","清空本页对话？"),
     clear_summary("The next message starts a new chat. Vivy keeps task records, files and preferences.","下一条消息会开启新对话。Vivy 仍会保留执行记录、文件和偏好。"),

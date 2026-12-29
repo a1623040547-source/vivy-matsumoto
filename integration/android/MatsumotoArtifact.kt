@@ -2,10 +2,9 @@ package app.vivy.android
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,13 +15,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import org.json.JSONObject
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,render:@Composable (String)->Unit,record:(String,Int)->Unit) {
+internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,menu:()->Unit,render:@Composable (String)->Unit,record:(String,Int)->Unit) {
+    fun Modifier.choice(checked:Boolean,change:()->Unit)=semantics {
+        toggleableState=ToggleableState(checked)
+    }.combinedClickable(role=Role.Checkbox,onLongClick=menu,onClick=change)
     val items=remember(reply){parseItems(reply)}
     val ink=MatsuTone.ink
     val muted=MatsuTone.muted
@@ -57,12 +57,12 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,render
             val active=choice==1
             val title=item.fields.first()
             when(item.kind){
-                "text" -> if(i!=0 || !fold || notes) SelectionContainer {
+                "text" -> if(i!=0 || !fold || notes) {
                     render(title)
                 }
                 "poll" -> {
                     var open by remember(id){ mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().clickable(role=Role.Button){open=!open}.heightIn(min=48.dp),
+                    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick=menu,role=Role.Button){open=!open}.heightIn(min=48.dp),
                         verticalAlignment=Alignment.CenterVertically){
                         Text(title,Modifier.weight(1f),fontWeight=FontWeight.Medium,color=ink)
                         Text(if(open)MatsuText.close(zh) else item.fields.getOrNull(choice.takeIf{it>0}?:-1)?.take(16)
@@ -71,7 +71,7 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,render
                     if(open){
                         item.fields.drop(1).forEachIndexed { index,label->
                             val chosen=choice==index+1
-                            Row(Modifier.fillMaxWidth().toggleable(chosen,role=Role.Checkbox){
+                            Row(Modifier.fillMaxWidth().choice(chosen){
                                 record(id,if(chosen)0 else index+1)
                             }.heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){
                                 Text(label,Modifier.weight(1f),color=ink)
@@ -87,14 +87,14 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,render
                     val shape=RoundedCornerShape(16.dp)
                     Row(Modifier.padding(vertical=4.dp).fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape)
                         .semantics { stateDescription=if(active)MatsuText.reverse(zh) else MatsuText.front(zh) }
-                        .clickable(role=Role.Button,onClickLabel=MatsuText.flip(zh)){record(id,if(active)0 else 1)}
+                        .combinedClickable(onLongClick=menu,role=Role.Button,onClickLabel=MatsuText.flip(zh)){record(id,if(active)0 else 1)}
                         .heightIn(min=60.dp).padding(14.dp),verticalAlignment=Alignment.CenterVertically){
                         Text(if(active)item.fields[1] else title,Modifier.weight(1f),color=ink,lineHeight=24.sp)
                         Glyph("layers",muted,Modifier.size(20.dp))
                     }
                 }
                 else -> {
-                    Row(Modifier.fillMaxWidth().toggleable(active,role=Role.Checkbox){record(id,if(it)1 else 0)}
+                    Row(Modifier.fillMaxWidth().choice(active){record(id,if(active)0 else 1)}
                         .heightIn(min=54.dp).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,
                         horizontalArrangement=Arrangement.spacedBy(13.dp)){
                         Box(Modifier.size(21.dp).then(if(active)Modifier.background(ink,CircleShape)
