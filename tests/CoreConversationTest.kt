@@ -137,6 +137,9 @@ fun main(){
         check(answer.getString("input")=="Dawn" && answer.getString("uid")==receipt.getString("submissionUid"))
         val context=MatsumotoDialogue.foreground(rows,answer.getString("uid"),"",true)
         check("Dawn" in context && "Which light?" in context && "render:" !in context)
+        val wire=MatsumotoDialogue.submissionContext(answer,"Use the chosen tone")
+        check(version in wire && b.getString("id") in wire && origin in wire && "render:" !in wire)
+        check(MatsumotoDialogue.submissionContext(answer,"x".repeat(2199)).length<=2200)
         receipt.put("selected",JSONObject.NULL)
         check(accept(other) && other.getJSONObject(1).getString("input")==MatsuText.neither(false))
     }

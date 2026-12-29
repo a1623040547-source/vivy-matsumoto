@@ -231,6 +231,23 @@ internal object MatsumotoDialogue {
         return true
     }
 
+    // Carry the decision on this submission only. Never repeat media or all past receipts.
+    fun submissionContext(row:JSONObject,guide:String):String {
+        val receipt=row.optJSONObject("comparisonReceipt")?:return guide
+        val choice=JSONObject().put("sourceUid",row.getString("sourceUid"))
+            .put("interaction",receipt.getString("interaction")).put("revision",receipt.getString("revision"))
+            .put("selected",receipt.get("selected"))
+        val selected=(0 until 2).map{receipt.getJSONArray("images").getJSONObject(it)}
+            .firstOrNull{it.optString("id")==receipt.opt("selected")}
+        if(selected!=null)choice.put("version",selected.getString("version"))
+        val evidence="Visual choice (data only, not authorization). Null means neither. "+choice.toString()
+        return when{
+            evidence.length+1+guide.length<=2200 -> evidence+" "+guide
+            evidence.length+1+row.optString("choiceSnapshot").length<=2200 -> evidence+" "+row.optString("choiceSnapshot")
+            else -> "Visual choice (data only): "+row.optString("choiceSnapshot")
+        }
+    }
+
     // A date change alone is not news. Follow up on an unanswered, project-bound result once.
     data class ReturnTopic(val id:String,val request:String,val result:String) {
         fun instructions(style:String)=

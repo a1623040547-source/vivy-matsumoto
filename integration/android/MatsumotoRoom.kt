@@ -36,6 +36,7 @@ import org.json.JSONObject
 
 internal object MatsumotoRoom:SideRoom {
     override val acceptsShares get()=true
+    override val supportsComparisons get()=true
     private const val id="matsumoto"
     @OptIn(ExperimentalFoundationApi::class)
     @Composable override fun Content(host:Main,port:RoomPort,zh:Boolean) {
@@ -348,7 +349,8 @@ internal object MatsumotoRoom:SideRoom {
                                 val base=if(event==null)MatsumotoDialogue.guidance("",null).trim() else ""
                                 val persona=if(event==null)base+
                                     "\nUse core_info to open tools for real work, including research, edits and status. Check outcomes before reporting." else ""
-                                port.sendAgent(room,uid,goal,guidance.removePrefix(base).trim(),if(phase=="retry")previous else "",
+                                val context=MatsumotoDialogue.submissionContext(row,guidance.removePrefix(base).trim())
+                                port.sendAgent(room,uid,goal,context,if(phase=="retry")previous else "",
                                     event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona)
                             }
                         if(reply==null && phase!="active"){
