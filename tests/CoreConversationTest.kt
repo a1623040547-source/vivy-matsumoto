@@ -459,6 +459,24 @@ fun main(){
     check("design an invitation" !in concurrent())
     overlap.getJSONObject(1).put("input","\n".repeat(180))
     check("\\n".repeat(90) !in concurrent())
+    run {
+        // A correction may be the last clause of a long pending request.
+        val long="Keep the diagram "+ "z".repeat(76)+"🌿"+"x".repeat(200)+" Only export locally."
+        val rows=org.json.JSONArray().put(local("pending",long,"active"))
+            .put(local("new","Keep working","queued"))
+        val prompt=MatsumotoDialogue.foreground(rows,"new","",false)
+        check("Keep the diagram" in prompt && "Only export locally." in prompt && prompt.length<=2200)
+        check(Charsets.UTF_8.newEncoder().canEncode(prompt))
+        val repeated="Use the same dimensions as last time"
+        rows.getJSONObject(0).put("input",repeated).put("core","done").put("reply",repeated)
+        val reopened=MatsumotoDialogue.foreground(rows,"new","",true)
+        check(reopened.split(repeated).size==2)
+        val older=org.json.JSONArray().put(local("past","Old task").put("reply","Unrelated output"))
+            .put(rows.getJSONObject(0)).put(rows.getJSONObject(1))
+        check("Unrelated output" !in MatsumotoDialogue.foreground(older,"new","",true))
+        rows.getJSONObject(0).put("reply","A distinct saved result")
+        check("A distinct saved result" in MatsumotoDialogue.foreground(rows,"new","",true))
+    }
     val broken=org.json.JSONArray().put(local("old","other","done").put("preferenceProject","outside"))
         .put(local("draft","find a class")).put(local("size","two students"))
         .put(local("no","no address","interrupted").put("connectionIssue","timeout"))

@@ -514,6 +514,7 @@ internal object MatsumotoDialogue {
         val lines=mutableListOf<String>()
         var reason=""
         var bridge=""
+        var seenReply=false
         var completed=false
         var selection=""
         for(i in end-1 downTo 0){
@@ -538,12 +539,14 @@ internal object MatsumotoDialogue {
                     else->""
                 }
             }else if(row.optString("core")=="cancelled")break
-            if(bridge.isEmpty() && row.optString("core")=="done"){
+            if(!seenReply && row.optString("core")=="done"){
+                seenReply=true
                 // Only a completed, visible reply can carry context. Neither a stream nor a tool trace is a fact.
                 val reply=row.optString("reply").trim()
                 val part=reply.take(220).dropLastWhile{it.isHighSurrogate()}
                 val quoted=JSONObject.quote(if(part.length<reply.length)part+"…" else part)
-                if(part.isNotBlank() && quoted.length<=260)bridge=quoted
+                // Preserve provenance. Suppress only a verbatim echo of this same user turn.
+                if(part.isNotBlank() && quoted.length<=260 && reply!=row.optString("input").trim())bridge=quoted
             }
             if(row.optBoolean("generatedInput")){
                 if(lines.isNotEmpty() || selection.isBlank())break
@@ -552,8 +555,13 @@ internal object MatsumotoDialogue {
             }
             val input=row.optString("input")
             if(input.isBlank())break
-            val part=input.take(if(lines.isEmpty() && concurrent)180 else 90).dropLastWhile{it.isHighSurrogate()}
-            val text=JSONObject.quote(if(part.length<input.length)part+"…" else part)
+            val limit=if(lines.isEmpty() && concurrent)180 else 90
+            val excerpt=if(input.length<=limit)input else {
+                val head=limit/2
+                input.take(head).dropLastWhile{it.isHighSurrogate()}+" […] "+
+                    input.takeLast(limit-head-5).dropWhile{it.isLowSurrogate()}
+            }
+            val text=JSONObject.quote(excerpt)
             if(text.length>240)break
             if(lines.sumOf{it.length}+text.length>400)break
             lines.add(text)
