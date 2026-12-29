@@ -175,7 +175,7 @@ internal object MatsumotoRoom:SideRoom {
                 if(view.isShown && port.conversation.visible())try{
                     val batch=port.scheduledReplies(room)
                     for(i in 0 until batch.length()){
-                        val row=MatsumotoDialogue.scheduled(batch.getJSONObject(i))
+                        val row=MatsumotoDialogue.scheduled(batch.getJSONObject(i)).put("sent",System.currentTimeMillis())
                         val stored=(0 until messages.length()).any{messages.getJSONObject(it).optString("uid")==row.getString("uid")}
                         if(!stored && !persist(JSONArray(messages.toString()).put(row)))break
                         if(!port.ackScheduledReply(room,row.getString("job")))break
@@ -189,7 +189,7 @@ internal object MatsumotoRoom:SideRoom {
             port.orderEvents(room).collect { event->
                 val job=event.getString("job")
                 val status=event.getString("status")
-                val notice=MatsumotoDialogue.notice(room,event)
+                val notice=MatsumotoDialogue.notice(room,event).put("sent",System.currentTimeMillis())
                 val uid=notice.getString("uid")
                 val stored=(0 until messages.length()).any{messages.getJSONObject(it).optString("uid")==uid} ||
                     persist(JSONArray(messages.toString()).put(notice))
@@ -207,7 +207,10 @@ internal object MatsumotoRoom:SideRoom {
                 val r=try{port.agentTurn(room,id)}catch(c:CancellationException){throw c}catch(_:Exception){null}?:continue
                 val state=runCatching{MatsumotoDialogue.validate(m,r)}.getOrNull()
                 if(state=="done" || state=="cancelled")update(id){row->
-                    if(row.optString("core")=="interrupted")row.put("core",state).put("reply",r.optString("text"))
+                    if(row.optString("core")=="interrupted"){
+                        ReplyParts.merge(row,r,System.currentTimeMillis())
+                        row.put("core",state).put("reply",r.optString("text"))
+                    }
                 }
             }
         }
@@ -259,16 +262,24 @@ internal object MatsumotoRoom:SideRoom {
                         fresh=false
                         val text=receipt.optString("text")
                         if(state=="active"){
-                            streams[uid]=receipt.optString("stream").ifBlank{receipt.optString("comment")}
+                            val current=receipt.optString("stream")
+                            streams[uid]=current.takeUnless{it==receipt.optString("comment")}.orEmpty()
                         }else streams.remove(uid)
-                        if(previous.isBlank() || phase!="active" || state!="active"){
+                        val appended=(receipt.optJSONArray("parts")?.length()?:0)>(row.optJSONArray("parts")?.length()?:0)
+                        if(previous.isBlank() || phase!="active" || state!="active" || appended){
                             check(update(uid){
                                 it.put("thread",receipt.getString("thread")).put("job",receipt.getString("job")).put("core",state)
+                                if(appended){
+                                    val now=System.currentTimeMillis()
+                                    ReplyParts.merge(it,receipt,now)
+                                    it.put("answered",now)
+                                }
                                 it.remove("connectionIssue")
                                 if(state=="interrupted")receipt.optString("connectionIssue").takeIf{cause->
                                     cause in setOf("auth","network","timeout")
                                 }?.let{cause->it.put("connectionIssue",cause)}
                                 if(text.isNotBlank())it.put("reply",text)
+                                if(state!="active")it.put("answered",System.currentTimeMillis())
                             })
                         }
                         if(state!="active")break
@@ -322,19 +333,20 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
                     dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
-                for(i in 0 until messages.length()){
-                    val m=messages.getJSONObject(i)
+                for(entry in MatsumotoDialogue.timeline(messages))key(entry.id){
+                    val m=entry.message
+                    if(entry.input){
                     m.optJSONObject("shared")?.let{ShareStrip(it,zh)}
                     if(!m.has("event") && !m.has("scheduled"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
                         Text(m.getString("input"),Modifier
                         .background(MatsuTone.soft,RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)).padding(horizontal=14.dp,vertical=9.dp),color=ink,fontSize=16.sp,lineHeight=23.sp)
                     }
+                    }else{
                     val uid=m.optString("uid")
-
                     val live=pending(m)
                     val answer=m.optString("reply").ifBlank{m.optJSONObject("work")?.optString("reply").orEmpty()}
                     val shown=if(live)streams[uid].orEmpty() else answer
-                    val interactive=!live && parseItems(answer).any{it.kind!="text"}
+                    val interactive=!live && !m.has("commentary") && parseItems(answer).any{it.kind!="text"}
                     fun copyOriginal(){
                         actions=""
                         clipboard.setText(AnnotatedString(answer))
@@ -411,6 +423,7 @@ internal object MatsumotoRoom:SideRoom {
                                 Text(action(zh),color=ink)
                             }
                         }
+                    }
                     }
                 }
             }

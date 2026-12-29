@@ -4,6 +4,26 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object MatsumotoDialogue {
+    data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long)
+    fun timeline(history:JSONArray):List<Entry> {
+        val rows=mutableListOf<Entry>()
+        for(i in 0 until history.length()){
+            val m=history.getJSONObject(i)
+            val id=m.getString("uid")
+            val sent=m.optLong("sent",i.toLong())
+            rows.add(Entry(id,m,true,sent))
+            val parts=m.optJSONArray("parts")
+            for(j in 0 until (parts?.length()?:0)){
+                val part=parts!!.getJSONObject(j)
+                val text=JSONObject().put("uid",part.getString("id")).put("reply",part.getString("text"))
+                    .put("core","done").put("commentary",true)
+                rows.add(Entry(part.getString("id"),text,false,part.optLong("at",sent)))
+            }
+            rows.add(Entry(ReplyParts.slot(m,parts?.length()?:0),m,false,m.optLong("answered",sent)))
+        }
+        return rows.sortedBy{it.time}
+    }
+
     // Keep running work attached across recompositions. New receipts wait for human input to drain.
     fun runnable(rows:List<JSONObject>):List<String> {
         val active=rows.filter{it.optString("core")=="active"}
