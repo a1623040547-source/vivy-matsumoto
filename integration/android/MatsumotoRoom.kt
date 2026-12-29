@@ -58,9 +58,6 @@ internal object MatsumotoRoom:SideRoom {
         }
         var note by remember { mutableStateOf("") }
         var confirm by remember { mutableStateOf(false) }
-        val reader=remember {PreviewReader()}
-        val view=LocalView.current
-        var audioId by remember { mutableStateOf("") }
         var actions by remember { mutableStateOf("") }
 
         val roomKey="core.room.$key"
@@ -70,15 +67,10 @@ internal object MatsumotoRoom:SideRoom {
         val scroll=remember(room){ScrollState(prefs.getInt("anchor.$room",Int.MAX_VALUE))}
         val streams=remember(room){mutableStateMapOf<String,String>()}
         DisposableEffect(port,room){
-            val observer=view.viewTreeObserver
-            val listener=android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused->if(!focused) reader.release() }
-            observer.addOnWindowFocusChangeListener(listener)
             onDispose {
-                if(observer.isAlive)observer.removeOnWindowFocusChangeListener(listener)
 
                 val at=if(scroll.maxValue==Int.MAX_VALUE || scroll.value>=scroll.maxValue-2)Int.MAX_VALUE else scroll.value
                 prefs.edit().putInt("anchor.$room",at).apply()
-                reader.release()
             }
         }
 
@@ -119,7 +111,7 @@ internal object MatsumotoRoom:SideRoom {
             if(!port.conversation.connected()){note=t("Reconnect in Vivy. Your draft is saved.","连接暂时不可用，草稿已保留。");return}
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             if(!persist(JSONArray(messages.toString()).put(row),true))return
-            reader.release();actions="";note="";follow=true
+            actions="";note="";follow=true
         }
         fun next()=(0 until messages.length()).map{messages.getJSONObject(it)}.firstOrNull(::pending)
         val hasPending=next()!=null
@@ -186,7 +178,7 @@ internal object MatsumotoRoom:SideRoom {
                     confirmButton={TextButton(onClick={
                         val fresh=UUID.randomUUID().toString()
                         if(prefs.edit().putString(roomKey,fresh).putString(key,"[]").commit()){
-                            reader.release();messages=JSONArray();room=fresh
+                            messages=JSONArray();room=fresh
                         }
                         confirm=false
                     }){
@@ -234,25 +226,11 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }
                     val readable=if(live)"" else answer
-                    if(readable.isNotBlank() && (actions==uid || audioId==uid && reader.state!=PreviewAudio.Idle)){
-                        val speaking=audioId==uid && (reader.state==PreviewAudio.Loading || reader.state==PreviewAudio.Reading)
-                        val unavailable=reader.state==PreviewAudio.Unavailable && audioId==uid
-                        Column {
-                            Row(verticalAlignment=Alignment.CenterVertically) {
+                    if(readable.isNotBlank() && actions==uid){
                                 MatsuAction("copy",t("Copy","复制")){
                                     clipboard.setText(AnnotatedString(readable))
                                     note=t("Copied","已复制")
                                 }
-                                MatsuAction(if(speaking)"stop" else "voice",
-                                    if(speaking)t("Stop","停止") else if(unavailable)t("Retry","重试朗读") else t("Listen","朗读"),speaking){
-                                    if(speaking)reader.release() else {
-                                        audioId=uid
-                                        reader.read(host,readable,if(readable.any{it.code in 0x4e00..0x9fff})Locale.SIMPLIFIED_CHINESE else Locale.ENGLISH)
-                                    }
-                                }
-                            }
-                            if(unavailable)Text(t("Offline voice unavailable. Tap the speaker to retry.","离线语音不可用，点扬声器重试。"),color=MatsuTone.muted,fontSize=13.sp)
-                        }
                     }
                 }
             }

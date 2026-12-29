@@ -28,17 +28,7 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
     IconButton(onClick=act,modifier=Modifier.size(48.dp).semantics { contentDescription=label }) {
         Box(Modifier.size(34.dp).background(if(selected) MatsuTone.soft else Color.Transparent,CircleShape),
             contentAlignment=Alignment.Center) {
-            if(symbol=="voice") Canvas(Modifier.size(20.dp)){
-                val u=size.width/24f
-                val shape=Path().apply{
-                    moveTo(2*u,9*u);lineTo(6*u,9*u);lineTo(12*u,4*u);lineTo(12*u,20*u)
-                    lineTo(6*u,15*u);lineTo(2*u,15*u);close()
-                }
-                drawPath(shape,color,style=Stroke(1.8f*u,join=StrokeJoin.Round))
-                for(r in listOf(5,9))drawArc(color,-44f,88f,false,Offset((13-r)*u,(12-r)*u),
-                    Size(r*2*u,r*2*u),style=Stroke(1.8f*u,cap=StrokeCap.Round))
-            } else Glyph(symbol,color,Modifier.size(20.dp))
-        }
+            Glyph(symbol,color,Modifier.size(20.dp))        }
     }
 }
 
