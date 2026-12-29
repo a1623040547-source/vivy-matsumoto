@@ -226,6 +226,8 @@ internal object MatsumotoRoom:SideRoom {
                     if(!port.conversation.connected()){missing=true;delay(600);continue}
                     missing=false
                     val goal=row.getString("input")
+                    val oldStream=streams[uid]
+                    val admitted=row.optString("core")!="active"
                     try{
                         val previous=row.optString("job")
                         val phase=row.getString("core")
@@ -275,7 +277,7 @@ internal object MatsumotoRoom:SideRoom {
                         if(!port.current())break
                         if(++faults>=3){update(uid){it.put("core","interrupted")};break}
                     }
-                    delay(if(faults>0)1200 else 350)
+                    delay(MatsumotoDialogue.refreshDelay(faults>0,admitted,oldStream!=streams[uid]))
                 }
             }
         }

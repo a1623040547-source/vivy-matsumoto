@@ -58,7 +58,12 @@ fun main(){
     }
     history.put(JSONObject().put("uid","now").put("input","different topic"))
     val first=history.getJSONObject(1).getJSONObject("event")
+    check(MatsumotoDialogue.refreshDelay(true,true,true)==1200L)
+    check(MatsumotoDialogue.refreshDelay(false,false,false)==350L)
+    check(MatsumotoDialogue.refreshDelay(false,true,false)==150L)
+    check(MatsumotoDialogue.refreshDelay(false,false,true)==150L)
     val guide=MatsumotoDialogue.noticeGuide(history,first)
+    check("source" in guide && "missing support" in guide)
     check("task_status" in guide && "conditions" in guide)
     val oversized=org.json.JSONArray(history.toString())
     oversized.getJSONObject(0).put("input","\u0001".repeat(400))
