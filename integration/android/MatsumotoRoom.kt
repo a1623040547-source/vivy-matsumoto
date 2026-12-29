@@ -692,7 +692,7 @@ internal object MatsumotoRoom:SideRoom {
                                     enabled=!live || canStop,
                                     onLongClick={actions=entry.id},onClick={if(canStop)actions=entry.id}
                                 ).padding(horizontal=14.dp,vertical=9.dp)){
-                                    if(shown.isEmpty())TypingDots() else port.AssistantReply(shown)
+                                    port.PacedReply(shown,entry.id,live){TypingDots()}
                                 }
                                 DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                     if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
