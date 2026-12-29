@@ -403,10 +403,10 @@ index 0000000000000000000000000000000000000000..8177f0c4cc5b422cd33ed5123355b2bb
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..f9be382016e201f001ba3e2be897946f5ffe6c3f
+index 0000000000000000000000000000000000000000..a1314da4b5c28b30286db6755a8aac61ebf16580
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,120 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -423,6 +423,12 @@ index 0000000000000000000000000000000000000000..f9be382016e201f001ba3e2be897946f
 +import androidx.compose.ui.text.font.FontWeight
 +import androidx.compose.ui.text.style.TextAlign
 +import androidx.compose.ui.unit.sp
++internal fun projectLabel(target:JSONObject):String {
++    val name=target.optString("projectName").ifBlank{target.optString("name")}
++    val suffix=target.optString("distinguish")
++    return if(suffix.isBlank())name else "$name · $suffix"
++}
++
 +@Composable internal fun DataRow(icon:String,title:String,detail:String="",danger:Boolean=false,
 +    toggle:Boolean?=null,action:()->Unit){
 +    val tone=if(danger)MatsuTone.error else MatsuTone.ink
@@ -469,7 +475,7 @@ index 0000000000000000000000000000000000000000..f9be382016e201f001ba3e2be897946f
 +            }
 +    }
 +    val report=s.optJSONObject("report")
-+    val target=remember(host){host.skills.target().optString("path").substringAfterLast('/')}
++    val target=remember(host){projectLabel(host.skills.target())}
 +    val votes=s.optJSONArray("votes")
 +    val enabled=s.optBoolean("enabled")
 +    Column(Modifier.fillMaxWidth()){
@@ -512,7 +518,7 @@ index 0000000000000000000000000000000000000000..f9be382016e201f001ba3e2be897946f
 +        if(erase!=null){
 +            Spacer(Modifier.height(18.dp))
 +            HorizontalDivider(color=MatsuTone.line)
-+            DataRow("delete",t("Clear conversation","清空对话"),t("Only messages on this device.","仅清空本机松本对话。"),danger=true,action=erase)
++            DataRow("delete",t("Start a new conversation","开始新对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
 +        }
 +        if(s.optBoolean("allowed")) TextButton(onClick={edit{ it.put("allowed",false).remove("cycle") }}){
 +            Text(t("Stop follow-up access","撤销跟进授权"))
@@ -802,7 +808,7 @@ index 0000000000000000000000000000000000000000..6026728ebe884c01fd1d6a8ec1a92ff4
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..1c4e3b3a12b10c02b1287e5c935801f1d6434f6c
+index 0000000000000000000000000000000000000000..61aa85d92d2fa85cdfe04b64716a7718298279d5
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
 @@ -0,0 +1,109 @@
@@ -867,18 +873,18 @@ index 0000000000000000000000000000000000000000..1c4e3b3a12b10c02b1287e5c935801f1
 +            return@Column
 +        }
 +        SkillTitle(if(mode=="save")t("Save a copy","保存副本") else t("Restore from a file","从文件恢复"))
-+        SkillNote(target.getString("path").substringAfterLast('/'))
++        SkillNote(projectLabel(target))
 +        if(incoming==null) {
 +            SkillNote(if(mode=="save")t("Includes choices, dates, feedback, method versions, counts and fingerprints.","包含选择、日期、反馈、方法版本、计数和文件指纹。") else t("For encrypted files enter the passphrase first.","如文件已加密，请先填写口令。"))
-+            OutlinedTextField(value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
++            OutlinedTextField(modifier=Modifier.fillMaxWidth(),value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
 +                label={Text(t("Passphrase (optional)","口令（可选）"))},visualTransformation=PasswordVisualTransformation())
 +            if(mode=="save") {
 +            SkillNote(if(pass.isBlank())t("No encryption. Anyone with the file can read it.","未加密。获得文件的人均可读取。")
 +                else t("Keep the passphrase. Lost keys cannot be recovered.","请保管口令，丢失后无法恢复。"))
-+            Button(enabled=!busy && (pass.isEmpty() || pass.isNotBlank() && pass.length>=8),
++            Button(modifier=Modifier.fillMaxWidth(),enabled=!busy && (pass.isEmpty() || pass.isNotBlank() && pass.length>=8),
 +                onClick={message="";save.launch("Matsumoto.heartseed")}){Text(t("Save locally","保存到本机"))}
-+            } else OutlinedButton(enabled=!busy,onClick={message="";load.launch(arrayOf("*/*"))}){Text(t("Inspect a file","检查文件"))}
-+            TextButton(enabled=!busy,onClick={mode="";message="";pass=""}){Text(t("Cancel","取消"))}
++            } else OutlinedButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={message="";load.launch(arrayOf("*/*"))}){Text(t("Inspect a file","检查文件"))}
++            TextButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={mode="";message="";pass=""}){Text(t("Cancel","取消"))}
 +            if(mode=="save" && pass.isNotEmpty() && pass.length<8)SkillNote(t("Use at least 8 characters to export.","导出口令至少 8 个字符。"))
 +        } else {
 +            val packet=requireNotNull(incoming)
@@ -909,7 +915,7 @@ index 0000000000000000000000000000000000000000..1c4e3b3a12b10c02b1287e5c935801f1
 +                    throw e
 +                }
 +            }}){Text(t("Trust source and replace here","信任来源并替换当前记录"))}
-+            TextButton(enabled=!busy,onClick={incoming=null;message=""}){Text(t("Cancel","取消"))}
++            TextButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={incoming=null;message=""}){Text(t("Cancel","取消"))}
 +        }
 +        if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 +        if(message.isNotEmpty()) Text(message)

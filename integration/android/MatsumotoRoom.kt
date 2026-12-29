@@ -201,6 +201,8 @@ internal object MatsumotoRoom:SideRoom {
                 }
             }
         }
+        val scope=rememberCoroutineScope()
+        var checking by remember{mutableStateOf(false)}
         fun details(){
             focus.clearFocus()
             host.pages.open(t("Conversation & privacy","会话与隐私")){page->
@@ -213,19 +215,28 @@ internal object MatsumotoRoom:SideRoom {
                     Spacer(Modifier.height(88.dp))
                     Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){IconButton(onClick=::details,modifier=Modifier.size(72.dp)){ SkillIcon(icon,"M",Modifier.size(64.dp)) }}
                 }
-                if(confirm) AlertDialog(onDismissRequest={confirm=false},containerColor=Color.White,
-                    title={Text(t("Clear this conversation?","清空本页对话？"))},
-                    text={Text(t("Only these messages will be removed. Your choices, files and Vivy chats stay.","只删除这里的消息。方案选择、文件和 Vivy 会话都会保留。"))},
+                if(confirm) AlertDialog(onDismissRequest={if(!checking)confirm=false},containerColor=Color.White,
+                    title={Text(t("Start a new conversation?","开始新对话？"))},
+                    text={Text(t("This clears the page. Vivy keeps task records, files and preferences.","本页消息将清空。Vivy 保留执行记录、文件和偏好。"))},
 
-                    confirmButton={TextButton(onClick={
-                        val fresh=UUID.randomUUID().toString()
-                        if(prefs.edit().putString(roomKey,fresh).putString(key,"[]").commit()){
-                            messages=JSONArray();room=fresh
+                    confirmButton={TextButton(enabled=!checking,onClick={
+                        checking=true
+                        scope.launch {
+                            try {
+                                if(next()!=null || !port.canClearRoom(room) || next()!=null){
+                                    note=t("Work is still in progress. This chat will stay open for the result.","还有工作在进行，先保留这段对话接收结果。")
+                                }else{
+                                    val fresh=UUID.randomUUID().toString()
+                                    if(prefs.edit().putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
+                                        messages=JSONArray();room=fresh;actions="";note=""
+                                    }else note=t("Could not clear messages.","清空失败，消息已保留。")
+                                }
+                            }catch(c:CancellationException){throw c}
+                            catch(_:Exception){note=t("Couldn't check active work. Messages kept.","暂时无法核对任务，消息已保留。")}
+                            finally{confirm=false;checking=false}
                         }
-                        confirm=false
-                    }){
-                        Text(t("Clear","清空"),color=MatsuTone.error)}},
-                    dismissButton={TextButton(onClick={confirm=false}){Text(t("Cancel","取消"),color=ink)}})
+                    }){Text(t("Clear","清空"),color=MatsuTone.error)}},
+                    dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(t("Cancel","取消"),color=ink)}})
                 for(i in 0 until messages.length()){
                     val m=messages.getJSONObject(i)
                     SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
@@ -238,6 +249,11 @@ internal object MatsumotoRoom:SideRoom {
                     val answer=m.optString("reply").ifBlank{m.optJSONObject("work")?.optString("reply").orEmpty()}
                     val shown=if(live)streams[uid].orEmpty() else answer
                     val interactive=!live && parseItems(answer).any{it.kind!="text"}
+                    if(interactive || (!live && shown.isBlank())){
+                        IconButton(onClick=::details,modifier=Modifier.size(48.dp).semantics{contentDescription=t("Conversation & privacy","会话与隐私")}){
+                            SkillIcon(icon,"M",Modifier.size(34.dp))
+                        }
+                    }
                     if(interactive)key(uid){
                         MatsumotoArtifact(answer,m.optJSONObject("events"),zh || m.optString("input").any{it.code in 0x4e00..0x9fff}){field,value->
                             update(uid){row->row.put("events",(row.optJSONObject("events")?:JSONObject()).put(field,value))}

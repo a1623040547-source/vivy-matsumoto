@@ -14,6 +14,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+internal fun projectLabel(target:JSONObject):String {
+    val name=target.optString("projectName").ifBlank{target.optString("name")}
+    val suffix=target.optString("distinguish")
+    return if(suffix.isBlank())name else "$name · $suffix"
+}
+
 @Composable internal fun DataRow(icon:String,title:String,detail:String="",danger:Boolean=false,
     toggle:Boolean?=null,action:()->Unit){
     val tone=if(danger)MatsuTone.error else MatsuTone.ink
@@ -60,7 +66,7 @@ import androidx.compose.ui.unit.sp
             }
     }
     val report=s.optJSONObject("report")
-    val target=remember(host){host.skills.target().optString("path").substringAfterLast('/')}
+    val target=remember(host){projectLabel(host.skills.target())}
     val votes=s.optJSONArray("votes")
     val enabled=s.optBoolean("enabled")
     Column(Modifier.fillMaxWidth()){
@@ -103,7 +109,7 @@ import androidx.compose.ui.unit.sp
         if(erase!=null){
             Spacer(Modifier.height(18.dp))
             HorizontalDivider(color=MatsuTone.line)
-            DataRow("delete",t("Clear conversation","清空对话"),t("Only messages on this device.","仅清空本机松本对话。"),danger=true,action=erase)
+            DataRow("delete",t("Start a new conversation","开始新对话"),t("Remove this chat from the screen.","清空本机松本页面上的消息。"),danger=true,action=erase)
         }
         if(s.optBoolean("allowed")) TextButton(onClick={edit{ it.put("allowed",false).remove("cycle") }}){
             Text(t("Stop follow-up access","撤销跟进授权"))

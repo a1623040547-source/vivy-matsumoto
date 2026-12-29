@@ -59,18 +59,18 @@ import org.json.JSONObject
             return@Column
         }
         SkillTitle(if(mode=="save")t("Save a copy","保存副本") else t("Restore from a file","从文件恢复"))
-        SkillNote(target.getString("path").substringAfterLast('/'))
+        SkillNote(projectLabel(target))
         if(incoming==null) {
             SkillNote(if(mode=="save")t("Includes choices, dates, feedback, method versions, counts and fingerprints.","包含选择、日期、反馈、方法版本、计数和文件指纹。") else t("For encrypted files enter the passphrase first.","如文件已加密，请先填写口令。"))
-            OutlinedTextField(value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
+            OutlinedTextField(modifier=Modifier.fillMaxWidth(),value=pass,onValueChange={if(it.length<=128)pass=it},singleLine=true,enabled=!busy,
                 label={Text(t("Passphrase (optional)","口令（可选）"))},visualTransformation=PasswordVisualTransformation())
             if(mode=="save") {
             SkillNote(if(pass.isBlank())t("No encryption. Anyone with the file can read it.","未加密。获得文件的人均可读取。")
                 else t("Keep the passphrase. Lost keys cannot be recovered.","请保管口令，丢失后无法恢复。"))
-            Button(enabled=!busy && (pass.isEmpty() || pass.isNotBlank() && pass.length>=8),
+            Button(modifier=Modifier.fillMaxWidth(),enabled=!busy && (pass.isEmpty() || pass.isNotBlank() && pass.length>=8),
                 onClick={message="";save.launch("Matsumoto.heartseed")}){Text(t("Save locally","保存到本机"))}
-            } else OutlinedButton(enabled=!busy,onClick={message="";load.launch(arrayOf("*/*"))}){Text(t("Inspect a file","检查文件"))}
-            TextButton(enabled=!busy,onClick={mode="";message="";pass=""}){Text(t("Cancel","取消"))}
+            } else OutlinedButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={message="";load.launch(arrayOf("*/*"))}){Text(t("Inspect a file","检查文件"))}
+            TextButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={mode="";message="";pass=""}){Text(t("Cancel","取消"))}
             if(mode=="save" && pass.isNotEmpty() && pass.length<8)SkillNote(t("Use at least 8 characters to export.","导出口令至少 8 个字符。"))
         } else {
             val packet=requireNotNull(incoming)
@@ -101,7 +101,7 @@ import org.json.JSONObject
                     throw e
                 }
             }}){Text(t("Trust source and replace here","信任来源并替换当前记录"))}
-            TextButton(enabled=!busy,onClick={incoming=null;message=""}){Text(t("Cancel","取消"))}
+            TextButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={incoming=null;message=""}){Text(t("Cancel","取消"))}
         }
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(message.isNotEmpty()) Text(message)
