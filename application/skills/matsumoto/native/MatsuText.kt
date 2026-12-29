@@ -72,6 +72,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     draft_notes("Draft · Notes and limitations","草稿 · 查看说明和限制"),
     completed("Completed","全部完成"),
     checklist("Checklist","清单"),
+    clear_selection("Clear selection","清除选择"),
     neither("None of these","都不合适"),
     previous_answer("Earlier choice · %s","当时选择 · %s"),
     past_question("No longer active","已结束"),

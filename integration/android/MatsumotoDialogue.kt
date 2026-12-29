@@ -68,7 +68,10 @@ internal object MatsumotoDialogue {
         item.kind!="poll" && itemKey(item,i)==key
     }
 
-    private fun choices(row:JSONObject?):String {
+    fun chinese(item:MatsuItem,default:Boolean)=if(item.fields[0].any{it in '一'..'鿿'})true else default
+
+    fun pendingLabels(row:JSONObject?,zh:Boolean)=choices(row,zh,true)
+    private fun choices(row:JSONObject?,zh:Boolean=false,display:Boolean=false):String {
         if(row==null)return ""
         val answers=row.optJSONObject("events")?:return ""
         val full=JSONArray()
@@ -79,7 +82,7 @@ internal object MatsumotoDialogue {
             question++
             val n=answers.optInt(itemKey(item,i))
             if(n != -1 && n !in 1 until item.fields.size)return@forEachIndexed
-            val label=if(n==-1)"None of these" else item.fields[n]
+            val label=if(n==-1)MatsuText.neither(chinese(item,zh)) else item.fields[n]
             full.put(JSONArray().put(item.fields[0]).put(label))
             // At most twelve polls. Reserve each answer before spending space on details.
             val short=label.substringBefore(" · ").take(20)
@@ -87,6 +90,9 @@ internal object MatsumotoDialogue {
             compact.put(JSONArray().put(question).put(n).put(short))
         }
         if(full.length()==0)return ""
+        if(display)return (0 until full.length()).joinToString(" · "){
+            full.getJSONArray(it).getString(1).substringBefore(" · ").take(100)
+        }
         return full.toString().takeIf{it.length<=500}
             ?: "Poll, option (-1=none), short label: "+compact
 
@@ -222,7 +228,7 @@ internal object MatsumotoDialogue {
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
         val context=recentInputs(history,uid,concurrent)
         val input=(0 until history.length()).asSequence().map{history.getJSONObject(it)}.firstOrNull{it.optString("uid")==uid}
-        val frozen=input?.takeIf{it.has("choiceSnapshot")}?.getString("choiceSnapshot")
+        val frozen=input?.optString("choiceSnapshot").orEmpty()
         val primary=guidance(style,prior,frozen).takeIf{it.length<=2200}?:guidance("",null)
         val references=recentWork(history,uid,fresh)
         return buildString {

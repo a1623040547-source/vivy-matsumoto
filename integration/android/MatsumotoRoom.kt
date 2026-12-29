@@ -152,9 +152,11 @@ internal object MatsumotoRoom:SideRoom {
             }
             if(!opened)note=MatsuText.connection_unavailable(zh)
         }
+        val draftQuestion=remember(messages,project,share){if(share==null)MatsumotoDialogue.latestInput(messages,project) else null}
+        val selection=remember(draftQuestion,zh){MatsumotoDialogue.pendingLabels(draftQuestion,zh)}
         fun send(){
             if(discarding)return
-            val body=if(share==null)input.trim() else share.getString("text").trim().ifBlank{
+            val body=if(share==null)input.trim().ifBlank{selection} else share.getString("text").trim().ifBlank{
                 if(share.getJSONArray("files").length()>0)MatsuText.files(zh) else ""
             }
             if(body.isBlank() || !port.current())return
@@ -463,6 +465,19 @@ internal object MatsumotoRoom:SideRoom {
                     }
                 }
             }
+            if(selection.isNotEmpty() && draftQuestion!=null){
+                Row(Modifier.fillMaxWidth().padding(start=16.dp),verticalAlignment=Alignment.CenterVertically){
+                    Glyph("check",ink,Modifier.size(16.dp))
+                    Text(selection,Modifier.weight(1f).padding(start=8.dp),color=ink,fontSize=15.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    MatsuAction("close",MatsuText.clear_selection(zh)){
+                        update(draftQuestion.getString("uid")){r->
+                            parseItems(r.optString("reply")).forEachIndexed{i,item->
+                                if(item.kind=="poll")r.optJSONObject("events")?.put(itemKey(item,i),0)
+                            }
+                        }
+                    }
+                }
+            }
             key(share?.getString("id")){
                 MatsumotoComposer(share?.getString("text")?:input,zh,{
                     if(it.length<=1600){
@@ -472,7 +487,7 @@ internal object MatsumotoRoom:SideRoom {
                             saveShares(list)
                         }
                     }else note=MatsuText.message_limit(zh)
-                },{send()},hasFiles=(share?.getJSONArray("files")?.length()?:0)>0,enabled=!discarding && !missing)
+                },{send()},hasFiles=selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!discarding && !missing)
             }
         }
     }

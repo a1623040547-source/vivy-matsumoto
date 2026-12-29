@@ -64,7 +64,7 @@ internal fun MatsumotoArtifact(reply:String,events:JSONObject?,zh:Boolean,curren
                 "text" -> if(i!=0 || !fold || notes) {
                     render(title)
                 }
-                "poll" -> InlineChoice(item,choice,current,zh,menu){record(id,it)}
+                "poll" -> InlineChoice(item,choice,current,MatsumotoDialogue.chinese(item,zh),menu){record(id,it)}
                 "flip" -> {
                     val shape=RoundedCornerShape(16.dp)
                     Row(Modifier.padding(vertical=4.dp).fillMaxWidth().clip(shape).border(1.dp,MatsuTone.line,shape)

@@ -45,6 +45,7 @@ fun main(){
         val previous=JSONObject().put("reply",mixed).put("events",local).put("preferenceProject","a")
         val history=org.json.JSONArray().put(previous).put(JSONObject().put("scheduled",true))
         check(MatsumotoDialogue.latestInput(history,"b")==null)
+        check(MatsumotoDialogue.pendingLabels(previous,false)=="None of these · Walk")
         val next=JSONObject().put("preferenceProject","a")
         MatsumotoDialogue.freezeChoices(history,next)
         history.put(next)
