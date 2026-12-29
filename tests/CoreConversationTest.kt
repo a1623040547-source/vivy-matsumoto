@@ -104,6 +104,42 @@ fun main(){
         history.put(turn("interrupt"))
         check(MatsumotoDialogue.welcome(history,"late","Too late","p",now,ready)==null)
     }
+    run {
+        fun uuid()=java.util.UUID.randomUUID().toString()
+        fun image(label:String)=uuid().let{v->JSONObject().put("id",uuid()).put("reference","render:$v")
+            .put("version",v).put("label",label)}
+        val a=image("Night")
+        val b=image("Dawn")
+        val source=JSONObject().put("id",uuid()).put("revision","r1").put("prompt","Which light?").put("a",a).put("b",b)
+        val owner=turn(uuid(),"done").put("input","Try different light").put("preferenceProject","studio").put("reply","Two drafts.")
+        val origin=owner.getString("uid")
+        val publication=org.json.JSONArray().put(JSONObject().put("source",source).put("sourceUid",origin))
+        repeat(2){MatsumotoDialogue.attachComparisons(owner,publication)}
+        val rows=org.json.JSONArray().put(owner)
+        val entry=MatsumotoDialogue.timeline(rows).single{it.comparison!=null}
+        val images=org.json.JSONArray(listOf(a,b).map{JSONObject().put("id",it.getString("id"))
+            .put("ref",it.getString("reference")).put("version",it.getString("version"))})
+        val receipt=JSONObject().put("interaction",source.getString("id")).put("revision","r1")
+            .put("submissionUid",uuid()).put("selected",b.getString("id")).put("images",images)
+        fun accept(log:org.json.JSONArray=rows,project:String="studio")=
+            MatsumotoDialogue.acceptComparison(log,project,origin,entry.id,source,receipt,false,12)
+        check(!accept(project="elsewhere"))
+        receipt.put("revision","r2")
+        check(!accept())
+        receipt.put("revision","r1")
+        val version=images.getJSONObject(1).getString("version")
+        images.getJSONObject(1).put("version","obsolete")
+        check(!accept())
+        images.getJSONObject(1).put("version",version)
+        val other=org.json.JSONArray(rows.toString())
+        check(accept() && !accept(org.json.JSONArray(rows.toString())))
+        val answer=rows.getJSONObject(1)
+        check(answer.getString("input")=="Dawn" && answer.getString("uid")==receipt.getString("submissionUid"))
+        val context=MatsumotoDialogue.foreground(rows,answer.getString("uid"),"",true)
+        check("Dawn" in context && "Which light?" in context && "render:" !in context)
+        receipt.put("selected",JSONObject.NULL)
+        check(accept(other) && other.getJSONObject(1).getString("input")==MatsuText.neither(false))
+    }
     val background=turn("event").put("event",JSONObject())
     val two=listOf(turn("a","active"),turn("b"),turn("c"))
     check(MatsumotoDialogue.runnable(listOf(background)+two)==listOf("a","b"))

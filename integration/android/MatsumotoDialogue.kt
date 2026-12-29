@@ -4,7 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object MatsumotoDialogue {
-    data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long,val card:JSONObject?=null)
+    data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long,val card:JSONObject?=null,
+                     val comparison:JSONObject?=null)
     fun timeline(history:JSONArray):List<Entry> {
         val rows=mutableListOf<Entry>()
         for(i in 0 until history.length()){
@@ -29,6 +30,11 @@ internal object MatsumotoDialogue {
                     .put("core","done").put("reply",old.joinToString("\n")),false,at))
             }
             if(card!=null)rows.add(Entry(card.getString("id"),m,false,at,card))
+            val pairs=m.optJSONArray("comparisons")
+            for(j in 0 until (pairs?.length()?:0)){
+                val pair=pairs!!.getJSONObject(j)
+                rows.add(Entry(pair.getString("key"),m,false,at,comparison=pair))
+            }
         }
         return rows.sortedBy{it.time}
     }
@@ -168,6 +174,63 @@ internal object MatsumotoDialogue {
         "Leave room for conversation. No invented familiarity, work or menu of capabilities. "+
         "Only if a real choice adds value, append a final line @interaction [\"choice\",\"Question\",\"A\",\"B\"] instead of repeating options. $style"
 
+    // Core owns media access, version validation and rendering. Keep only the published
+    // reference and the local answer, atomically with its queued turn.
+    fun attachComparisons(row:JSONObject,published:JSONArray?) {
+        if(published==null || published.length()==0)return
+        val uid=row.getString("uid")
+        val saved=row.optJSONArray("comparisons")?:JSONArray()
+        for(i in 0 until published.length()){
+            val item=published.optJSONObject(i)?:continue
+            if(item.optString("sourceUid")!=uid)continue
+            val source=item.optJSONObject("source")?:continue
+            val id=source.optString("id")
+            val rev=source.optString("revision")
+            if(id.isBlank() || rev.isBlank() || source.optString("prompt").isBlank())continue
+            val key=java.util.UUID.nameUUIDFromBytes(JSONArray(listOf(uid,id,rev)).toString().toByteArray()).toString()
+            if((0 until saved.length()).any{saved.getJSONObject(it).optString("key")==key})continue
+            saved.put(JSONObject().put("key",key).put("id",id).put("revision",rev)
+                .put("prompt",source.getString("prompt").take(160).dropLastWhile{it.isHighSurrogate()}))
+        }
+        if(saved.length()>0)row.put("comparisons",saved)
+    }
+
+    fun acceptComparison(history:JSONArray,project:String,owner:String,key:String,source:JSONObject,
+                         receipt:JSONObject,zh:Boolean,now:Long):Boolean {
+        val rows=(0 until history.length()).map(history::getJSONObject)
+        val origin=rows.singleOrNull{it.optString("uid")==owner}?:return false
+        if(origin.optString("preferenceProject")!=project || origin.optString("core")!="done")return false
+        val pairs=origin.optJSONArray("comparisons")?:return false
+        val pair=(0 until pairs.length()).map(pairs::getJSONObject).singleOrNull{it.optString("key")==key}?:return false
+        if(pair.has("answeredBy") || pair.getString("id")!=source.optString("id") ||
+            pair.getString("revision")!=source.optString("revision") ||
+            pair.getString("id")!=receipt.optString("interaction") || pair.getString("revision")!=receipt.optString("revision"))return false
+        val uid=receipt.optString("submissionUid")
+        if(runCatching{java.util.UUID.fromString(uid).toString()}.getOrNull()!=uid || rows.any{it.optString("uid")==uid})return false
+        val images=receipt.optJSONArray("images")?:return false
+        if(images.length()!=2 || !receipt.has("selected"))return false
+        val sides=listOf("a","b").map{source.optJSONObject(it)?:return false}
+        for((i,side) in sides.withIndex()){
+            val image=images.optJSONObject(i)?:return false
+            if(side.optString("id")!=image.optString("id") || side.optString("version")!=image.optString("version") ||
+                side.optString("reference")!=image.optString("ref"))return false
+        }
+        val number=if(receipt.isNull("selected"))0 else sides.indexOfFirst{it.optString("id")==receipt.optString("selected")}+1
+        if(number==0 && !receipt.isNull("selected"))return false
+        val label=if(number==0)MatsuText.neither(zh) else sides[number-1].optString("label").take(240).dropLastWhile{it.isHighSurrogate()}
+        if(label.isBlank())return false
+        fun short(value:String)=value.take(90).dropLastWhile{it.isHighSurrogate()}
+        val snapshot=JSONObject().put("question",short(pair.getString("prompt")))
+            .put("numbers",JSONArray(listOf(number))).put("labels",JSONArray(listOf(short(label)))).toString()
+        val row=JSONObject().put("uid",uid).put("sent",now).put("core","queued").put("input",label)
+            .put("sourceUid",owner).put("preferenceProject",project).put("generatedInput",true)
+            .put("responseType","comparison").put("responseTo",key).put("choiceSnapshot",snapshot)
+            .put("comparisonReceipt",JSONObject(receipt.toString()))
+        pair.put("answeredBy",uid).put("answer",label)
+        history.put(row)
+        return true
+    }
+
     // A date change alone is not news. Follow up on an unanswered, project-bound result once.
     data class ReturnTopic(val id:String,val request:String,val result:String) {
         fun instructions(style:String)=
@@ -182,7 +245,7 @@ internal object MatsumotoDialogue {
         val last=history.optJSONObject(history.length()-1)?:return null
         val event=last.optJSONObject("event")?:return null
         if(project.isBlank() || event.optString("status") !in setOf("Completed","Answered","Draft saved","Activated","Exported") || last.optString("core")!="done" ||
-            last.has("interaction") || last.has("opening"))return null
+            last.has("interaction") || last.has("comparisons") || last.has("opening"))return null
         val stamp=last.optLong("answered")
         fun day(t:Long)=java.time.Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
         if(stamp<=0 || stamp>now || now-stamp !in 6*3600000L..72*3600000L || day(stamp)==day(now))return null

@@ -298,6 +298,7 @@ internal object MatsumotoRoom:SideRoom {
                 if(state=="done" || state=="cancelled")update(id){row->
                     if(row.optString("core")=="interrupted"){
                         ReplyParts.merge(row,r,System.currentTimeMillis())
+                        MatsumotoDialogue.attachComparisons(row,r.optJSONArray("comparisons"))
                         row.put("core",state).put("reply",r.optString("text"))
                     }
                 }
@@ -376,6 +377,7 @@ internal object MatsumotoRoom:SideRoom {
                         if(previous.isBlank() || phase!="active" || state!="active" || appended){
                             check(update(uid){
                                 it.put("thread",receipt.getString("thread")).put("job",receipt.getString("job")).put("core",state)
+                                if(state=="done")MatsumotoDialogue.attachComparisons(it,receipt.optJSONArray("comparisons"))
                                 if(appended){
                                     val now=System.currentTimeMillis()
                                     ReplyParts.merge(it,receipt,now)
@@ -439,6 +441,46 @@ internal object MatsumotoRoom:SideRoom {
                 MatsuData(host,zh,if(messages.length()>0 && !hasPending && !blocked && shares.length()==0 && !picking && picked==null){ { page.dismiss();confirm=true } }else null)
             }
         }
+        var comparison by androidx.compose.runtime.saveable.rememberSaveable(room){mutableStateOf("")}
+        val timeline=remember(messages){MatsumotoDialogue.timeline(messages)}
+        if(comparison.isNotEmpty()){
+            val entry=timeline.singleOrNull{it.comparison!=null && it.id==comparison}
+            val pair=entry?.comparison
+            if(entry!=null && pair!=null && !pair.has("answeredBy")){
+                val owner=entry.message.getString("uid")
+                val pairId=pair.getString("id")
+                val revision=pair.getString("revision")
+                val origin=room
+                fun close(){comparison=""}
+                var loaded by remember(entry.id){mutableStateOf(false)}
+                var source by remember(entry.id){mutableStateOf<JSONObject?>(null)}
+                LaunchedEffect(entry.id){
+                    try{
+                        val saved=port.readComparisons(origin,owner)
+                        source=(0 until saved.length()).asSequence().map(saved::getJSONObject)
+                            .filter{it.optString("sourceUid")==owner}.mapNotNull{it.optJSONObject("source")}
+                            .singleOrNull{it.optString("id")==pairId && it.optString("revision")==revision}
+                    }catch(c:CancellationException){throw c}
+                    catch(_:Exception){source=null}
+                    loaded=true
+                }
+                val bound=source
+                when{
+                    !loaded->LinearProgressIndicator(Modifier.fillMaxWidth())
+                    bound==null->LaunchedEffect(entry.id){note=MatsuText.invalid_activity(zh);close()}
+                    else->port.ComparisonDetail(origin,pairId,revision,{receipt->
+                        if(room==origin && port.current() && comparison==entry.id){
+                            val list=JSONArray(messages.toString())
+                            if(!MatsumotoDialogue.acceptComparison(list,project,owner,entry.id,bound,
+                                    receipt,zh,System.currentTimeMillis()))note=MatsuText.invalid_activity(zh)
+                            else if(persist(list))follow=true
+                            close()
+                        }
+                    },::close)
+                }
+                return
+            }else LaunchedEffect(comparison){comparison=""}
+        }
         Column(Modifier.fillMaxSize().background(MatsuTone.paper).imePadding(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 if(messages.length()==0){
@@ -474,9 +516,26 @@ internal object MatsumotoRoom:SideRoom {
                     }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
                     dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
                 val currentQuestion=MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
-                for(entry in MatsumotoDialogue.timeline(messages))key(entry.id){
+                for(entry in timeline)key(entry.id){
                     val m=entry.message
-                    if(entry.input){
+                    val pair=entry.comparison
+                    if(pair!=null){
+                        val chosen=pair.has("answeredBy")
+                        val title=MatsuText.compare_alternatives(zh)
+                        val shape=RoundedCornerShape(16.dp)
+                        Row(Modifier.padding(start=46.dp,end=12.dp).fillMaxWidth().clip(shape)
+                            .border(1.dp,MatsuTone.line,shape).clickable(enabled=!chosen){
+                                focus.clearFocus()
+                                comparison=entry.id
+                            }.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                                Text(pair.getString("prompt"),color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                Text(if(chosen)MatsuText.previous_answer(zh,pair.getString("answer")) else title,
+                                    color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                            }
+                            if(!chosen)Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
+                        }
+                    }else if(entry.input){
                     m.optJSONObject("shared")?.let{meta->
                         if(m.optString("job").isNotBlank() && (meta.optJSONArray("files")?.length()?:0)>0)
                             port.SentAttachments(room,m.getString("uid"),zh)
