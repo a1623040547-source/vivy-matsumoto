@@ -8,7 +8,7 @@ Open Matsumoto from the sidebar in a compatible build with a configured connecti
 
 The device conversation follows you across Vivy chats. The first launch adopts only the selected legacy chat. Project choices remain scoped separately. Controlled Android tests covered two local projects and process recovery. Live routing accuracy, arbitrary references and always-on execution remain unverified.
 
-New local profiles learn by default. Explicit pauses survive upgrades. Reply styles keep revision history. Verbatim excerpts require the separate Project notes switch (off by default). Switching it off pauses access. Removing a note clears its revisions. Recall joins recent turns and task receipts within the active project. It cannot open arbitrary host threads. Unversioned legacy styles, optional comparisons and measured checks expire within 90 days. Comparisons never set a standing style. Restores stay paused. Sharing from other apps requires its own permission. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
+New local profiles learn by default. Explicit pauses survive upgrades. Reply styles and typed preferences for units, time format and layout retain revision history without copying messages. Project values override personal defaults. Verbatim excerpts require the separate Project notes switch (off by default). Switching it off pauses access. Removing a note clears its revisions. Recall joins recent observations in the active project. work_refs pages completed assignment IDs for task_status in this room. Older chat text requires host history support. Unversioned legacy styles, optional comparisons and measured checks expire within 90 days. Comparisons never set a standing style. Restores stay paused. Sharing from other apps requires its own permission. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
 
 ## Development
 
@@ -34,12 +34,13 @@ for suite in QuantityTest MatsuModelTest HeartseedTest SplitTest PracticeTest Pr
 do
   java -cp "$classes:$JSON_JAR" app.vivy.android.$suite || exit 1
 done
-kotlinc -cp "$classes:$JSON_JAR" application/skills/matsumoto/native/{MatsuText,StyleHistory,ProjectEvidence}.kt \
-  integration/android/{MatsumotoDialogue,MatsumotoItems}.kt tests/{CoreConversationTest,MemoryReplay}.kt -d "$classes/tests.jar"
+kotlinc -cp "$classes:$JSON_JAR" application/skills/matsumoto/native/{MatsuText,StyleHistory,ProjectEvidence,PreferenceIndex,WorkReferences}.kt \
+  integration/android/{MatsumotoDialogue,MatsumotoItems}.kt tests/{CoreConversationTest,MemoryReplay,ProfileReplay}.kt -d "$classes/tests.jar"
 kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.CoreConversationTestKt
 for phase in write reopen
 do
   kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.MemoryReplayKt "$phase" "$classes/profile.json" || exit 1
+  kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.ProfileReplayKt "$phase" "$classes/work.json" || exit 1
 done
 ```
 

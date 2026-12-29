@@ -136,10 +136,15 @@ internal object MatsumotoRoom:SideRoom {
             val event=list.optJSONObject(list.length()-1)?.optJSONObject("event")
             val owner=event?.let{e->(0 until list.length()).asSequence().map(list::getJSONObject)
                 .firstOrNull{it.optString("uid")==e.optString("sourceUid")}?.optString("preferenceProject")}
-            if(!MatsumotoDialogue.trimWindow(list)){note=MatsuText.queue_full(zh);return false}
-            val e=prefs.edit().putString(key,list.toString())
-            if(event!=null && !owner.isNullOrBlank()){
-                WorkReferences.append(room,owner,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
+            val e=prefs.edit()
+            val trimmed=MatsumotoDialogue.trimWindow(list){row->
+                WorkReferences.retire(room,row){k,v->e.putString(k,v)}
+            }
+            if(!trimmed){note=MatsuText.queue_full(zh);return false}
+            e.putString(key,list.toString())
+            if(event!=null){
+                val bound=owner?:WorkReferences.owner(room,event){prefs.getString(it,null)}
+                if(!bound.isNullOrBlank())WorkReferences.append(room,bound,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
             }
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)

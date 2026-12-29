@@ -1979,10 +1979,10 @@ index 0000000000000000000000000000000000000000..7a00ee659b9965334e4cf9dfb4923a91
 +}
 diff --git a/application/skills/matsumoto/native/WorkReferences.kt b/application/skills/matsumoto/native/WorkReferences.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b7a01244ace739e8479684fa86bab00e4fce8c5
+index 0000000000000000000000000000000000000000..7b8442ba255af6e54079f1a77a442ca8b2e0d445
 --- /dev/null
 +++ b/application/skills/matsumoto/native/WorkReferences.kt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,51 @@
 +package app.vivy.android
 +
 +import org.json.JSONObject
@@ -1990,6 +1990,19 @@ index 0000000000000000000000000000000000000000..9b7a01244ace739e8479684fa86bab00
 +/** A room-local directory of completed assignment references. Core owns goals and live status. */
 +internal object WorkReferences {
 +    private fun prefix(room:String,project:String)="refs.$room.${project.length}:$project."
++    // A completed foreground turn may still have several outstanding assignments.
++    // Bind its origin to the original project while evicting the UI row.
++    private fun origin(room:String,uid:String)="refs.$room.origin.$uid"
++    fun retire(room:String,row:JSONObject,write:(String,String)->Unit){
++        val project=row.optString("preferenceProject")
++        val uid=row.optString("uid")
++        if(room.isNotBlank() && uid.isNotBlank() && project.isNotBlank() &&
++            !row.has("event") && !row.has("scheduled") && row.optString("job").isNotBlank())
++            write(origin(room,uid),project)
++    }
++    fun owner(room:String,event:JSONObject,read:(String)->String?):String? =
++        read(origin(room,event.getString("sourceUid")))
++
 +    fun append(room:String,project:String,event:JSONObject,read:(String)->String?,write:(String,String)->Unit){
 +        if(project.isBlank() || room.isBlank())return
 +        val key=prefix(room,project)

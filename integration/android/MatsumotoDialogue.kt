@@ -26,11 +26,12 @@ internal object MatsumotoDialogue {
 
     // A long turn can outlive the recent UI window. Never evict a pending
     // origin or reject a new message just because the oldest turn is active.
-    fun trimWindow(rows:JSONArray):Boolean {
+    fun trimWindow(rows:JSONArray,retire:(JSONObject)->Unit={}):Boolean {
         while(rows.length()>64){
             val i=(0 until rows.length()-1).firstOrNull{
                 rows.getJSONObject(it).optString("core") !in setOf("active","queued","retry")
             }?:return false
+            retire(rows.getJSONObject(i))
             rows.remove(i)
         }
         return true

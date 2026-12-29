@@ -1,0 +1,73 @@
+package app.vivy.android
+
+import java.io.File
+import org.json.*
+
+/** Two runs use the same disk image, with different project and thread selections. */
+fun main(args:Array<String>){
+    val file=File(args[1])
+    val disk=if(args[0]=="write")JSONObject() else JSONObject(file.readText())
+    val common=disk.optJSONObject("personal")?:JSONObject()
+    val local=MatsuModel.load(disk.optString("local","{}"))
+    val day=86400000L
+    fun row(i:Int,v:String)=JSONObject().put("preferenceProject","draft").put("uid","u$i")
+        .put("sent",day*i).put("input","I use $v for everyday distances.")
+    fun learn(i:Int,value:String,profile:JSONObject=common,message:JSONObject=row(i,value)){
+        val before=profile.optJSONObject("preferences")?.let{JSONObject(it.toString())}
+        PreferenceIndex.change(profile,local,JSONArray().put(message),"draft","u$i",
+            JSONObject().put("field","units").put("value",value).put("quote",value),day*i)
+        PreferenceIndex.archive(if(profile===common)"common" else "draft",before,profile.optJSONObject("preferences")){k,v->disk.put(k,v)}
+    }
+    fun append(p:String,day:Int){
+        WorkReferences.append("main",p,JSONObject().put("job","$p-$day").put("sourceUid","$p-$day-source")
+            .put("status","Completed").put("goal","NEVER_COPY_ME"),{disk.optString(it).ifEmpty{null}}){k,v->disk.put(k,v)}
+    }
+    fun find(p:String,job:String="",before:Int=0,room:String="main")=
+        WorkReferences.lookup(room,p,job,before){disk.optString(it).ifEmpty{null}}
+    if(args[0]=="write"){
+        learn(1,"imperial")
+        learn(12,"metric")
+        learn(15,"imperial",local)
+        for(i in 1..300)for(p in listOf("draft","draft2")){append(p,i);append(p,i)}
+        val rows=JSONArray()
+        repeat(65){i->rows.put(row(i,"metric").put("core","done").put("job","turn-$i"))}
+        check(MatsumotoDialogue.trimWindow(rows){v->WorkReferences.retire("main",v){k,p->disk.put(k,p)}})
+        check(!disk.toString().contains("everyday distances"))
+        disk.put("personal",common).put("local",local.toString())
+        check("everyday distances" !in disk.toString() && "NEVER_COPY_ME" !in disk.toString())
+        file.writeText(disk.toString())
+        println("600 assignment references plus typed settings: ${file.length()} bytes")
+        return
+    }
+    val late=JSONObject().put("sourceUid","u0").put("job","late")
+    fun resolve(room:String)=WorkReferences.owner(room,late){disk.optString(it).ifEmpty{null}}
+    check(resolve("main")=="draft" && resolve("other")==null)
+    WorkReferences.append("main",resolve("main")!!,late,{disk.optString(it).ifEmpty{null}}){k,v->disk.put(k,v)}
+    check(find("draft2","late").getJSONArray("references").length()==0)
+    fun units(p:JSONObject)=PreferenceIndex.effective(p,common).getJSONObject("units").getString("value")
+    check(units(local)=="imperial" && units(MatsuModel.load("{}"))=="metric")
+    check(JSONObject(disk.getString(PreferenceIndex.key("common","units",1))).getString("source")=="u1")
+    check(runCatching{learn(8,"imperial")}.isFailure)
+    for(flag in listOf("generatedInput","shared","event","scheduled","shareId"))
+        check(runCatching{learn(250,"metric",local,row(250,"metric").put(flag,true))}.isFailure)
+    local.put("enabled",false)
+    check(PreferenceIndex.effective(local,common).length()==0 && runCatching{learn(301,"imperial")}.isFailure)
+    local.put("enabled",true)
+    learn(302,"forget",local)
+    check(units(local)=="metric")
+    learn(303,"forget")
+    check(!disk.has(PreferenceIndex.key("common","units",1)))
+    var before=0
+    val jobs=mutableSetOf<String>()
+    do{
+        val page=find("draft",before=before)
+        val rows=page.getJSONArray("references")
+        for(i in 0 until rows.length())check(jobs.add(rows.getJSONObject(i).getString("job")))
+        before=page.optInt("before")
+    }while(before>0)
+    check(jobs.size==301 && jobs.remove("late") && jobs.all{it.startsWith("draft-")})
+    check(find("draft","draft-1").getJSONArray("references").length()==1)
+    check(find("draft","draft2-1").getJSONArray("references").length()==0)
+    check(find("draft","draft-1",room="other").getJSONArray("references").length()==0)
+    println("300/300 paged, oldest exact hit, cross-room and cross-project rejected, typed precedence, correction, pause, forget passed")
+}
