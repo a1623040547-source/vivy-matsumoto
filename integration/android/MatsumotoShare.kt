@@ -42,7 +42,7 @@ internal object ShareDrafts {
 
 @Composable internal fun ShareStrip(item:JSONObject,zh:Boolean,discard:(()->Unit)?=null){
     val files=item.getJSONArray("files")
-    val source=item.optString("source").takeUnless{it=="null"}.orEmpty()
+    val source=if(item.optString("source")=="android.share")"Android" else ""
     Row(Modifier.fillMaxWidth().padding(start=12.dp),verticalAlignment=Alignment.CenterVertically){
         Glyph(if(files.length()>0)"file" else "share",MatsuTone.muted,Modifier.size(18.dp))
         Column(Modifier.weight(1f).padding(horizontal=10.dp,vertical=6.dp)){
