@@ -461,7 +461,7 @@ internal object MatsumotoRoom:SideRoom {
         if(comparison.isNotEmpty()){
             val entry=timeline.singleOrNull{it.comparison!=null && it.id==comparison}
             val pair=entry?.comparison
-            if(entry!=null && pair!=null && !pair.has("answeredBy")){
+            if(entry!=null && pair!=null){
                 val owner=entry.message.getString("uid")
                 val pairId=pair.getString("id")
                 val revision=pair.getString("revision")
@@ -483,6 +483,8 @@ internal object MatsumotoRoom:SideRoom {
                 when{
                     !loaded->LinearProgressIndicator(Modifier.fillMaxWidth())
                     bound==null->LaunchedEffect(entry.id){note=MatsuText.invalid_activity(zh);close()}
+                    pair.has("answeredBy")->port.ComparisonDetail(origin,pairId,revision,null,::close,
+                        MatsuText.previous_answer(zh,pair.getString("answer")))
                     else->port.ComparisonDetail(origin,pairId,revision,{receipt->
                         if(room==origin && port.current() && comparison==entry.id){
                             val list=MatsumotoDialogue.editWindow(messages,owner)
@@ -540,7 +542,7 @@ internal object MatsumotoRoom:SideRoom {
                         val title=MatsuText.compare_alternatives(zh)
                         val shape=RoundedCornerShape(16.dp)
                         Row(Modifier.padding(start=46.dp,end=12.dp).fillMaxWidth().clip(shape)
-                            .border(1.dp,MatsuTone.line,shape).clickable(enabled=!chosen){
+                            .border(1.dp,MatsuTone.line,shape).clickable{
                                 focus.clearFocus()
                                 comparison=entry.id
                             }.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
@@ -549,7 +551,7 @@ internal object MatsumotoRoom:SideRoom {
                                 if(!adjacent)Text(if(chosen)MatsuText.previous_answer(zh,pair.getString("answer")) else title,
                                     color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                             }
-                            if(!chosen)Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
+                            Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
                         }
                     }else if(entry.input){
                     m.optJSONObject("shared")?.let{meta->
