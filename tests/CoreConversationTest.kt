@@ -5,6 +5,28 @@ import org.json.JSONObject
 fun main(){
     fun turn(id:String,phase:String="queued")=JSONObject().put("uid",id).put("core",phase)
     run {
+        val record=turn("flow","active").put("sent",100L).put("job","agent")
+        val log=org.json.JSONArray().put(record)
+        val draft=MatsumotoDialogue.timeline(log).last().id
+        val part=JSONObject().put("id","agent/comment:0").put("text","Checking the originals.")
+        val update=JSONObject().put("job","agent").put("sourceUid","flow").put("parts",org.json.JSONArray().put(part))
+        MatsumotoDialogue.acceptOutput(record,update,125L)
+        val published=MatsumotoDialogue.timeline(log)[1]
+        check(published.id==draft && published.time==125L)
+        check(published.message.optLong("sent")==100L && published.message.optString("job")=="agent")
+        record.put("core","done").put("answered",150L)
+        MatsumotoDialogue.acceptOutput(record,update.put("text","""Two possibilities.
+@interaction ["choice","How should it open?","Gallery","Map"]"""),150L)
+        RoomInteraction.finish(record)
+        val restored=MatsumotoDialogue.timeline(org.json.JSONArray(log.toString()))
+        check(restored.map{it.id}.distinct().size==4 && restored.size==4)
+        check(restored[1].message.getString("reply")=="Checking the originals.")
+        check(restored[2].message.getString("reply")=="Two possibilities." && restored.last().card!=null)
+        record.remove("interaction")
+        record.remove("reply")
+        check(MatsumotoDialogue.timeline(log).size==2)
+    }
+    run {
         fun row(name:String,start:Long,end:Long)=turn(name,"done").put("sent",start)
             .put("answered",end).put("reply",name)
         val old=row("past",900,901).put("opening",true)
