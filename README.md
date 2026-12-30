@@ -33,6 +33,7 @@ node tests/fieldkit.mjs
 node tests/ordering.mjs
 # JSON_JAR points to an org.json implementation. Use a temporary class directory.
 classes=$(mktemp -d)
+JSON_JAR="$JSON_JAR" bash tests/restore-crash.sh
 javac -cp "$JSON_JAR" -d "$classes" application/skills/matsumoto/native/*.java application/skills/matsumoto/skills/matsu_proof/native/Quantity.java tests/*.java
 for suite in QuantityTest MatsuModelTest HeartseedTest SplitTest PracticeTest PracticeMethodTest ReplyPartsTest
 do
