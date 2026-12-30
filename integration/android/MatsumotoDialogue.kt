@@ -4,8 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object MatsumotoDialogue {
+    data class Delivery(val origin:String,val job:String,val state:String)
     data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long,val card:JSONObject?=null,
-                     val comparison:JSONObject?=null,val deliverySource:String?=null)
+                     val comparison:JSONObject?=null,val delivery:Delivery?=null)
     // Keep the summary when another message intervenes or the response has left the window.
     fun Entry.answeredImmediatelyBy(next:Entry?):Boolean {
         val answer=(card?:comparison)?.optString("answeredBy")?.takeIf{it.isNotBlank()}?:return false
@@ -64,8 +65,10 @@ internal object MatsumotoDialogue {
                 val pair=pairs!!.getJSONObject(j)
                 rows.add(Entry(pair.getString("key"),m,false,at,comparison=pair))
             }
-            if(m.has("job") && m.optString("core")=="done" && rows.size>first && !rows.last().input)
-                rows[rows.lastIndex]=rows.last().copy(deliverySource=id)
+            // Files may already have been delivered when the final response breaks.
+            if(m.optString("job").isNotBlank() && m.optString("core") in setOf("done","interrupted","cancelled") &&
+                rows.size>first && !rows.last().input)
+                rows[rows.lastIndex]=rows.last().copy(delivery=Delivery(id,m.getString("job"),m.getString("core")))
         }
         return rows.sortedBy{it.time}
     }

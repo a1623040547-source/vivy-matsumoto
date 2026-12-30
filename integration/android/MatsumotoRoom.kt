@@ -536,7 +536,9 @@ internal object MatsumotoRoom:SideRoom {
                 for((index,entry) in timeline.withIndex())key(entry.id){
                     val adjacent=with(MatsumotoDialogue){entry.answeredImmediatelyBy(timeline.getOrNull(index+1))}
                     val m=entry.message
-                    entry.deliverySource?.let { port.DeliveredDocuments(room,it,zh) }
+                    entry.delivery?.let { delivery ->
+                        key(delivery) { port.DeliveredDocuments(room,delivery.origin,zh) }
+                    }
                     val pair=entry.comparison
                     if(pair!=null){
                         val chosen=pair.has("answeredBy")

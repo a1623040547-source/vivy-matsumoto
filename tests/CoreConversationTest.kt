@@ -11,6 +11,7 @@ fun main(){
         val part=JSONObject().put("id","agent/comment:0").put("text","Checking the originals.")
         val update=JSONObject().put("job","agent").put("sourceUid","flow").put("parts",org.json.JSONArray().put(part))
         MatsumotoDialogue.acceptOutput(record,update,125L)
+        check(MatsumotoDialogue.timeline(log).none{it.delivery!=null})
         val published=MatsumotoDialogue.timeline(log)[1]
         check(published.id==draft && published.time==125L)
         check(published.message.optLong("sent")==100L && published.message.optString("job")=="agent")
@@ -22,13 +23,17 @@ fun main(){
         check(restored.map{it.id}.distinct().size==4 && restored.size==4)
         check(restored[1].message.getString("reply")=="Checking the originals.")
         check(restored[2].message.getString("reply")=="Two possibilities." && restored.last().card!=null)
-        check(restored.mapNotNull{it.deliverySource}==listOf("flow"))
+        check(restored.mapNotNull{it.delivery?.origin}==listOf("flow"))
+        record.put("core","interrupted")
+        val failed=MatsumotoDialogue.timeline(log).single{it.delivery!=null}
+        check(failed.id==restored.last().id && failed.delivery!=restored.last().delivery)
+        record.put("core","done")
         record.remove("reply")
-        check(MatsumotoDialogue.timeline(log).single{it.deliverySource=="flow"}.card!=null)
+        check(MatsumotoDialogue.timeline(log).single{it.delivery?.origin=="flow"}.card!=null)
         record.remove("interaction")
         record.remove("reply")
         check(MatsumotoDialogue.timeline(log).size==2)
-        check(MatsumotoDialogue.timeline(log).single{it.deliverySource=="flow"}.id==published.id)
+        check(MatsumotoDialogue.timeline(log).single{it.delivery?.origin=="flow"}.id==published.id)
     }
     run {
         fun row(name:String,start:Long,end:Long)=turn(name,"done").put("sent",start)
