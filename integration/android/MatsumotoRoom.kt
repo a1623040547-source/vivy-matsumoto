@@ -543,7 +543,7 @@ internal object MatsumotoRoom:SideRoom {
                         focus.clearFocus()
                         val shown=(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()
                         val opened=room
-                        host.pages.open(MatsuText.earlier(zh)){ EarlierMessages(port,opened,shown,zh) }
+                        host.pages.open(MatsuText.earlier(zh),scroll=false){ EarlierMessages(port,opened,shown,zh) }
                     }){Text(MatsuText.earlier(zh),color=MatsuTone.muted)}
                 }
                 if(messages.length()==0){
@@ -906,7 +906,7 @@ internal object MatsumotoRoom:SideRoom {
             catch(_:Exception){failed=true}
         }
         val rows=page
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement=Arrangement.spacedBy(12.dp)){
             if(failed)TextButton(onClick={attempt++}){Text(MatsuText.retry(zh))}
             else if(rows==null)LinearProgressIndicator(Modifier.fillMaxWidth())
