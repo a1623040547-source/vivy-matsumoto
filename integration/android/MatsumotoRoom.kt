@@ -620,6 +620,9 @@ internal object MatsumotoRoom:SideRoom {
                         Column(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)
                             .background(MatsuTone.soft,userShape).padding(horizontal=10.dp,vertical=4.dp),
                             horizontalAlignment=Alignment.End){
+                            val count=shared.getJSONArray("files").length()
+                            if(count>1)Text(MatsuText.file_count(zh,count.toString()),Modifier.padding(top=6.dp,end=4.dp),
+                                fontSize=13.sp,color=MatsuTone.muted)
                             if(m.optString("job").isNotBlank())
                                 port.SentAttachments(room,m.getString("uid"),zh){ ShareStrip(shared,zh) }
                             else ShareStrip(shared,zh)
@@ -912,7 +915,11 @@ internal object MatsumotoRoom:SideRoom {
 @Composable private fun ColumnScope.ReplyStatus(context:String,status:String,action:(@Composable ()->Unit)?=null){
     Column(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp),
         horizontalAlignment=Alignment.End){
-        if(context.isNotBlank())Text(context,fontSize=14.sp,color=MatsuTone.ink,maxLines=1,overflow=TextOverflow.Ellipsis)
+        if(context.isNotBlank())Row(verticalAlignment=Alignment.CenterVertically){
+            Text(context,Modifier.weight(1f,fill=false),fontSize=14.sp,color=MatsuTone.ink,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Spacer(Modifier.width(6.dp))
+            Box(Modifier.width(2.dp).height(16.dp).background(MatsuTone.muted))
+        }
         if(action==null)Text(status,color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
         else Row(verticalAlignment=Alignment.CenterVertically){
             Text(status,Modifier.weight(1f,fill=false),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)

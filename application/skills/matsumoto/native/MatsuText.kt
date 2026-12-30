@@ -103,6 +103,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     edit_unsent("Edit unsent message","编辑未发出的消息"),
     keep_draft("Send or clear your new draft before editing the earlier message.","请先发送或清空当前草稿，再编辑之前的消息。"),
     inspect_files("Please review the attachments.","请查看附件。"),
+    file_count("%s files","%s 个文件"),
     files("Shared files","分享的文件"),
     interrupted("Reply interrupted","回复已中断"),
     connect_model("Connect a model","连接模型"),

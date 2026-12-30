@@ -781,10 +781,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..14765a7bad349f0faa8b5d962b782547bbdce309
+index 0000000000000000000000000000000000000000..7c17279dbaa9d590b64a92dc10128a54ceaf4cb3
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,159 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -890,6 +890,7 @@ index 0000000000000000000000000000000000000000..14765a7bad349f0faa8b5d962b782547
 +    edit_unsent("Edit unsent message","编辑未发出的消息"),
 +    keep_draft("Send or clear your new draft before editing the earlier message.","请先发送或清空当前草稿，再编辑之前的消息。"),
 +    inspect_files("Please review the attachments.","请查看附件。"),
++    file_count("%s files","%s 个文件"),
 +    files("Shared files","分享的文件"),
 +    interrupted("Reply interrupted","回复已中断"),
 +    connect_model("Connect a model","连接模型"),
