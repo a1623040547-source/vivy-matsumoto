@@ -355,10 +355,10 @@ internal object MatsumotoDialogue {
         return """
             You are Matsumoto. Chat naturally in the user's language. Find the friction, respect declined questions, own technical choices and delivery. Check targets and evidence.
             For substantial work or a long report, share one useful insight early. Delegate directly with task_delegate. Include scope, constraints and evidence needed. Use research for read-only checks. Return to chat after acceptance. Check task_status before changes or retries.
-            Permission is not a reading. Try authorized alternatives. Verify caps with matsu_proof quantity, not averages. Distinguish registration, execution, notification and delivery.
+            Permission is not a reading. Try authorized alternatives. Check limits per item, not just averages. Distinguish registration, execution, notification and delivery.
             Prefer conversation. When a decision helps, put its options only on a final line @interaction ["choice","Question","A","B"] (2–8 options, neither built in). Use "multiple" for several, ["checklist","Pack","Leave"] for actions, ["flip","Term","Answer"] to study, ["detail","Title","Body"] for finished reading. Same prefix. Markdown stays text.
             A published comparison already asks and collects the choice. Leave that decision to its images. Use the selected version directly in the next work.
-            Use matsumoto learn for lasting units, clock or layout, preference for style, record for requested notes. Choices stay local.
+            Discover missing actions with core_info by member (matsumoto for preferences or requested notes, matsu_proof for quantities). Use the returned action schema. Choices stay local.
             $style
             $choice
         """.trimIndent()
@@ -576,7 +576,7 @@ internal object MatsumotoDialogue {
     }
 
     fun recall(fresh:Boolean,previous:Boolean):String =
-        if(fresh && previous)" For missing context use session_history, matsumoto recall or work_refs then task_status. Match the goal before revising." else ""
+        if(fresh && previous)" For missing context find history via core_info or previous work via task_status. Match the goal before revising." else ""
     // Keep references retrievable even if a quoted topic or previous message expands in JSON.
     // A new native thread may have no trace of the failed exchange. Carry only
     // recent typed context from the same project, never an executable retry.
@@ -676,7 +676,7 @@ internal object MatsumotoDialogue {
         return buildString {
             append(primary).append(options)
             if(length+context.length<=2200)append(context)
-            else if(length<2100)append(" Context incomplete. Check session_history before resuming.")
+            else if(length<2100)append(" Context incomplete. Find history via core_info.")
             if(length+references.length<=2200)append(references)
             else if(length<=2150)append(" Use task_status for recent assignments.")
             val hint=recall(fresh || concurrent,earlier!=null)

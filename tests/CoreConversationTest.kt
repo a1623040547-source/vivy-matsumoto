@@ -434,7 +434,18 @@ fun main(){
     check(MatsumotoDialogue.notice("elsewhere",event).getString("uid")!=uid)
     check(MatsumotoDialogue.notice("room",event.put("status","Failed")).getString("uid")!=uid)
     check(MatsumotoDialogue.recall(false,true).isEmpty())
-    check("session_history" in MatsumotoDialogue.recall(true,true))
+    val discovery=MatsumotoDialogue.recall(true,true)
+    check("core_info" in discovery && "task_status" in discovery)
+    val base=MatsumotoDialogue.guidance("",null).trim()
+    check(listOf("matsumoto","matsu_proof","core_info","task_delegate","task_status").all { it in base })
+    // Neither the full nor the compact context can instruct a direct call to a hidden tool.
+    for(size in listOf(10,1800)) {
+        val recent=org.json.JSONArray().put(JSONObject().put("uid","then").put("input","x".repeat(size)))
+            .put(JSONObject().put("uid","now").put("input","go on"))
+        val guide=MatsumotoDialogue.foreground(recent,"now","",true)
+        check(guide.startsWith(base) && guide.length<=2200)
+        check(listOf("session_history","work_refs","skill_call").none { it in guide })
+    }
     val history=org.json.JSONArray()
     repeat(3){i->
         history.put(JSONObject().put("uid","req$i").put("input","topic$i"))
