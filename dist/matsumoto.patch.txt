@@ -781,10 +781,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..625d4c23880c7fa7ceca0603d29754ff61e77278
+index 0000000000000000000000000000000000000000..93df5979f26f570ae71f6313a3bc58f31c4473fe
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,151 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -863,6 +863,8 @@ index 0000000000000000000000000000000000000000..625d4c23880c7fa7ceca0603d29754ff
 +    draft_notes("Draft · Notes and limitations","草稿 · 查看说明和限制"),
 +    completed("Completed","全部完成"),
 +    checklist("Checklist","清单"),
++    remove_reference("Remove reference","移除引用"),
++    changed_reference("This file changed or is unavailable. Select it again to reply.","这份文件已更改或不可用，请重新选择后回复。"),
 +    clear_selection("Clear selection","清除选择"),
 +    neither("None of these","都不合适"),
 +    previous_answer("Earlier choice · %s","当时选择 · %s"),

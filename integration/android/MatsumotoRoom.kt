@@ -70,6 +70,19 @@ internal object MatsumotoRoom:SideRoom {
         var room by remember(key){mutableStateOf(prefs.getString(roomKey,null)?:UUID.randomUUID().toString().also{
             check(prefs.edit().putString(roomKey,it).commit())
         })}
+        val citeKey="$draftKey.citation"
+        var reference by remember(room){mutableStateOf(prefs.getString(citeKey,null)?.let{JSONObject(it)})}
+        fun cite(item:RoomDocument?):Boolean {
+            if(!port.current())return false
+            val selected=item?.let{
+                JSONObject().put("owner",it.owner).put("origin",it.uid).put("job",it.job)
+                    .put("thread",it.thread).put("seq",it.seq).put("delegated",it.delegated)
+                    .put("position",it.ref.position).put("stored",it.ref.stored).put("kind",it.ref.kind)
+            }
+            if(!prefs.edit().putString(citeKey,selected?.toString()).commit()){note=MatsuText.local_error(zh);return false}
+            reference=selected
+            return true
+        }
         // SessionLog hashes identifiers and queues metadata only. Never log labels or prompts.
         fun trace(row:JSONObject,stage:String,span:String=row.getString("uid"),count:Int=0,
                   job:String=row.optString("job"),status:String="ok"){
@@ -166,7 +179,7 @@ internal object MatsumotoRoom:SideRoom {
             e.putString(key,list.toString()).putBoolean(metKey,true)
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
-            if(clearDraft)e.remove(draftKey).remove(anchor)
+            if(clearDraft)e.remove(draftKey).remove(citeKey).remove(anchor)
             if(!e.commit()){note=MatsuText.local_error(zh);return false}
             if(list.length()>0){
                 val last=list.getJSONObject(list.length()-1)
@@ -183,7 +196,7 @@ internal object MatsumotoRoom:SideRoom {
             }
             if(remaining!=null)shares=remaining
             messages=list
-            if(clearDraft)input=""
+            if(clearDraft){input="";reference=null}
             return true
         }
         fun update(uid:String,change:(JSONObject)->Unit):Boolean {
@@ -213,7 +226,7 @@ internal object MatsumotoRoom:SideRoom {
             }
             if(!opened)note=MatsuText.connection_unavailable(zh)
         }
-        val draftQuestion=remember(messages,project,share){if(share==null)MatsumotoDialogue.latestInput(messages,project) else null}
+        val draftQuestion=remember(messages,project,share,reference){if(share==null && reference==null)MatsumotoDialogue.latestInput(messages,project) else null}
         val selection=remember(draftQuestion,zh){MatsumotoDialogue.pendingLabels(draftQuestion,zh)}
         fun send(){
             if(blocked || discarding || port.pickingAttachments(room))return
@@ -228,7 +241,8 @@ internal object MatsumotoRoom:SideRoom {
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             row.put("sent",System.currentTimeMillis()).put("preferenceProject",project)
             if(share==null){
-                MatsumotoDialogue.freezeChoices(messages,row)
+                if(reference!=null)row.put("citation",reference)
+                else MatsumotoDialogue.freezeChoices(messages,row)
                 if(input.isBlank())row.put("generatedInput",true)
             }
             val payload=share ?: files?.let{ShareDrafts.append(JSONArray(),it).getJSONObject(0)}
@@ -347,7 +361,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                         val phase=row.getString("core")
                         val event=row.optJSONObject("event")
-                        val bound=if(previous.isBlank() && row.has("shareId"))port.agentTurn(room,uid) else null
+                        val bound=if(previous.isBlank() && (row.has("shareId") || row.has("citation")))port.agentTurn(room,uid) else null
                         val reply=if(bound!=null)bound else if(phase=="active")port.agentTurn(room,uid)
                             else {
                                 val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
@@ -363,9 +377,22 @@ internal object MatsumotoRoom:SideRoom {
                                 // Only static role instructions belong in the system message.
                                 val base=if(event==null)MatsumotoDialogue.guidance("",null).trim() else ""
                                 val persona=base
-                                val context=MatsumotoDialogue.submissionContext(row,guidance.removePrefix(base).trim())
+                                // Resolve only the explicitly selected version. An admitted retry uses its original turn.
+                                val selected=if(previous.isBlank())row.optJSONObject("citation") else null
+                                val document=selected?.let{
+                                    RoomDocument(it.getString("owner"),it.getString("origin"),it.getString("job"),
+                                        it.getString("thread"),it.getInt("seq"),Attachments.Ref(it.getInt("position"),
+                                        it.getString("stored"),it.getString("kind")),it.getBoolean("delegated"))
+                                }
+                                val token=if(document==null)"" else try{ port.citation(room,document) }
+                                catch(c:CancellationException){throw c}
+                                catch(_:Exception){
+                                    if(port.current() && port.attachedHere())update(uid){it.put("core","interrupted").put("connectionIssue","citation")}
+                                    break
+                                }
+                                val context=MatsumotoDialogue.submissionContext(row,guidance.removePrefix(base).trim(),token)
                                 port.sendAgent(room,uid,goal,context,if(phase=="retry")previous else "",
-                                    event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona)
+                                    event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona,delivery=document)
                             }
                         // The event collector may have replaced this queued result during admission.
                         if(row.has("event") && waiting().none{it.optString("uid")==uid})break
@@ -522,7 +549,7 @@ internal object MatsumotoRoom:SideRoom {
                                     val fresh=UUID.randomUUID().toString()
                                     val remove=prefs.edit()
                                     prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
-                                    if(remove.putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).commit()){
+                                    if(remove.putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).remove(citeKey).commit()){
                                         messages=JSONArray();room=fresh;actions="";note=""
                                     }else note=MatsuText.clear_error(zh)
                                 }
@@ -536,9 +563,6 @@ internal object MatsumotoRoom:SideRoom {
                 for((index,entry) in timeline.withIndex())key(entry.id){
                     val adjacent=with(MatsumotoDialogue){entry.answeredImmediatelyBy(timeline.getOrNull(index+1))}
                     val m=entry.message
-                    entry.delivery?.let { delivery ->
-                        key(delivery) { port.DeliveredDocuments(room,delivery.origin,zh) }
-                    }
                     val pair=entry.comparison
                     if(pair!=null){
                         val chosen=pair.has("answeredBy")
@@ -557,6 +581,10 @@ internal object MatsumotoRoom:SideRoom {
                             Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
                         }
                     }else if(entry.input){
+                    m.optJSONObject("citation")?.let{
+                        Text(it.getString("kind").substringAfter(" · "),Modifier.align(Alignment.End).padding(end=12.dp),
+                            color=MatsuTone.muted,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    }
                     m.optJSONObject("shared")?.let{meta->
                         if(m.optString("job").isNotBlank() && (meta.optJSONArray("files")?.length()?:0)>0)
                             port.SentAttachments(room,m.getString("uid"),zh)
@@ -723,6 +751,7 @@ internal object MatsumotoRoom:SideRoom {
                     if(m.optString("core")=="interrupted" && !missing && MatsumotoDialogue.canContinue(m,project)){
                         val issue=m.optString("connectionIssue")
                         val explanation=when(issue){
+                            "citation"->MatsuText.changed_reference
                             "original_connection"->MatsuText.original_connection
                             "core_timeout"->MatsuText.local_timeout
                             "auth"->MatsuText.access_denied
@@ -750,6 +779,11 @@ internal object MatsumotoRoom:SideRoom {
                             }
                         }
                     }
+                    }
+                    entry.delivery?.let { delivery ->
+                        key(delivery) { port.DeliveredDocuments(room,delivery.origin,zh){item->
+                            if(share!=null || item.uid!=delivery.origin)false else cite(item)
+                        } }
                     }
                 }
             }
@@ -783,6 +817,14 @@ internal object MatsumotoRoom:SideRoom {
                 TextButton(onClick={loading=true;loadFailed=false;reload++}){Text(MatsuText.retry(zh),color=ink)}
             }
             if(!blocked && share==null && !transferring)port.AttachmentStrip(room,outgoing,zh,enabled=!picking)
+            if(share==null)reference?.let { item->
+                Row(Modifier.fillMaxWidth().padding(start=16.dp),verticalAlignment=Alignment.CenterVertically){
+                    Glyph("layers",MatsuTone.muted,Modifier.size(16.dp))
+                    Text(item.getString("kind").substringAfter(" · "),Modifier.weight(1f).padding(start=8.dp),
+                        color=ink,fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    MatsuAction("close",MatsuText.remove_reference(zh)){cite(null)}
+                }
+            }
             if(selection.isNotEmpty() && draftQuestion!=null){
                 Row(Modifier.fillMaxWidth().padding(start=16.dp),verticalAlignment=Alignment.CenterVertically){
                     Glyph("check",ink,Modifier.size(16.dp))

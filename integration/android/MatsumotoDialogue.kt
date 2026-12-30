@@ -293,7 +293,11 @@ internal object MatsumotoDialogue {
     }
 
     // Carry the decision on this submission only. Never repeat media or all past receipts.
-    fun submissionContext(row:JSONObject,guide:String):String {
+    fun submissionContext(row:JSONObject,guide:String,citation:String=""):String {
+        if(citation.isNotEmpty()){
+            require(row.has("citation") && !row.has("event") && !row.has("comparisonReceipt") && citation.length<=2200)
+            return if(citation.length+1+guide.length<=2200 && guide.isNotEmpty())citation+" "+guide else citation
+        }
         val receipt=row.optJSONObject("comparisonReceipt")?:return guide
         val choice=JSONObject().put("sourceUid",row.getString("sourceUid"))
             .put("interaction",receipt.getString("interaction")).put("revision",receipt.getString("revision"))

@@ -3,6 +3,16 @@ package app.vivy.android
 import org.json.JSONObject
 
 fun main(){
+    run {
+        val row=JSONObject().put("citation",JSONObject().put("kind","HTML · sample.html"))
+        val ref=JSONObject().put("replyToDelivery",JSONObject().put("position",6).put("version","v")).toString()
+        check(MatsumotoDialogue.submissionContext(row,"normal",ref)==ref+" normal")
+        check(MatsumotoDialogue.submissionContext(row,"x".repeat(2200),ref)==ref)
+        check(MatsumotoDialogue.submissionContext(row,"resume")=="resume")
+        for(other in listOf(JSONObject(),JSONObject(row.toString()).put("event",JSONObject()),
+            JSONObject(row.toString()).put("comparisonReceipt",JSONObject())))
+            check(runCatching{MatsumotoDialogue.submissionContext(other,"",ref)}.isFailure)
+    }
     fun turn(id:String,phase:String="queued")=JSONObject().put("uid",id).put("core",phase)
     run {
         val record=turn("flow","active").put("sent",100L).put("job","agent")
