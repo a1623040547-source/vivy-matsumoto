@@ -986,7 +986,7 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
         delay((deadline-System.currentTimeMillis()).coerceAtLeast(0L))
         late=true
     }
-    Text(if(late)MatsuText.longer_wait(zh) else MatsuText.usual_wait(zh,range.minutes()),
+    Text(if(late)MatsuText.longer_wait(zh) else if(range.includesServiceWait)MatsuText.service_wait(zh,range.minutes()) else MatsuText.usual_wait(zh,range.minutes()),
         Modifier.align(Alignment.End).padding(horizontal=4.dp),color=MatsuTone.muted,fontSize=13.sp,lineHeight=18.sp)
 }
 

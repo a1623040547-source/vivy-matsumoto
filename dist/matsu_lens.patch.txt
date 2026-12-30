@@ -69,10 +69,10 @@ index 0000000000000000000000000000000000000000..55bd02ea0edd841a8050937c2362c3b6
 +}
 diff --git a/application/skills/matsu_lens/native/Discovery.kt b/application/skills/matsu_lens/native/Discovery.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d871ee62ab97db53841d522a91d06bfcde4472a
+index 0000000000000000000000000000000000000000..fe0e2caa99ee5f744f8fc0b7c8379d50d2c1c2e3
 --- /dev/null
 +++ b/application/skills/matsu_lens/native/Discovery.kt
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,54 @@
 +package app.vivy.android
 +
 +import org.json.JSONObject
@@ -116,6 +116,12 @@ index 0000000000000000000000000000000000000000..8d871ee62ab97db53841d522a91d06bf
 +            .put("reviewerLimit",if(impact=="ordinary")0 else 1)
 +            .put("needsAuthorization",impact=="external")
 +            .put("repairLimit",if(route=="retain_current" || route=="revisit_need")0 else 2).put("basis","caller_supplied").put("autoPromote",false)
++        when(route){
++            "reuse_or_skill" -> plan.put("experiment","Replay existing inputs without re-entry. Compare effort and failures against today's workflow. Try an existing Routine before building a Skill.")
++            "reversible_sample" -> plan.put("experiment","Test the obstacle in the current setting with a disposable alternative. Do not assume the proposed format solves it.")
++            "local_application" -> plan.put("experiment","Prototype the repeated interaction. Check whether a reusable action already covers it before adding a persistent screen.")
++            "inspect_host_gap" -> plan.put("experiment","Probe the smallest missing capability and its failure case before proposing a host change.")
++        }
 +        if(route=="reusable_document" && impact!="ordinary")plan.put("proof","matsu_proof.readback")
 +        if(trial=="skipped")plan.put("feedback","No conclusion. Continue without asking again.")
 +        return plan

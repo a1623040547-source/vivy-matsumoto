@@ -4,6 +4,7 @@ package app.vivy.android
 internal enum class MatsuText(val english:String, private val chinese:String) {
     unbound_reply("Earlier reply · original question unknown","早期回复 · 无法确定对应的问题"),
     usual_wait("Similar tasks · %s min total","同类任务通常用时 %s 分钟"),
+    service_wait("Similar tasks · %s min including waits","同类任务含等待通常用时 %s 分钟"),
     longer_wait("This is taking longer than usual.","这次用时比平时长。"),
     retry_history("Retry loading history","重试加载历史消息"),
     load_older("Show older messages","查看上一页"),

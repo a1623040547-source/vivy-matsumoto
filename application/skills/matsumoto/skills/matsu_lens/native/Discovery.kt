@@ -41,6 +41,12 @@ internal object Discovery {
             .put("reviewerLimit",if(impact=="ordinary")0 else 1)
             .put("needsAuthorization",impact=="external")
             .put("repairLimit",if(route=="retain_current" || route=="revisit_need")0 else 2).put("basis","caller_supplied").put("autoPromote",false)
+        when(route){
+            "reuse_or_skill" -> plan.put("experiment","Replay existing inputs without re-entry. Compare effort and failures against today's workflow. Try an existing Routine before building a Skill.")
+            "reversible_sample" -> plan.put("experiment","Test the obstacle in the current setting with a disposable alternative. Do not assume the proposed format solves it.")
+            "local_application" -> plan.put("experiment","Prototype the repeated interaction. Check whether a reusable action already covers it before adding a persistent screen.")
+            "inspect_host_gap" -> plan.put("experiment","Probe the smallest missing capability and its failure case before proposing a host change.")
+        }
         if(route=="reusable_document" && impact!="ordinary")plan.put("proof","matsu_proof.readback")
         if(trial=="skipped")plan.put("feedback","No conclusion. Continue without asking again.")
         return plan

@@ -9,6 +9,8 @@ fun main(){
     check(plan("automation").getString("route")=="reversible_sample")
     check(plan("interaction","explicit").getString("route")=="local_application")
     check(plan("automation","repeated").getString("route")=="reuse_or_skill")
+    check(plan("automation","repeated").getString("experiment").contains("Routine"))
+    check(!plan("answer").has("experiment"))
     val risk=plan("document","once","external")
     check(risk.getBoolean("needsAuthorization") && !risk.getBoolean("autoPromote"))
     check(risk.getInt("reviewerLimit")==1)
