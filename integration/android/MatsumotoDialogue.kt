@@ -595,6 +595,17 @@ internal object MatsumotoDialogue {
     // Core may resend a terminal event after its local row left the display window.
     // Bind the acknowledgement gap to immutable identifiers only, never the result.
     data class PendingReceipt(val key:String,val identity:String) {
+        // SharedPreferences may expose a failed commit in memory. Restore only
+        // this transaction's keys, including retired rows and reference indexes.
+        fun commit(changes:Map<String,String>,read:(String)->String?,
+                   write:(Map<String,String?>)->Boolean):Boolean {
+            val batch=changes+(key to identity)
+            val prior=batch.keys.associateWith(read)
+            if(write(batch))return true
+            write(prior)
+            return false
+        }
+
         // Only a failed job may be retried in place. A different origin or revision
         // for an existing job must not acquire the earlier acknowledgement.
         fun replay(saved:String?):Boolean? {

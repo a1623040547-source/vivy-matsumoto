@@ -197,32 +197,40 @@ internal object MatsumotoRoom:SideRoom {
                 WorkReferences.owner(room,ev){prefs.getString(it,null)}
             }}
             val e=prefs.edit()
+            val batch=if(pending!=null)linkedMapOf<String,String>() else null
+            fun stage(k:String,v:String){
+                if(batch==null)e.putString(k,v) else batch[k]=v
+            }
             // Save the display outbox in the same commit as the trimmed window.
             val retired=lazy{JSONArray(prefs.getString(retiredKey,"[]")!!)}
             val trimmed=MatsumotoDialogue.trimWindow(list){row->
                 MatsumotoDialogue.retirement(row)?.let{retired.value.put(it)}
-                WorkReferences.retire(room,row){k,v->e.putString(k,v)}
+                WorkReferences.retire(room,row){k,v->stage(k,v)}
             }
-            if(retired.isInitialized())e.putString(retiredKey,retired.value.toString())
+            if(retired.isInitialized())stage(retiredKey,retired.value.toString())
             if(!trimmed){note=MatsuText.queue_full(zh);return false}
             if(event!=null){
                 val bound=owner
                 if(!bound.isNullOrBlank()){
                     val receipt=list.getJSONObject(list.length()-1).put("preferenceProject",bound)
                     WorkReferences.append(room,bound,event,{prefs.getString(it,null)},receipt.optLong("sourceSent")){
-                        k,v->e.putString(k,v)
+                        k,v->stage(k,v)
                     }
                 }
             }
-            e.putString(key,list.toString()).putBoolean(metKey,true)
+            stage(key,list.toString())
+            // Receipts are not introductions and never consume a draft.
+            if(pending==null)e.putBoolean(metKey,true) else check(!clearDraft && sentShare==null)
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
             if(clearDraft)e.remove(draftKey).remove(citeKey).remove(anchor)
-            val prior=pending?.let{prefs.getString(it.key,null)}
-            pending?.let{e.putString(it.key,it.identity)}
-            if(!e.commit()){
-                // A failed disk write may still update the in-memory preferences.
-                pending?.let{prefs.edit().putString(it.key,prior).putString(key,messages.toString()).apply()}
+            val committed=if(pending==null)e.commit() else pending.commit(checkNotNull(batch),
+                {k->prefs.getString(k,null)}) { changes ->
+                val editor=prefs.edit()
+                changes.forEach{(k,v)->editor.putString(k,v)}
+                editor.commit()
+            }
+            if(!committed){
                 note=MatsuText.local_error(zh)
                 return false
             }

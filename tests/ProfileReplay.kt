@@ -32,7 +32,15 @@ fun main(args:Array<String>){
         check(MatsumotoDialogue.storeNotice("main",JSONArray(),completed,day){saved->
             saved.getJSONObject(0).put("core","done").put("preferenceProject","draft")
                 .put("reply","NEVER_COPY_ME")
-            disk.put(pending.key,pending.identity)
+            val change=mapOf("archive" to "updated","index" to "new","messages" to "new")
+            val memory=mutableMapOf("archive" to "prior")
+            var attempts=0
+            check(!pending.commit(change,memory::get){values->
+                values.forEach{(k,v)->if(v==null)memory.remove(k) else memory[k]=v}
+                ++attempts!=1
+            })
+            check(attempts==2 && memory==mapOf("archive" to "prior"))
+            check(pending.commit(emptyMap(),{null}){items->items.forEach{(k,v)->disk.put(k,v)};true})
             repeat(64){saved.put(JSONObject().put("uid","turn-$it").put("core","done"))}
             check(MatsumotoDialogue.trimWindow(saved))
             disk.put("recent",saved)
