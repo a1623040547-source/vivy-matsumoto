@@ -161,6 +161,7 @@ internal object MatsumotoRoom:SideRoom {
             }
         }
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
+        val cleanupKey="cleared.$key"
         val retiredKey="retired.$room"
         val shownIds=remember(messages){(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()}
         var hasEarlier by remember(room){mutableStateOf(false)}
@@ -169,6 +170,14 @@ internal object MatsumotoRoom:SideRoom {
         LaunchedEffect(port,room,shownIds,retryHistory){
             val batch=prefs.getString(retiredKey,"[]")!!
             try{
+                // The room change and purge intent share one commit. Retry after
+                // process death and acknowledge only the rooms actually cleared.
+                val oldRooms=prefs.getStringSet(cleanupKey,emptySet()).orEmpty().toSet()
+                if(oldRooms.isNotEmpty()){
+                    for(old in oldRooms){ check(old!=room);port.clearDisplayHistory(old) }
+                    val remaining=prefs.getStringSet(cleanupKey,emptySet()).orEmpty()-oldRooms
+                    prefs.edit().putStringSet(cleanupKey,remaining).apply()
+                }
                 val available=port.prepareHistory(room,shownIds,batch)
                 if(batch!="[]" && prefs.getString(retiredKey,null)==batch)prefs.edit().remove(retiredKey).apply()
                 hasEarlier=available
@@ -596,7 +605,8 @@ internal object MatsumotoRoom:SideRoom {
                                     note=MatsuText.active_work(zh)
                                 }else{
                                     val fresh=UUID.randomUUID().toString()
-                                    val remove=prefs.edit()
+                                    val cleared=prefs.getStringSet(cleanupKey,emptySet()).orEmpty()+room
+                                    val remove=prefs.edit().putStringSet(cleanupKey,cleared)
                                     prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
                                     if(remove.remove(retiredKey).remove("earlier.$room").putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).remove(citeKey).commit()){
                                         messages=JSONArray();room=fresh;actions="";note=""
