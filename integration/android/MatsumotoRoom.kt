@@ -682,6 +682,8 @@ internal object MatsumotoRoom:SideRoom {
                         }
                       }
                     }
+                    if(!live && !interactive && m.has("job") && !m.optBoolean("commentary"))
+                        port.DeliveredDocuments(room,uid,zh)
                     if(live || shown.isNotBlank() && !interactive){
                         Row(observed.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
                             IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
