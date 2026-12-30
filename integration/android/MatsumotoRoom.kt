@@ -536,6 +536,7 @@ internal object MatsumotoRoom:SideRoom {
                 for((index,entry) in timeline.withIndex())key(entry.id){
                     val adjacent=with(MatsumotoDialogue){entry.answeredImmediatelyBy(timeline.getOrNull(index+1))}
                     val m=entry.message
+                    entry.deliverySource?.let { port.DeliveredDocuments(room,it,zh) }
                     val pair=entry.comparison
                     if(pair!=null){
                         val chosen=pair.has("answeredBy")
@@ -682,8 +683,6 @@ internal object MatsumotoRoom:SideRoom {
                         }
                       }
                     }
-                    if(!live && !interactive && m.has("job") && !m.optBoolean("commentary"))
-                        port.DeliveredDocuments(room,uid,zh)
                     if(live || shown.isNotBlank() && !interactive){
                         Row(observed.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
                             IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){

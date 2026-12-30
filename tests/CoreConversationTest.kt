@@ -22,9 +22,13 @@ fun main(){
         check(restored.map{it.id}.distinct().size==4 && restored.size==4)
         check(restored[1].message.getString("reply")=="Checking the originals.")
         check(restored[2].message.getString("reply")=="Two possibilities." && restored.last().card!=null)
+        check(restored.mapNotNull{it.deliverySource}==listOf("flow"))
+        record.remove("reply")
+        check(MatsumotoDialogue.timeline(log).single{it.deliverySource=="flow"}.card!=null)
         record.remove("interaction")
         record.remove("reply")
         check(MatsumotoDialogue.timeline(log).size==2)
+        check(MatsumotoDialogue.timeline(log).single{it.deliverySource=="flow"}.id==published.id)
     }
     run {
         fun row(name:String,start:Long,end:Long)=turn(name,"done").put("sent",start)

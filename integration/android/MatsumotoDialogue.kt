@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 internal object MatsumotoDialogue {
     data class Entry(val id:String,val message:JSONObject,val input:Boolean,val time:Long,val card:JSONObject?=null,
-                     val comparison:JSONObject?=null)
+                     val comparison:JSONObject?=null,val deliverySource:String?=null)
     // Keep the summary when another message intervenes or the response has left the window.
     fun Entry.answeredImmediatelyBy(next:Entry?):Boolean {
         val answer=(card?:comparison)?.optString("answeredBy")?.takeIf{it.isNotBlank()}?:return false
@@ -29,6 +29,7 @@ internal object MatsumotoDialogue {
             val m=displayReceipt(history.getJSONObject(i))
             if(m.has("supersededBy") || (project!=null && deferred(m,project)))continue
             val id=m.getString("uid")
+            val first=rows.size
             val sent=m.optLong("sent",i.toLong()).coerceAtMost(ceiling[i])
             fun time(t:Long)=t.coerceIn(sent,ceiling[i])
             if(!m.has("opening") && !m.has("event") && !m.has("scheduled"))rows.add(Entry(id,m,true,sent))
@@ -63,6 +64,8 @@ internal object MatsumotoDialogue {
                 val pair=pairs!!.getJSONObject(j)
                 rows.add(Entry(pair.getString("key"),m,false,at,comparison=pair))
             }
+            if(m.has("job") && m.optString("core")=="done" && rows.size>first && !rows.last().input)
+                rows[rows.lastIndex]=rows.last().copy(deliverySource=id)
         }
         return rows.sortedBy{it.time}
     }
