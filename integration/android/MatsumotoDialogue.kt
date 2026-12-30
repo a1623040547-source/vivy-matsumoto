@@ -380,6 +380,15 @@ internal object MatsumotoDialogue {
     fun citationMatches(selected:JSONObject?,project:String):Boolean =
         selected==null || (project.isNotBlank() && selected.optString("preferenceProject")==project)
 
+    // Only the reader can attach reviewed output. Core rechecks the artifact
+    // and mount on send. Keep the output in the citation, never in the goal.
+    fun previewFeedback(item:JSONObject?,project:String):String {
+        if(item==null || !citationMatches(item,project) || item.has("sectionQuote") ||
+            !item.optString("stored").endsWith(".html"))return ""
+        return item.optString("previewResult").takeIf{it.isNotBlank() && it.length<=160 &&
+            it.none(Char::isISOControl)}.orEmpty()
+    }
+
     // Freeze a local quote, never a file handle or permission to revise the task.
     fun quote(owner:JSONObject,project:String,index:Int,zh:Boolean=false):JSONObject? {
         if(project.isBlank() || owner.optString("preferenceProject")!=project ||
@@ -640,7 +649,7 @@ internal object MatsumotoDialogue {
         if(source.has("supersededBy"))return null
         val row=displayReceipt(source)
         val input=if(row.has("event") || row.has("opening") || row.has("scheduled") ||
-            row.optBoolean("attachmentOnly"))"" else row.optString("input")
+            row.optBoolean("attachmentOnly") || row.optBoolean("feedbackOnly"))"" else row.optString("input")
         val segments=mutableListOf<String>()
         fun add(s:String){if(s.isNotBlank())segments.add(s)}
         row.optJSONArray("parts")?.let{parts->

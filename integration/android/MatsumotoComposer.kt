@@ -36,10 +36,10 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
-    send:()->Unit,hasFiles:Boolean=false,enabled:Boolean=true,attach:(@Composable ()->Unit)?=null) {
+    send:()->Unit,feedback:Boolean=false,hasFiles:Boolean=false,enabled:Boolean=true,attach:(@Composable ()->Unit)?=null) {
     val ink=MatsuTone.ink
-    val ready=enabled && (input.isNotBlank() || hasFiles)
-    val hint=MatsuText.message(zh)
+    val ready=enabled && (input.isNotBlank() || hasFiles || feedback)
+    val hint=if(feedback)MatsuText.add_comment(zh) else MatsuText.message(zh)
     val label=MatsuText.send(zh)
     val shape=RoundedCornerShape(28.dp)
     val compact=LocalConfiguration.current.screenHeightDp<500

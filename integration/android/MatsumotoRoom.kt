@@ -267,11 +267,16 @@ internal object MatsumotoRoom:SideRoom {
         }
         val draftQuestion=remember(messages,project,share,reference){if(share==null && reference==null)MatsumotoDialogue.latestInput(messages,project) else null}
         val selection=remember(draftQuestion,zh){MatsumotoDialogue.pendingLabels(draftQuestion,zh)}
+        val feedback=if(share==null)MatsumotoDialogue.previewFeedback(reference,project) else ""
         fun send(){
             if(blocked || discarding || port.pickingAttachments(room))return
             val files=if(share!=null)null else ShareDrafts.unsent(messages,picked)
             if(files?.optString("id")!=outgoing?.optString("id"))return
-            val body=if(share==null)input.trim().ifBlank{selection.ifBlank{if(files!=null)MatsuText.inspect_files(zh) else ""}} else share.getString("text").trim().ifBlank{
+            val body=if(share==null)input.trim().ifBlank{selection.ifBlank{when{
+                files!=null->MatsuText.inspect_files(zh)
+                feedback.isNotEmpty()->MatsuText.preview_feedback(zh)
+                else->""
+            }}} else share.getString("text").trim().ifBlank{
                 if(share.getJSONArray("files").length()>0)MatsuText.files(zh) else ""
             }
             if(body.isBlank() || !port.current())return
@@ -283,6 +288,7 @@ internal object MatsumotoRoom:SideRoom {
                 if(reference!=null){
                     if(!MatsumotoDialogue.citationMatches(reference,project)){note=MatsuText.other_project_file(zh);return}
                     row.put("citation",reference)
+                    if(input.isBlank() && files==null && feedback.isNotEmpty())row.put("feedbackOnly",true)
                 }
                 else MatsumotoDialogue.freezeChoices(messages,row)
                 if(input.isBlank())row.put("generatedInput",true)
@@ -518,7 +524,7 @@ internal object MatsumotoRoom:SideRoom {
                         // A later draft belongs to the user. Never overwrite it, or pair its text with the old files.
                         if(input.isNotBlank() || reference!=null || share!=null){note=MatsuText.keep_draft(zh);return@launch}
                         copy.remove(index)
-                        val text=failed.optString("input")
+                        val text=if(failed.optBoolean("feedbackOnly"))"" else failed.optString("input")
                         val restore=failed.optJSONObject("citation")?.takeUnless{failed.optString("connectionIssue")=="citation"}
                         if(prefs.edit().putString(key,copy.toString()).putString(draftKey,text)
                                 .putString(citeKey,restore?.toString()).commit()){
@@ -665,7 +671,9 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }else if(entry.input){
                     m.optJSONObject("citation")?.let{
-                        Text(it.getString("kind").substringAfter(" · ")+it.optString("previewResult").let { v->if(v.isEmpty())"" else " · $v" },Modifier.align(Alignment.End).padding(end=12.dp),
+                        val result=it.optString("previewResult")
+                        if(result.isNotEmpty())UserLine(result)
+                        Text(it.getString("kind").substringAfter(" · "),Modifier.align(Alignment.End).padding(end=12.dp),
                             color=MatsuTone.muted,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
                     val shared=m.optJSONObject("shared")
@@ -681,7 +689,7 @@ internal object MatsumotoRoom:SideRoom {
                             else ShareStrip(shared,zh)
                             if(!m.optBoolean("attachmentOnly"))UserText(m.getString("input"))
                         }
-                    }else UserLine(m.getString("input"))
+                    }else if(!m.optBoolean("feedbackOnly"))UserLine(m.getString("input"))
                     estimates[m.optString("uid")]?.let{(job,range)->
                         if(m.optString("preferenceProject")==project)WaitHint(job,range,zh)
                     }
@@ -938,8 +946,12 @@ internal object MatsumotoRoom:SideRoom {
             if(share==null)reference?.let { item->
                 Row(Modifier.fillMaxWidth().padding(start=16.dp),verticalAlignment=Alignment.CenterVertically){
                     Glyph("layers",MatsuTone.muted,Modifier.size(16.dp))
-                    Text(item.getString("kind").substringAfter(" · ")+item.optString("previewResult").let { v->if(v.isEmpty())"" else " · $v" },Modifier.weight(1f).padding(start=8.dp),
-                        color=ink,fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f).padding(start=8.dp,top=6.dp,bottom=6.dp)){
+                        if(feedback.isNotEmpty())Text(feedback,color=ink,fontSize=15.sp,lineHeight=20.sp)
+                        Text(item.getString("kind").substringAfter(" · "),
+                            color=if(feedback.isEmpty())ink else MatsuTone.muted,
+                            fontSize=if(feedback.isEmpty())15.sp else 13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    }
                     MatsuAction("close",MatsuText.remove_reference(zh)){cite(null)}
                 }
             }
@@ -966,7 +978,7 @@ internal object MatsumotoRoom:SideRoom {
                             saveShares(list)
                         }
                     }else note=MatsuText.message_limit(zh)
-                },{send()},hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
+                },{send()},feedback=feedback.isNotEmpty(),hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
                     attach=if(share==null){{port.AttachmentButton(room,zh,enabled=!blocked && !picking && !transferring)}}else null)
             }
         }

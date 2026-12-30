@@ -124,6 +124,8 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     local_error("Could not save locally.","本机保存失败。"),
     edit_unsent("Edit unsent message","编辑未发出的消息"),
     keep_draft("Send or clear your new draft before editing the earlier message.","请先发送或清空当前草稿，再编辑之前的消息。"),
+    add_comment("Add a note (optional)","补充说明（可选）"),
+    preview_feedback("Feedback on the attached preview","对所附预览的反馈"),
     inspect_files("Please review the attachments.","请查看附件。"),
     file_count("%s files","%s 个文件"),
     files("Shared files","分享的文件"),
