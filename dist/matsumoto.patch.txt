@@ -175,10 +175,10 @@ HcmV?d00001
 
 diff --git a/application/skills/matsumoto/native/Heartseed.java b/application/skills/matsumoto/native/Heartseed.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af351912a63
+index 0000000000000000000000000000000000000000..48f98c3ea1185c61219b5b7cc3fa685967eb875e
 --- /dev/null
 +++ b/application/skills/matsumoto/native/Heartseed.java
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,255 @@
 +package app.vivy.android;
 +
 +import java.nio.ByteBuffer;
@@ -206,7 +206,7 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 + * then AES-GCM(payload) including its 16-byte tag, authenticating the whole header.
 + * Payload: i32 round, choice/feedback/voteCount bytes, votes (i32 round,
 + * i64 epochMillis, choice byte), proof and lens (i32 count, digest[32] if nonempty).
-+ * No arbitrary strings, model predictions, project IDs, reports or settings.
++ * Format 2 adds four closed project settings. No free text, source identifiers or permissions.
 + */
 +public final class Heartseed {
 +    private Heartseed() {}
@@ -215,6 +215,25 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +    private static final byte[] MAGIC = {'H','S','E','E','D'};
 +    private static final String[] CHOICES = {"","A","B","C"};
 +    private static final String[] FEEDBACK = {"","good","revise"};
++    private static final String[] FIELDS = {"units","clock","layout","style"};
++    private static final String[][] OPTIONS = {
++        {"","metric","imperial"}, {"","12h","24h"}, {"","prose","list","table"}, {"","brief","plain","detailed"}
++    };
++
++    static JSONObject settings(JSONObject state) throws Exception {
++        JSONObject result=new JSONObject(), preferences=state.optJSONObject("preferences");
++        for (int i=0;i<FIELDS.length;i++) {
++            boolean style=FIELDS[i].equals("style");
++            JSONObject row=style ? state.optJSONObject("communication") :
++                    preferences==null ? null : preferences.optJSONObject(FIELDS[i]);
++            if (row==null || row.optInt("revision")<1) continue;
++            byte value=code(row,style?"mode":"value",OPTIONS[i]);
++            require(value!=0);
++            result.put(FIELDS[i],OPTIONS[i][value]);
++        }
++        return result;
++    }
++
 +    private static final String HEX = "0123456789abcdef";
 +
 +    private static void require(boolean ok) {
@@ -302,8 +321,9 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +        require(state != null);
 +        boolean locked = encrypted(pass);
 +        ByteBuffer out = ByteBuffer.allocate(MAX_BYTES);
++        JSONObject prefs=settings(state);
 +        out.put(MAGIC);
-+        out.put((byte)1);
++        out.put((byte)(prefs.length()==0 ? 1 : 2));
 +        out.put((byte)(locked ? 1 : 0));
 +        out.put(new byte[]{1,1,1});
 +        if (locked) {
@@ -332,6 +352,8 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +        }
 +        putRef(out,proof);
 +        putRef(out,lens);
++        if (prefs.length()>0)
++            for (int i=0;i<FIELDS.length;i++) out.put(code(prefs,FIELDS[i],OPTIONS[i]));
 +        if (locked) {
 +            byte[] plain = Arrays.copyOfRange(out.array(),start,out.position());
 +            try {
@@ -354,7 +376,7 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +    public static boolean needsPassphrase(byte[] bytes) {
 +        require(bytes != null && bytes.length <= MAX_BYTES && bytes.length >= HEADER+15+32);
 +        require(Arrays.equals(MAGIC,Arrays.copyOf(bytes,MAGIC.length)) &&
-+                bytes[5]==1 && (bytes[6]==0 || bytes[6]==1) &&
++                (bytes[5]==1 || bytes[5]==2) && (bytes[6]==0 || bytes[6]==1) &&
 +                bytes[7]==1 && bytes[8]==1 && bytes[9]==1);
 +        if(bytes[6]==1)require(bytes.length>=HEADER+28+15+16);
 +        return bytes[6]==1;
@@ -394,8 +416,18 @@ index 0000000000000000000000000000000000000000..135e62cfb2954371319fd3fee4213af3
 +            JSONObject state = new JSONObject().put("round",round).put("choice",CHOICES[choice])
 +                    .put("feedback",FEEDBACK[feedback]).put("votes",rows);
 +            JSONObject proof = getRef(in), lens = getRef(in);
++            JSONObject settings=new JSONObject();
++            if (file[5]==2) {
++                require(in.remaining()==FIELDS.length);
++                for (int i=0;i<FIELDS.length;i++) {
++                    int value=in.get() & 255;
++                    require(value<OPTIONS[i].length);
++                    if (value!=0) settings.put(FIELDS[i],OPTIONS[i][value]);
++                }
++                require(settings.length()>0);
++            }
 +            require(!in.hasRemaining());
-+            return new JSONObject().put("version",1).put("encrypted",locked).put("method","matsu-v1")
++            return new JSONObject().put("version",file[5]).put("settings",settings).put("encrypted",locked).put("method","matsu-v1")
 +                    .put("state",state).put("proof",proof).put("lens",lens);
 +        } finally {
 +            Arrays.fill(plain,(byte)0);
@@ -781,10 +813,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..51364fe84caff5a7dbedbef3e48ad0bd40d04ee8
+index 0000000000000000000000000000000000000000..6018a38f10fd8151aebc4c6095df62124688f3a4
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,176 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -834,8 +866,20 @@ index 0000000000000000000000000000000000000000..51364fe84caff5a7dbedbef3e48ad0bd
 +    verified_download("Saved and verified in Downloads · Matsumoto\n%s","已保存并核对 · 下载 / Matsumoto\n%s"),
 +    verified_copy("Saved and verified · %s","已保存并核对 · %s"),
 +    move_device("Move to another device","换一台设备"),
-+    contents("Take choices and review history with you. Learned checks stay in this project.","带走选择和核验历史。学到的核验方法只留在本项目。"),
++    contents("Move project settings, choices and review summaries.","迁移项目设置、选择和核验摘要。"),
 +    save_copy("Save a copy","保存副本"),
++    seed_settings("Project settings","项目设置"),
++    seed_only("Applies these settings only. Learning will pause.","仅更新上方设置，学习将暂停。"),
++    seed_metric("Metric","公制"),
++    seed_imperial("Imperial","英制"),
++    seed_twelve("12-hour clock","12 小时制"),
++    seed_twentyfour("24-hour clock","24 小时制"),
++    seed_prose("Paragraphs","段落"),
++    seed_list("Lists","列表"),
++    seed_table("Tables","表格"),
++    seed_brief("Brief replies","简短回复"),
++    seed_plain("Plain language","平实表达"),
++    seed_detailed("Detailed replies","详细回复"),
 +    restore_file("Restore from a file","从文件恢复"),
 +    choose_copy("Choose a copy to preview.","选择本机副本，先预览内容。"),
 +    personal_copy("Your Heartseed","我的心种"),
@@ -845,7 +889,7 @@ index 0000000000000000000000000000000000000000..51364fe84caff5a7dbedbef3e48ad0bd
 +    choices("Choices","选择"),
 +    trials("Trials","比较"),
 +    checks("Checks","核验"),
-+    empty_export("There’s nothing to save yet. Your choices and checks will appear here.","还没有可保存的记录。做过方案选择或核验后，记录会出现在这里。"),
++    empty_export("There’s nothing to save yet. Project settings and choices will appear here.","还没有可保存的记录。项目设置和选择会出现在这里。"),
 +    empty_restore("No records to restore. Your local data will stay as it is.","这份副本没有可恢复的记录，本机数据将保持不变。"),
 +    expired("Expired choices excluded · %s","已排除 %s 条过期选择"),
 +    excluded("Chats and project files stay on this device.","不含聊天和工程文件。"),
@@ -855,8 +899,8 @@ index 0000000000000000000000000000000000000000..51364fe84caff5a7dbedbef3e48ad0bd
 +    password_hint("Passphrase · 8 or more characters","口令 · 至少 8 个字符"),
 +    password("Passphrase","口令"),
 +    password_limit("Use at most 128 characters.","口令最多 128 个字符。"),
-+    replace_choices("Replaces %s saved choices and local checks. The last report will be cleared. Learning stays off.","将替换本机的 %s 次选择和核验记录，移除上次报告。学习保持关闭。"),
-+    replace_local("Local preferences and checks will be replaced. The last report will be cleared. Learning stays off.","将替换本机偏好和核验记录，移除上次报告。学习保持关闭。"),
++    replace_choices("Applies settings shown and replaces %s choices and checks. The last report will be cleared. Learning stays off.","将应用所示设置，替换本机的 %s 次选择和核验记录，移除上次报告。学习保持关闭。"),
++    replace_local("Applies settings shown and replaces choices and checks. The last report will be cleared. Learning stays off.","将应用所示设置，替换本机选择和核验记录，移除上次报告。学习保持关闭。"),
 +    stop_first("Stop the active follow-up before restoring.","请先停止当前跟进。"),
 +    trust("The sender cannot be verified. Only replace records if you trust this file.","无法验证发送者。请确认文件来源可信。"),
 +    done("Done","完成"),
@@ -1427,10 +1471,10 @@ index 0000000000000000000000000000000000000000..744393e21230d7c6468edbdcf275426f
 +}
 diff --git a/application/skills/matsumoto/native/PreferenceIndex.kt b/application/skills/matsumoto/native/PreferenceIndex.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..48cdef3091ade194c34d3eb3631dfdf6162bd916
+index 0000000000000000000000000000000000000000..0027047f9e6027af067eefcf69279b609deabb76
 --- /dev/null
 +++ b/application/skills/matsumoto/native/PreferenceIndex.kt
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,101 @@
 +package app.vivy.android
 +
 +import org.json.JSONArray
@@ -1479,6 +1523,30 @@ index 0000000000000000000000000000000000000000..48cdef3091ade194c34d3eb3631dfdf6
 +        index.remove(field)
 +        if(index.length()==0)profile.remove("preferences")
 +        profile.put("privacyChange",now)
++    }
++
++    // A confirmed import is local evidence, never a message or grant from another device.
++    fun restore(local:JSONObject,data:JSONObject,settings:JSONObject,records:Boolean,now:Long){
++        if(records){
++            for(key in listOf("round","choice","feedback","votes","model","forecast","report","checks","pendingCheck","trialCounts","sourceRevision"))
++                local.remove(key)
++            for(key in listOf("round","choice","feedback","votes"))local.put(key,data.get(key))
++        }
++        val source="heartseed:"+java.util.UUID.randomUUID()
++        val index=local.optJSONObject("preferences")?:JSONObject()
++        for(field in settings.keys()){
++            val style=field=="style"
++            val key=if(style)"mode" else "value"
++            val value=settings.getString(field)
++            require(if(style)value in setOf("brief","plain","detailed") else value in fields.getValue(field))
++            val old=if(style)local.optJSONObject("communication") else index.optJSONObject(field)
++            if(old?.optString(key)==value && old.optInt("revision")>0)continue
++            val row=JSONObject().put(key,value).put("source",source).put("sent",now)
++                .put("revision",Math.addExact(old?.optInt("revision")?:0,1))
++            if(style)local.put("communication",row.put("at",now))
++            else local.put("preferences",index.put(field,row))
++        }
++        local.put("enabled",false).put("restored",true).put("privacyChange",now)
 +    }
 +
 +    fun effective(local:JSONObject,shared:JSONObject):JSONObject {
@@ -1650,10 +1718,10 @@ index 0000000000000000000000000000000000000000..0abe6416fc39fd003a07b03e98384d6c
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f6ae10105
+index 0000000000000000000000000000000000000000..8cf03a9a37742bee3bc730dd0b3a07877af0854a
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,236 @@
 +package app.vivy.android
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1671,6 +1739,23 @@ index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f
 +import androidx.compose.ui.unit.dp
 +import kotlinx.coroutines.launch
 +import org.json.JSONObject
++
++private fun settingsSummary(values:JSONObject,zh:Boolean):String =
++    listOf("units","clock","layout","style").mapNotNull { field ->
++        when(values.optString(field)){
++            "metric"->MatsuText.seed_metric
++            "imperial"->MatsuText.seed_imperial
++            "12h"->MatsuText.seed_twelve
++            "24h"->MatsuText.seed_twentyfour
++            "prose"->MatsuText.seed_prose
++            "list"->MatsuText.seed_list
++            "table"->MatsuText.seed_table
++            "brief"->MatsuText.seed_brief
++            "plain"->MatsuText.seed_plain
++            "detailed"->MatsuText.seed_detailed
++            else->null
++        }?.invoke(zh)
++    }.joinToString(" · ")
 +
 +@Composable internal fun SeedPage(host:Main,zh:Boolean) {
 +
@@ -1762,7 +1847,9 @@ index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f
 +    val votes=data.optJSONArray("votes")?.length()?:0
 +    val checks=(packet?.getJSONObject("proof")?:JSONObject(proof.getString(k,"{}")!!)).optInt("count")
 +    val trials=(packet?.getJSONObject("lens")?:JSONObject(lens.getString(k,"{}")!!)).optInt("count")
-+    val empty=votes==0 && checks==0 && trials==0 && data.optString("feedback").isEmpty() && data.optString("choice").isEmpty()
++    val records=votes>0 || checks>0 || trials>0 || data.optString("feedback").isNotEmpty() || data.optString("choice").isNotEmpty()
++    val settings=packet?.getJSONObject("settings")?:Heartseed.settings(data)
++    val empty=!records && settings.length()==0
 +    val bytes=locked
 +    val saving=mode=="save"
 +    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -1788,7 +1875,11 @@ index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f
 +                }
 +                if(bytes==null){
 +                    HorizontalDivider(color=MatsuTone.line)
-+                    if(!empty)Row(Modifier.fillMaxWidth()){
++                    if(settings.length()>0)Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
++                        Text(MatsuText.seed_settings(zh),fontSize=13.sp,color=MatsuTone.muted)
++                        Text(settingsSummary(settings,zh),fontSize=16.sp,lineHeight=22.sp,color=MatsuTone.ink)
++                    }
++                    if(records)Row(Modifier.fillMaxWidth()){
 +                        for((label,value) in listOf(MatsuText.choices(zh) to votes,MatsuText.trials(zh) to trials,MatsuText.checks(zh) to checks)){
 +                            Column(Modifier.weight(1f)){
 +                                Text(value.toString(),fontSize=25.sp,fontWeight=FontWeight.Medium,color=MatsuTone.ink)
@@ -1817,7 +1908,7 @@ index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f
 +            if(packet!=null && !empty){
 +                val prior=store.read()
 +                val previous=prior.optJSONArray("votes")?.length()?:0
-+                SkillNote(if(previous>0)MatsuText.replace_choices(zh,previous)
++                SkillNote(if(!records)MatsuText.seed_only(zh) else if(previous>0)MatsuText.replace_choices(zh,previous)
 +                    else MatsuText.replace_local(zh))
 +                if(store.read().optBoolean("allowed"))SkillNote(MatsuText.stop_first(zh))
 +                if(confirm)SkillNote(MatsuText.trust(zh))
@@ -1828,7 +1919,8 @@ index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f
 +                    empty && bytes==null->Unit
 +                    saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length in 8..128),
 +                        onClick={
-+                            if(config.edit().putBoolean(key,protect).commit()){
++                            if(data.optInt("revision")!=store.read().optInt("revision"))message=MatsuText.state_changed(zh)
++                            else if(config.edit().putBoolean(key,protect).commit()){
 +                                message="";pending=Triple(k,stamp(),protect)
 +                                if(downloads)publish(null) else folder.launch(null)
 +                            }else message=MatsuText.start_error(zh)
@@ -1846,18 +1938,16 @@ index 0000000000000000000000000000000000000000..c19fc1b60f69eae245b8ab55ccbaab3f
 +                        val p=proof.getString(k,null)
 +                        val l=lens.getString(k,null)
 +                        try {
-+                            check(proof.edit().putString(k,packet.getJSONObject("proof").toString()).commit())
-+                            check(lens.edit().putString(k,packet.getJSONObject("lens").toString()).commit())
++                            if(records)check(proof.edit().putString(k,packet.getJSONObject("proof").toString()).commit())
++                            if(records)check(lens.edit().putString(k,packet.getJSONObject("lens").toString()).commit())
 +                            store.edit(old.optInt("revision")){s->
-+                                s.keys().asSequence().toList().forEach{s.remove(it)}
-+                                data.keys().forEach{s.put(it,data.get(it))}
-+                                s.put("enabled",false).put("restored",true)
++                                PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
 +                            }
 +                            home()
 +                            message=MatsuText.restored(zh)
 +                        } catch(e:Exception) {
-+                            proof.edit().putString(k,p).commit()
-+                            lens.edit().putString(k,l).commit()
++                            if(records)proof.edit().putString(k,p).commit()
++                            if(records)lens.edit().putString(k,l).commit()
 +                            throw e
 +                        }
 +                    }}){Text(MatsuText.replace(zh))}

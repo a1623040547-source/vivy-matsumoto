@@ -25,7 +25,7 @@ import org.json.JSONObject;
  * then AES-GCM(payload) including its 16-byte tag, authenticating the whole header.
  * Payload: i32 round, choice/feedback/voteCount bytes, votes (i32 round,
  * i64 epochMillis, choice byte), proof and lens (i32 count, digest[32] if nonempty).
- * No arbitrary strings, model predictions, project IDs, reports or settings.
+ * Format 2 adds four closed project settings. No free text, source identifiers or permissions.
  */
 public final class Heartseed {
     private Heartseed() {}
@@ -34,6 +34,25 @@ public final class Heartseed {
     private static final byte[] MAGIC = {'H','S','E','E','D'};
     private static final String[] CHOICES = {"","A","B","C"};
     private static final String[] FEEDBACK = {"","good","revise"};
+    private static final String[] FIELDS = {"units","clock","layout","style"};
+    private static final String[][] OPTIONS = {
+        {"","metric","imperial"}, {"","12h","24h"}, {"","prose","list","table"}, {"","brief","plain","detailed"}
+    };
+
+    static JSONObject settings(JSONObject state) throws Exception {
+        JSONObject result=new JSONObject(), preferences=state.optJSONObject("preferences");
+        for (int i=0;i<FIELDS.length;i++) {
+            boolean style=FIELDS[i].equals("style");
+            JSONObject row=style ? state.optJSONObject("communication") :
+                    preferences==null ? null : preferences.optJSONObject(FIELDS[i]);
+            if (row==null || row.optInt("revision")<1) continue;
+            byte value=code(row,style?"mode":"value",OPTIONS[i]);
+            require(value!=0);
+            result.put(FIELDS[i],OPTIONS[i][value]);
+        }
+        return result;
+    }
+
     private static final String HEX = "0123456789abcdef";
 
     private static void require(boolean ok) {
@@ -121,8 +140,9 @@ public final class Heartseed {
         require(state != null);
         boolean locked = encrypted(pass);
         ByteBuffer out = ByteBuffer.allocate(MAX_BYTES);
+        JSONObject prefs=settings(state);
         out.put(MAGIC);
-        out.put((byte)1);
+        out.put((byte)(prefs.length()==0 ? 1 : 2));
         out.put((byte)(locked ? 1 : 0));
         out.put(new byte[]{1,1,1});
         if (locked) {
@@ -151,6 +171,8 @@ public final class Heartseed {
         }
         putRef(out,proof);
         putRef(out,lens);
+        if (prefs.length()>0)
+            for (int i=0;i<FIELDS.length;i++) out.put(code(prefs,FIELDS[i],OPTIONS[i]));
         if (locked) {
             byte[] plain = Arrays.copyOfRange(out.array(),start,out.position());
             try {
@@ -173,7 +195,7 @@ public final class Heartseed {
     public static boolean needsPassphrase(byte[] bytes) {
         require(bytes != null && bytes.length <= MAX_BYTES && bytes.length >= HEADER+15+32);
         require(Arrays.equals(MAGIC,Arrays.copyOf(bytes,MAGIC.length)) &&
-                bytes[5]==1 && (bytes[6]==0 || bytes[6]==1) &&
+                (bytes[5]==1 || bytes[5]==2) && (bytes[6]==0 || bytes[6]==1) &&
                 bytes[7]==1 && bytes[8]==1 && bytes[9]==1);
         if(bytes[6]==1)require(bytes.length>=HEADER+28+15+16);
         return bytes[6]==1;
@@ -213,8 +235,18 @@ public final class Heartseed {
             JSONObject state = new JSONObject().put("round",round).put("choice",CHOICES[choice])
                     .put("feedback",FEEDBACK[feedback]).put("votes",rows);
             JSONObject proof = getRef(in), lens = getRef(in);
+            JSONObject settings=new JSONObject();
+            if (file[5]==2) {
+                require(in.remaining()==FIELDS.length);
+                for (int i=0;i<FIELDS.length;i++) {
+                    int value=in.get() & 255;
+                    require(value<OPTIONS[i].length);
+                    if (value!=0) settings.put(FIELDS[i],OPTIONS[i][value]);
+                }
+                require(settings.length()>0);
+            }
             require(!in.hasRemaining());
-            return new JSONObject().put("version",1).put("encrypted",locked).put("method","matsu-v1")
+            return new JSONObject().put("version",file[5]).put("settings",settings).put("encrypted",locked).put("method","matsu-v1")
                     .put("state",state).put("proof",proof).put("lens",lens);
         } finally {
             Arrays.fill(plain,(byte)0);

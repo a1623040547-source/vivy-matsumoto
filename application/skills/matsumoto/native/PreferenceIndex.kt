@@ -48,6 +48,30 @@ internal object PreferenceIndex {
         profile.put("privacyChange",now)
     }
 
+    // A confirmed import is local evidence, never a message or grant from another device.
+    fun restore(local:JSONObject,data:JSONObject,settings:JSONObject,records:Boolean,now:Long){
+        if(records){
+            for(key in listOf("round","choice","feedback","votes","model","forecast","report","checks","pendingCheck","trialCounts","sourceRevision"))
+                local.remove(key)
+            for(key in listOf("round","choice","feedback","votes"))local.put(key,data.get(key))
+        }
+        val source="heartseed:"+java.util.UUID.randomUUID()
+        val index=local.optJSONObject("preferences")?:JSONObject()
+        for(field in settings.keys()){
+            val style=field=="style"
+            val key=if(style)"mode" else "value"
+            val value=settings.getString(field)
+            require(if(style)value in setOf("brief","plain","detailed") else value in fields.getValue(field))
+            val old=if(style)local.optJSONObject("communication") else index.optJSONObject(field)
+            if(old?.optString(key)==value && old.optInt("revision")>0)continue
+            val row=JSONObject().put(key,value).put("source",source).put("sent",now)
+                .put("revision",Math.addExact(old?.optInt("revision")?:0,1))
+            if(style)local.put("communication",row.put("at",now))
+            else local.put("preferences",index.put(field,row))
+        }
+        local.put("enabled",false).put("restored",true).put("privacyChange",now)
+    }
+
     fun effective(local:JSONObject,shared:JSONObject):JSONObject {
         val out=JSONObject()
         if(!local.optBoolean("enabled"))return out

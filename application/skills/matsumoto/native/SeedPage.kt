@@ -16,6 +16,23 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+private fun settingsSummary(values:JSONObject,zh:Boolean):String =
+    listOf("units","clock","layout","style").mapNotNull { field ->
+        when(values.optString(field)){
+            "metric"->MatsuText.seed_metric
+            "imperial"->MatsuText.seed_imperial
+            "12h"->MatsuText.seed_twelve
+            "24h"->MatsuText.seed_twentyfour
+            "prose"->MatsuText.seed_prose
+            "list"->MatsuText.seed_list
+            "table"->MatsuText.seed_table
+            "brief"->MatsuText.seed_brief
+            "plain"->MatsuText.seed_plain
+            "detailed"->MatsuText.seed_detailed
+            else->null
+        }?.invoke(zh)
+    }.joinToString(" · ")
+
 @Composable internal fun SeedPage(host:Main,zh:Boolean) {
 
     val store=remember{MatsuStore(host)}
@@ -106,7 +123,9 @@ import org.json.JSONObject
     val votes=data.optJSONArray("votes")?.length()?:0
     val checks=(packet?.getJSONObject("proof")?:JSONObject(proof.getString(k,"{}")!!)).optInt("count")
     val trials=(packet?.getJSONObject("lens")?:JSONObject(lens.getString(k,"{}")!!)).optInt("count")
-    val empty=votes==0 && checks==0 && trials==0 && data.optString("feedback").isEmpty() && data.optString("choice").isEmpty()
+    val records=votes>0 || checks>0 || trials>0 || data.optString("feedback").isNotEmpty() || data.optString("choice").isNotEmpty()
+    val settings=packet?.getJSONObject("settings")?:Heartseed.settings(data)
+    val empty=!records && settings.length()==0
     val bytes=locked
     val saving=mode=="save"
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -132,7 +151,11 @@ import org.json.JSONObject
                 }
                 if(bytes==null){
                     HorizontalDivider(color=MatsuTone.line)
-                    if(!empty)Row(Modifier.fillMaxWidth()){
+                    if(settings.length()>0)Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Text(MatsuText.seed_settings(zh),fontSize=13.sp,color=MatsuTone.muted)
+                        Text(settingsSummary(settings,zh),fontSize=16.sp,lineHeight=22.sp,color=MatsuTone.ink)
+                    }
+                    if(records)Row(Modifier.fillMaxWidth()){
                         for((label,value) in listOf(MatsuText.choices(zh) to votes,MatsuText.trials(zh) to trials,MatsuText.checks(zh) to checks)){
                             Column(Modifier.weight(1f)){
                                 Text(value.toString(),fontSize=25.sp,fontWeight=FontWeight.Medium,color=MatsuTone.ink)
@@ -161,7 +184,7 @@ import org.json.JSONObject
             if(packet!=null && !empty){
                 val prior=store.read()
                 val previous=prior.optJSONArray("votes")?.length()?:0
-                SkillNote(if(previous>0)MatsuText.replace_choices(zh,previous)
+                SkillNote(if(!records)MatsuText.seed_only(zh) else if(previous>0)MatsuText.replace_choices(zh,previous)
                     else MatsuText.replace_local(zh))
                 if(store.read().optBoolean("allowed"))SkillNote(MatsuText.stop_first(zh))
                 if(confirm)SkillNote(MatsuText.trust(zh))
@@ -172,7 +195,8 @@ import org.json.JSONObject
                     empty && bytes==null->Unit
                     saving->Button(enabled=!busy && (!protect || pass.isNotBlank() && pass.length in 8..128),
                         onClick={
-                            if(config.edit().putBoolean(key,protect).commit()){
+                            if(data.optInt("revision")!=store.read().optInt("revision"))message=MatsuText.state_changed(zh)
+                            else if(config.edit().putBoolean(key,protect).commit()){
                                 message="";pending=Triple(k,stamp(),protect)
                                 if(downloads)publish(null) else folder.launch(null)
                             }else message=MatsuText.start_error(zh)
@@ -190,18 +214,16 @@ import org.json.JSONObject
                         val p=proof.getString(k,null)
                         val l=lens.getString(k,null)
                         try {
-                            check(proof.edit().putString(k,packet.getJSONObject("proof").toString()).commit())
-                            check(lens.edit().putString(k,packet.getJSONObject("lens").toString()).commit())
+                            if(records)check(proof.edit().putString(k,packet.getJSONObject("proof").toString()).commit())
+                            if(records)check(lens.edit().putString(k,packet.getJSONObject("lens").toString()).commit())
                             store.edit(old.optInt("revision")){s->
-                                s.keys().asSequence().toList().forEach{s.remove(it)}
-                                data.keys().forEach{s.put(it,data.get(it))}
-                                s.put("enabled",false).put("restored",true)
+                                PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
                             }
                             home()
                             message=MatsuText.restored(zh)
                         } catch(e:Exception) {
-                            proof.edit().putString(k,p).commit()
-                            lens.edit().putString(k,l).commit()
+                            if(records)proof.edit().putString(k,p).commit()
+                            if(records)lens.edit().putString(k,l).commit()
                             throw e
                         }
                     }}){Text(MatsuText.replace(zh))}
