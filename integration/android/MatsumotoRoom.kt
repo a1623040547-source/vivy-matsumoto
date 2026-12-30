@@ -531,7 +531,7 @@ internal object MatsumotoRoom:SideRoom {
         var estimates by remember(port,room,project){mutableStateOf<Map<String,Pair<RoomTiming,WorkEstimate.Range>>>(emptyMap())}
         LaunchedEffect(port,room,project){
             port.orderTimes(room).collect { rows->
-                estimates=rows.filter{it.status=="pending" || it.status=="Running"}.groupBy{it.sourceUid}
+                estimates=rows.filter{it.status=="Running"}.groupBy{it.sourceUid}
                     .mapNotNull { (uid,jobs)->
                         val job=jobs.singleOrNull()?:return@mapNotNull null
                         val range=WorkEstimate.estimate(job,rows)?:return@mapNotNull null

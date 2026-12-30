@@ -29,5 +29,29 @@ fun main(){
     check(runCatching{Readback.inspect(byteArrayOf(-1),request,hash)}.isFailure)
     request.put("exclude","next")
     check(runCatching{read("next")}.isFailure)
+    fun assess(need:String,trial:String)=Discovery.plan(JSONObject().put("need",need)
+        .put("basis","repeated").put("impact","consequential").put("trial",trial))
+    check(assess("automation","worse").getInt("repairLimit")==0)
+    check(assess("automation","declined").getString("route")=="retain_current")
+    check(assess("automation","unchanged").getString("route")=="revisit_need")
+    check(assess("automation","skipped").getString("route")=="reuse_or_skill")
+    check(assess("answer","worse").getString("route")=="direct")
+    check(runCatching{assess("interaction","inferred")}.isFailure)
+    val sign=assess("document","helped")
+    check(sign.getString("proof")=="matsu_proof.readback")
+    val file=java.io.File.createTempFile("return-sign",".txt")
+    try {
+        val rule=JSONObject().put("include","Return at desk B").put("exclude","desk A")
+        fun verify():Boolean{
+            val bytes=file.readBytes()
+            val id=java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString(""){"%02x".format(it)}
+            return Readback.inspect(bytes,rule,id).getBoolean("literalMatch")
+        }
+        file.writeText("Return at desk A")
+        check(!verify())
+        file.writeText("Return at desk B")
+        check(verify())
+    } finally { file.delete() }
     println("PASS scope, opt-in boundary, uncertainty, literal regression, invalid text and revision")
 }

@@ -11,25 +11,38 @@ internal object Discovery {
         require(need in setOf("answer","document","interaction","automation","integration"))
         require(basis in setOf("unknown","once","repeated","explicit"))
         require(impact in setOf("ordinary","consequential","external"))
+        // Evidence describes this candidate only. Silence is not an outcome.
+        val trial=input.optString("trial","unknown")
+        require(trial in setOf("unknown","skipped","helped","unchanged","worse","declined"))
+        val rejected=trial=="declined" || trial=="worse"
         val sustained=basis=="repeated" || basis=="explicit"
         val route=when {
             need=="answer" -> "direct"
+            rejected -> "retain_current"
+            trial=="unchanged" -> "revisit_need"
             need=="document" -> "reusable_document"
             !sustained -> "reversible_sample"
             need=="automation" -> "reuse_or_skill"
             need=="interaction" -> "local_application"
             else -> "inspect_host_gap"
         }
-        val check=when(need){
-            "document" -> "Read the final file as its intended audience. Test a changed or removed detail."
-            "interaction" -> "Exercise the first action, undo, reopen and compare the saved result."
-            "automation" -> "Dry run once, replay a duplicate, verify cancellation. No automatic schedule."
-            "integration" -> "Verify the existing API and test absence of the optional module."
-            else -> "Check the explicit constraint directly."
+        val check=when(route){
+            "retain_current" -> "Keep the working version. Exclude the rejected change, not the original goal."
+            "revisit_need" -> "Compare the observed friction with the original goal before another trial."
+            else -> when(need){
+                "document" -> "Read the final file as its intended audience. Test a changed or removed detail."
+                "interaction" -> "Exercise the first action, undo, reopen and compare the saved result."
+                "automation" -> "Dry run once, replay a duplicate, verify cancellation. No automatic schedule."
+                "integration" -> "Verify the existing API and test absence of the optional module."
+                else -> "Check the explicit constraint directly."
+            }
         }
-        return JSONObject().put("route",route).put("acceptance",check)
+        val plan=JSONObject().put("route",route).put("acceptance",check)
             .put("reviewerLimit",if(impact=="ordinary")0 else 1)
             .put("needsAuthorization",impact=="external")
-            .put("repairLimit",2).put("basis","caller_supplied").put("autoPromote",false)
+            .put("repairLimit",if(route=="retain_current" || route=="revisit_need")0 else 2).put("basis","caller_supplied").put("autoPromote",false)
+        if(route=="reusable_document" && impact!="ordinary")plan.put("proof","matsu_proof.readback")
+        if(trial=="skipped")plan.put("feedback","No conclusion. Continue without asking again.")
+        return plan
     }
 }

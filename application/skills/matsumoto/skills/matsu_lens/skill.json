@@ -46,12 +46,13 @@
       }
     },
     "scope": {
-      "description": "need: answer/document/interaction/automation/integration. basis: unknown/once/repeated/explicit. impact: ordinary/consequential/external. Returns advice, not permission.",
+      "description": "need: answer/document/interaction/automation/integration. basis: unknown/once/repeated/explicit. impact: ordinary/consequential/external. Optional trial: unknown/skipped/helped/unchanged/worse/declined for this candidate only. Returns advice, not permission.",
       "effect": "read",
       "fields": [
         "need",
         "basis",
-        "impact"
+        "impact",
+        "trial"
       ],
       "required": [
         "need",

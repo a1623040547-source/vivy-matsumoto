@@ -14,7 +14,7 @@ internal object WorkEstimate {
     private fun median(values:List<Long>)=values.sorted()[values.size/2]
     private val completed=setOf("Answered","Completed","Draft saved","Activated","Exported")
     fun estimate(active:RoomTiming,history:List<RoomTiming>):Range? {
-        if(active.status !in setOf("Running","pending") || active.queued<=0 || active.replied!=null)return null
+        if(active.status!="Running" || active.started==null || active.started<active.queued || active.queued<=0 || active.replied!=null)return null
         val samples=history.asSequence().filter{
             it.job!=active.job && it.target==active.target && it.kind==active.kind && it.revision==active.revision &&
             it.status in completed && it.queued>0 && it.started!=null && it.started>=it.queued &&
