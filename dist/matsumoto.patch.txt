@@ -1993,10 +1993,10 @@ index 0000000000000000000000000000000000000000..7a00ee659b9965334e4cf9dfb4923a91
 +}
 diff --git a/application/skills/matsumoto/native/WorkReferences.kt b/application/skills/matsumoto/native/WorkReferences.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..eafffc76ba858d4d7e89755c13e8dd8c8e413c84
+index 0000000000000000000000000000000000000000..3fa770e8e1d1ceade17f681fb756d26063aca1e0
 --- /dev/null
 +++ b/application/skills/matsumoto/native/WorkReferences.kt
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,74 @@
 +package app.vivy.android
 +
 +import org.json.JSONObject
@@ -2019,13 +2019,23 @@ index 0000000000000000000000000000000000000000..eafffc76ba858d4d7e89755c13e8dd8c
 +        val project=row.optString("preferenceProject")
 +        val uid=row.optString("uid")
 +        if(room.isNotBlank() && uid.isNotBlank() && project.isNotBlank() &&
-+            !row.has("event") && !row.has("scheduled") && row.optString("job").isNotBlank())
++            !row.has("event") && !row.has("scheduled") && !row.has("opening") && row.optString("job").isNotBlank()){
 +            write(origin(room,uid),project)
++            val sent=row.optLong("sent")
++            if(sent>0)write(prefix(room,project)+"sent."+uid,sent.toString())
++        }
 +    }
 +    fun owner(room:String,event:JSONObject,read:(String)->String?):String? =
 +        read(origin(room,event.getString("sourceUid")))
 +
-+    fun append(room:String,project:String,event:JSONObject,read:(String)->String?,write:(String,String)->Unit){
++    // Source message time is not worker start, completion, or a new grant.
++    fun sourceSent(room:String,project:String,event:JSONObject,read:(String)->String?):Long {
++        val uid=event.optString("sourceUid")
++        if(uid.isBlank() || project.isBlank() || room.isBlank() || owner(room,event,read)!=project)return 0L
++        return read(prefix(room,project)+"sent."+uid)?.toLongOrNull()?.takeIf{it>0}?:0L
++    }
++
++    fun append(room:String,project:String,event:JSONObject,read:(String)->String?,sent:Long=0L,write:(String,String)->Unit){
 +        if(project.isBlank() || room.isBlank())return
 +        val key=prefix(room,project)
 +        val job=event.getString("job")
@@ -2034,7 +2044,9 @@ index 0000000000000000000000000000000000000000..eafffc76ba858d4d7e89755c13e8dd8c
 +        val page=Math.addExact(read(key+"count")?.toInt()?:0,1)
 +        write(key+"count",page.toString())
 +        write(key+"job."+job,page.toString())
-+        write(key+page,JSONObject().put("job",job).put("source",uid).toString())
++        val ref=JSONObject().put("job",job).put("source",uid)
++        if(sent>0)ref.put("sent",sent)
++        write(key+page,ref.toString())
 +    }
 +
 +    fun lookup(room:String,project:String,job:String,before:Int,read:(String)->String?):JSONObject{
@@ -2047,6 +2059,9 @@ index 0000000000000000000000000000000000000000..eafffc76ba858d4d7e89755c13e8dd8c
 +        while(next>0 && rows.length()<5){
 +            val row=JSONObject(read(key+next)?:break)
 +            if(job.isNotBlank() && row.getString("job")!=job)break
++            val sent=row.optLong("sent")
++            row.remove("sent")
++            if(sent>0)row.put("sourceSentAt",java.time.Instant.ofEpochMilli(sent).toString())
 +            rows.put(row)
 +            next--
 +            if(job.isNotBlank())break
@@ -2070,7 +2085,7 @@ index 0000000000000000000000000000000000000000..d231922f050e3aee261b17654cb2a1e3
 +}
 diff --git a/application/skills/matsumoto/skill.json b/application/skills/matsumoto/skill.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..e477c4c4710a9450e83ec50f18c22356389cc2bb
+index 0000000000000000000000000000000000000000..e5ff4507752368040c1645c9cbb86350ee17957c
 --- /dev/null
 +++ b/application/skills/matsumoto/skill.json
 @@ -0,0 +1,196 @@
@@ -2253,7 +2268,7 @@ index 0000000000000000000000000000000000000000..e477c4c4710a9450e83ec50f18c22356
 +      }
 +    },
 +    "work_refs": {
-+      "description": "List five older assignment IDs for this project and room. Optional before cursor or exact job. Fetch the relevant goal, target and latest outcome with task_status before changing anything.",
++      "description": "List five assignment IDs and known source message times for this project and room. Optional before cursor or exact job. Fetch the relevant goal, target and latest outcome with task_status before changing anything.",
 +      "fields": [
 +        "job",
 +        "before"

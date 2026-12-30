@@ -32,6 +32,8 @@ fun main(args:Array<String>){
         val rows=JSONArray()
         repeat(65){i->rows.put(row(i,"metric").put("core","done").put("job","turn-$i"))}
         check(MatsumotoDialogue.trimWindow(rows){v->WorkReferences.retire("main",v){k,p->disk.put(k,p)}})
+        val origin=row(301,"metric").put("job","turn-301").put("sent",1797955800000L)
+        WorkReferences.retire("main",origin){k,p->disk.put(k,p)}
         check(!disk.toString().contains("everyday distances"))
         disk.put("personal",common).put("local",local.toString())
         check("everyday distances" !in disk.toString() && "NEVER_COPY_ME" !in disk.toString())
@@ -56,6 +58,33 @@ fun main(args:Array<String>){
     check(resolve("main")=="draft" && resolve("other")==null)
     WorkReferences.append("main",resolve("main")!!,late,{disk.optString(it).ifEmpty{null}}){k,v->disk.put(k,v)}
     check(find("draft2","late").getJSONArray("references").length()==0)
+    val job="2c8753c6-2fcd-436f-b490-87028a574ed9"
+    val event=JSONObject().put("job",job).put("sourceUid","u301").put("status","Completed")
+    fun sent(room:String,p:String,eventRow:JSONObject=event)=
+        WorkReferences.sourceSent(room,p,eventRow){disk.optString(it).ifEmpty{null}}
+    check(sent("main","draft")==1797955800000L)
+    check(sent("other","draft")==0L && sent("main","draft2")==0L && sent("main","draft",late)==0L)
+    val old=sent("main","draft")
+    val at=java.time.Instant.ofEpochMilli(old).toString()
+    val arrival=old+7*day
+    var recovered=JSONArray()
+    var writes=0
+    fun consume(now:Long)=MatsumotoDialogue.storeNotice("main",recovered,event,now,old){
+        recovered=JSONArray(it.toString()); writes++; true
+    }
+    check(consume(arrival) && consume(arrival+day) && writes==1)
+    val receipt=recovered.getJSONObject(0)
+    check(receipt.getLong("sourceSent")==old && receipt.getLong("sent")==arrival)
+    val guide=MatsumotoDialogue.noticeGuide(recovered,event,receipt.getLong("sourceSent"))
+    check(at in guide && "task_status" in guide && "everyday" !in guide)
+    receipt.put("preferenceProject","draft").put("answered",arrival).put("core","done")
+    recovered.put(row(310,"metric"))
+    val recalled=MatsumotoDialogue.recentWork(recovered,"u310",true)
+    check(at in recalled && java.time.Instant.ofEpochMilli(arrival).toString() in recalled)
+    recovered.getJSONObject(1).put("preferenceProject","draft2")
+    check(MatsumotoDialogue.recentWork(recovered,"u310",true).isEmpty())
+    check("sourceSentAt" !in find("draft","late").toString())
+    println("Restarted late receipt: distinct source and report clocks, replay once, no cross-project or undated fallback")
     fun units(p:JSONObject)=PreferenceIndex.effective(p,common).getJSONObject("units").getString("value")
     check(units(local)=="imperial" && units(MatsuModel.load("{}"))=="metric")
     check(JSONObject(disk.getString(PreferenceIndex.key("common","units",1))).getString("source")=="u1")
@@ -81,5 +110,10 @@ fun main(args:Array<String>){
     check(find("draft","draft-1").getJSONArray("references").length()==1)
     check(find("draft","draft2-1").getJSONArray("references").length()==0)
     check(find("draft","draft-1",room="other").getJSONArray("references").length()==0)
+    WorkReferences.append("main","draft",event,{disk.optString(it).ifEmpty{null}},old){k,v->disk.put(k,v)}
+    WorkReferences.append("main","draft",event,{disk.optString(it).ifEmpty{null}},arrival){k,v->disk.put(k,v)}
+    val dated=find("draft",job).getJSONArray("references").getJSONObject(0)
+    check(dated.getString("sourceSentAt")==at && !dated.has("sent") && !dated.has("goal"))
+    check(find("draft2",job).getJSONArray("references").length()==0)
     println("300/300 paged, oldest exact hit, cross-room and cross-project rejected, typed precedence, correction, pause, forget passed")
 }

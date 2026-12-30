@@ -202,8 +202,10 @@ internal object MatsumotoRoom:SideRoom {
             if(event!=null){
                 val bound=owner
                 if(!bound.isNullOrBlank()){
-                    list.getJSONObject(list.length()-1).put("preferenceProject",bound)
-                    WorkReferences.append(room,bound,event,{prefs.getString(it,null)}){k,v->e.putString(k,v)}
+                    val receipt=list.getJSONObject(list.length()-1).put("preferenceProject",bound)
+                    WorkReferences.append(room,bound,event,{prefs.getString(it,null)},receipt.optLong("sourceSent")){
+                        k,v->e.putString(k,v)
+                    }
                 }
             }
             e.putString(key,list.toString()).putBoolean(metKey,true)
@@ -344,7 +346,8 @@ internal object MatsumotoRoom:SideRoom {
                 if(owner!=project)return@collect
                 val job=event.getString("job")
                 val status=event.getString("status")
-                val stored=MatsumotoDialogue.storeNotice(room,messages,event,System.currentTimeMillis()){
+                val retired=WorkReferences.sourceSent(room,owner,event){prefs.getString(it,null)}
+                val stored=MatsumotoDialogue.storeNotice(room,messages,event,System.currentTimeMillis(),retired){
                     persist(it)
                 }
                 if(stored)try{port.acknowledgeOrder(room,job,status)}
@@ -399,7 +402,7 @@ internal object MatsumotoRoom:SideRoom {
                         val bound=if(previous.isBlank() && (row.has("shareId") || row.has("citation")))port.agentTurn(room,uid) else null
                         val reply=if(bound!=null)bound else if(phase=="active")port.agentTurn(room,uid)
                             else {
-                                val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event) else {
+                                val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event,row.optLong("sourceSent")) else {
                                     val hint=runCatching{MatsumotoDialogue.style(store.read())}.getOrDefault("")
                                     MatsumotoDialogue.foreground(messages,uid,hint,fresh)
                                 }

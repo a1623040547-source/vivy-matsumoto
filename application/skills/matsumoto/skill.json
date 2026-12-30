@@ -177,7 +177,7 @@
       }
     },
     "work_refs": {
-      "description": "List five older assignment IDs for this project and room. Optional before cursor or exact job. Fetch the relevant goal, target and latest outcome with task_status before changing anything.",
+      "description": "List five assignment IDs and known source message times for this project and room. Optional before cursor or exact job. Fetch the relevant goal, target and latest outcome with task_status before changing anything.",
       "fields": [
         "job",
         "before"
