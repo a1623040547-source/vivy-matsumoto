@@ -71,8 +71,11 @@ internal object Discovery {
                 "automation" -> "Walk a synthetic input through the common steps and check for duplicates."
                 else -> "Compare documented interfaces and identify a read-only compatibility check."
             }
-            val split=JSONObject().put("independent",independent)
-                .put("hold",if(gap=="access" || impact!="ordinary")"Restricted data, commitments and external actions" else "Choice-dependent changes")
+            val hold=buildList {
+                if(gap=="direction")add("Choice-dependent changes")
+                if(gap=="access" || impact!="ordinary")add("Restricted data, commitments and external actions")
+            }
+            val split=JSONObject().put("independent",independent).put("hold",hold.joinToString(". "))
             if(trial!="skipped" && gap=="direction")split.put("clarify","Ask only what would change the result.")
             if(sustained || need=="integration")split.put("background","task_delegate research for independent checks, handoff for the immediate reply")
             plan.put("split",split)

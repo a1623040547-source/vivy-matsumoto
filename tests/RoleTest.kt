@@ -44,6 +44,12 @@ fun main(){
     check(!scope("automation","repeated","direction","skipped").getJSONObject("split").has("clarify"))
     check(!scope("integration","unknown","access").getJSONObject("split").has("clarify"))
     check(runCatching{scope("automation","once","guess")}.isFailure)
+    for(impact in listOf("consequential","external")){
+        val risky=Discovery.plan(JSONObject().put("need","automation").put("basis","repeated")
+            .put("gap","direction").put("impact",impact))
+        val hold=risky.getJSONObject("split").getString("hold")
+        check("Choice-dependent" in hold && "external actions" in hold)
+    }
     val hash="1".repeat(64)
     val request=JSONObject().put("include","next|draft").put("exclude","published").put("previous",hash)
     fun read(s:String)=Readback.inspect(s.toByteArray(),request,hash)
