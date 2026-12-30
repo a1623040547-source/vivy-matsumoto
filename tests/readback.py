@@ -8,6 +8,29 @@ got=json.loads(zipfile.ZipFile(installed).read('assets/source.json') if installe
 refs='.skill/skills.json'
 pins=json.loads(base.get(refs,'{}'))
 names=('matsu_proof','matsu_lens','matsumoto')
+if sys.argv[3:]==['--integrated']:
+    assert got==base
+    root=Path('application/skills/matsumoto')
+    files={p.as_posix() for p in root.rglob('*') if p.is_file()}
+    for src in Path("integration/android").glob("*.kt"):
+        key=(root/"native"/src.name).as_posix()
+        assert key not in files and got[key]==src.read_text(),key
+        files.add(key)
+    assert files=={k for k in got if k.startswith(root.as_posix()+'/')}
+    for k in files:
+        p=Path(k)
+        if not p.exists():continue
+        if p.name=='skill.json':
+            manifest=json.loads(p.read_text())
+            assert pins[manifest['id']]==manifest['version']
+            manifest['sourceModule']='matsumoto'
+            if p.parent==root:manifest['nativeEntry']='MatsumotoRoomModule'
+            assert json.loads(got[k])==manifest,k
+        elif p.suffix=='.png':
+            assert got[k]=='base64:'+base64.b64encode(p.read_bytes()).decode(),k
+        else:assert got[k]==p.read_text(),k
+    print('PASS installed composite',len(files),'files and pins')
+    sys.exit(0)
 count=int(sys.argv[3]) if len(sys.argv)>3 else len(names)
 assert 1<=count<=len(names)
 for name in names[:count]:

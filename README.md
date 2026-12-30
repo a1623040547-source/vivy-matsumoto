@@ -10,6 +10,8 @@ The device conversation follows you across Vivy chats. The first launch adopts o
 
 New local profiles learn by default. Explicit pauses survive upgrades. Reply styles and typed preferences for units, time format and layout retain revision history without copying messages. Project values override personal defaults. Verbatim excerpts require the separate Project notes switch (off by default). Switching it off pauses access. Removing a note clears its revisions. Recall joins recent observations in the active project. `work_refs` lists completed assignment IDs for `task_status` in the room and project where you sent the message. When available, sourceSentAt dates the original message. It does not measure work duration or renew authorization. The worker may run in another workspace. Missing or ambiguous message bindings stop the lookup. Older chat text requires host history support. Unversioned legacy styles, optional comparisons and measured checks expire within 90 days. Comparisons never set a standing style. Restores stay paused. Sharing from other apps requires its own permission. An explicit choice takes precedence over learned preferences. [Heartseed](docs/heartseed.md) transfers selected project preferences between devices. Scheduled follow-ups require a separate request and may consume model quota. Check the schedule in Vivy before relying on a follow-up or assuming it has stopped.
 
+For running delegated work, the optional time hint compares up to twelve completed jobs from the same room, workspace, target, mode, requested effort and revision class. It requires three samples with dispatch times. The range includes queueing through saved reply. It does not measure labor or notification delivery.
+
 ## Development
 
 In a [Vivy](https://github.com/a1623040547-source/Vivy) source project, send this request in chat. Review the changes before installing the updated host. Native Skills run with Vivy’s permissions.
@@ -24,6 +26,8 @@ Use Python 3.9+, Node.js, a JDK, and a separate Vivy checkout. Browser checks us
 python3 tools/package.py
 node tests/host.cjs "$VIVY"
 python3 tests/readback.py "$APK" "$INSTALLED_JSON"
+# For a bundled build, compare the APK and its installed copy instead.
+python3 tests/readback.py "$APK" "$INSTALLED_APK" --integrated
 python3 -m unittest discover -s tests
 node tests/fieldkit.mjs
 node tests/ordering.mjs
