@@ -569,6 +569,14 @@ fun main(){
     check("Only count" !in captionGuide())
     prompt.remove("shareId")
     check("Only count" !in captionGuide())
+    val critical=org.json.JSONArray(history.toString())
+    for(i in 0..2){
+        critical.getJSONObject(i*2).put("sent",1797955800000L).put("input","\n".repeat(140))
+        critical.getJSONObject(i*2+1).put("answered",1798655800000L)
+    }
+    val brief=MatsumotoDialogue.recentWork(critical,"now",true,130)
+    for(i in 1..2)check(critical.getJSONObject(i*2+1).getJSONObject("event").getString("job") in brief)
+    check(brief.length<=130 && "task_status" in brief && "sourceSentAt" !in brief)
     val refs=MatsumotoDialogue.recentWork(history,"now")
     check("topic0" !in refs && "topic1" in refs && "topic2" in refs && "worker report" !in refs)
     check(MatsumotoDialogue.recentWork(history,"req0").isEmpty())

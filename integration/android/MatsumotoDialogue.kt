@@ -637,7 +637,7 @@ internal object MatsumotoDialogue {
         if(row.has("preferenceProject"))row.optString("preferenceProject")==project
         else row.has("job") || row.has("event")
 
-    fun recentWork(history:JSONArray,uid:String,reopened:Boolean=false):String {
+    fun recentWork(history:JSONArray,uid:String,reopened:Boolean=false,budget:Int=2200):String {
         val end=(0 until history.length()).firstOrNull{history.getJSONObject(it).optString("uid")==uid}?:return ""
         // The Core conversation already retains a delivered index. Repeat it only on re-entry.
         if(!reopened){
@@ -667,7 +667,21 @@ internal object MatsumotoDialogue {
             if(index.length()==2)break
         }
         if(index.length()==0)return ""
-        return " History only. Verify relevant jobs with task_status before action. "+index.toString()
+        val lead=" History only. Verify relevant jobs with task_status before action. "
+        // Fit whole fields. Keep identity when a quoted topic expands under JSON
+        // escaping or a correction already uses most of the available context.
+        for(field in listOf("topic","reportedAt","state","sourceSentAt")){
+            val text=lead+index
+            if(text.length<=budget)return text
+            for(i in 0 until index.length())index.getJSONObject(i).remove(field)
+        }
+        val ids=(0 until index.length()).map{index.getJSONObject(it).getString("job")}
+        val heading=" Verify history via task_status: "
+        for(count in ids.size downTo 1){
+            val text=heading+JSONArray(ids.take(count))
+            if(text.length<=budget)return text
+        }
+        return " Check task_status.".takeIf{it.length<=budget}.orEmpty()
     }
 
     fun recall(fresh:Boolean,previous:Boolean):String =
@@ -784,13 +798,11 @@ internal object MatsumotoDialogue {
         // A failed reply and a running assignment can coexist. Recover actual work references
         // even when the native thread survived and a later reply hid the previous index.
         val interrupted=prior?.optString("core")=="interrupted" && localTurn(prior)
-        val references=recentWork(history,uid,fresh || switched || interrupted)
         return buildString {
             append(primary).append(options)
             if(length+context.length<=2200)append(context)
             else if(length<2100)append(" Context incomplete. Find history via core_info.")
-            if(length+references.length<=2200)append(references)
-            else if(length<=2150)append(" Use task_status for recent assignments.")
+            append(recentWork(history,uid,fresh || switched || interrupted,2200-length))
             val hint=recall(fresh || concurrent,earlier!=null)
             if(length+hint.length<=2200)append(hint)
         }
