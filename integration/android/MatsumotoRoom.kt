@@ -467,7 +467,10 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                                 val context=MatsumotoDialogue.submissionContext(row,guidance.removePrefix(base).trim(),token)
                                 port.sendAgent(room,uid,goal,context,if(phase=="retry")previous else "",
-                                    event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona,delivery=document)
+                                    event=event,shareId=if(previous.isBlank())row.optString("shareId") else "",persona=persona,delivery=document,
+                                    profileInput=event==null && previous.isBlank() && selected==null &&
+                                        !row.has("scheduled") && !row.has("responseType") && !row.optBoolean("generatedInput") &&
+                                        row.optString("preferenceProject")==project && runCatching { store.read().optBoolean("enabled") }.getOrDefault(false))
                             }
                         // The event collector may have replaced this queued result during admission.
                         if(row.has("event") && waiting().none{it.optString("uid")==uid})break
