@@ -46,14 +46,15 @@
       }
     },
     "scope": {
-      "description": "need: answer/document/interaction/automation/integration. basis: unknown/once/repeated/explicit. impact: ordinary/consequential/external. Optional trial: unknown/skipped/helped/unchanged/worse/declined for this candidate only. Optional gap: direction/access/none. Separates independent work from decisions. Advice only.",
+      "description": "need: answer/document/interaction/automation/integration. basis: unknown/once/repeated/explicit. impact: ordinary/consequential/external. Optional trial: unknown/skipped/helped/unchanged/worse/declined. gap: direction/access/none. outcome: act once/reuse capability/explore options. Advice only.",
       "effect": "read",
       "fields": [
         "need",
         "basis",
         "impact",
         "trial",
-        "gap"
+        "gap",
+        "outcome"
       ],
       "required": [
         "need",

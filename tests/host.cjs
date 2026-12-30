@@ -54,6 +54,12 @@ assert.throws(()=>graph.validate({...nested,...combined}),/Duplicate Skill id/)
 assert.throws(()=>graph.validate(source),/Missing Skill member/)
 const convert=vm.runInNewContext(kit+'\n'+intelligence+'\nskillRequest')
 const lens=JSON.parse(combined[folder+'matsu_lens/skill.json'])
+const scopeRequest=extra=>convert(lens.id,'scope',lens.actionSpecs.scope,{
+  need:'automation',basis:'explicit',impact:'external',...extra
+})
+assert.equal(scopeRequest({}).outcome,undefined)
+for(const outcome of ['act','reuse','explore'])assert.equal(scopeRequest({outcome}).outcome,outcome)
+assert.equal(scopeRequest({outcome:'act',gap:'direction'}).gap,'direction')
 const normalized=convert(lens.id,'compare',lens.actionSpecs.compare,{a:'A',b:'B',c:'C',skip:true,undo:false,continues:true})
 assert.equal(normalized.undo,'false')
 assert.equal(normalized.skip,'true')

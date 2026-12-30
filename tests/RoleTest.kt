@@ -27,6 +27,31 @@ fun main(args:Array<String>){
                 .put("impact","ordinary").put(key,values.getString(j)))
         }
     }
+    // Same need and evidence. Only the requested outcome changes.
+    fun decide(need:String,outcome:String,gap:String="none",trial:String="unknown",basis:String="explicit")=
+        Discovery.plan(JSONObject().put("need",need).put("basis",basis).put("impact","external")
+            .put("outcome",outcome).put("gap",gap).put("trial",trial))
+    for((need,reusable) in mapOf("automation" to "reuse_or_skill","document" to "reusable_document",
+        "interaction" to "local_application","integration" to "inspect_host_gap")){
+        for(basis in listOf("explicit","once","repeated")){
+            val once=decide(need,"act",basis=basis)
+            check(once.getString("route")=="single_action"){"$need/$basis expanded: $once"}
+            check(once.getBoolean("needsAuthorization") && !once.has("experiment") && !once.has("review"))
+            check(once.getInt("repairLimit")==0 && !once.getBoolean("autoPromote"))
+            check(decide(need,"reuse",basis=basis).getString("route")==reusable)
+        }
+        for(outcome in listOf("act","reuse","explore")){
+            val open=decide(need,outcome,"direction")
+            check(open.getString("route")=="compare_options" && open.getJSONObject("split").has("clarify"))
+            check(!open.has("review") && open.getInt("repairLimit")==0)
+            check(decide(need,outcome,"direction","declined").getString("route")=="retain_current")
+            check(decide(need,outcome,"direction","unchanged").getString("route")=="revisit_need")
+        }
+        check(decide(need,"explore").getString("route")=="compare_options")
+        val blocked=decide(need,"act","access").getJSONObject("split")
+        check(!blocked.has("clarify") && !blocked.has("background") && blocked.getString("hold").isNotBlank())
+    }
+    check(runCatching{decide("automation","invalid")}.isFailure)
     check(plan("answer").getInt("reviewerLimit")==0)
     check(plan("automation").getString("route")=="reversible_sample")
     check(plan("interaction","explicit").getString("route")=="local_application")
@@ -39,10 +64,12 @@ fun main(args:Array<String>){
     check(runCatching{plan("interaction","silence")}.isFailure)
     fun scope(need:String,basis:String,gap:String,trial:String="unknown")=Discovery.plan(JSONObject()
         .put("need",need).put("basis",basis).put("gap",gap).put("impact","ordinary").put("trial",trial))
-    check(scope("document","once","direction").getString("route")=="single_document")
+    check(scope("document","once","direction").getString("route")=="compare_options")
+    check(plan("document","once").getString("route")=="single_document")
+    check(plan("document","repeated").getString("route")=="reusable_document")
     check(!scope("document","once","direction").getJSONObject("split").has("background"))
     val repeat=scope("document","repeated","direction")
-    check(repeat.getString("route")=="reusable_document" && repeat.getJSONObject("split").has("background"))
+    check(repeat.getString("route")=="compare_options" && repeat.getJSONObject("split").has("background"))
     check(!scope("answer","once","direction").has("split"))
     check(!scope("interaction","repeated","direction","declined").has("split"))
     check(!scope("automation","repeated","direction","skipped").getJSONObject("split").has("clarify"))

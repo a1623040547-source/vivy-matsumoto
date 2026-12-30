@@ -8,14 +8,16 @@ internal object Discovery {
     private val bases=setOf("unknown","once","repeated","explicit")
     private val impacts=setOf("ordinary","consequential","external")
     private val gaps=setOf("direction","access","none")
+    private val outcomes=setOf("act","reuse","explore")
     private val trials=setOf("unknown","skipped","helped","unchanged","worse","declined")
     fun entryAction():JSONObject {
         fun options(values:Set<String>)=JSONObject().put("type","string").put("enum",org.json.JSONArray(values.toList()))
         val fields=JSONObject().put("need",options(needs)).put("basis",options(bases))
             .put("impact",options(impacts)).put("trial",options(trials))
             .put("gap",options(gaps).put("description","Unresolved design choice (direction) or missing permission/data (access)."))
+            .put("outcome",options(outcomes).put("description","act for one result even if repeated, reuse for a lasting capability, explore to compare."))
         return JSONObject().put("name","assess_product_scope").put("member","matsu_lens").put("action","scope")
-            .put("description","Compare a proposed product with a smaller experiment before recommending what to build. If a decision is open, separate useful work now from what must wait. No changes.")
+            .put("description","Compare delivery options and separate safe progress from open decisions. Advice only.")
             .put("inputSchema",JSONObject().put("type","object").put("properties",fields)
                 .put("required",org.json.JSONArray(listOf("need","basis","impact"))).put("additionalProperties",false))
     }
@@ -31,12 +33,15 @@ internal object Discovery {
         require(trial in trials)
         val gap=input.optString("gap","none")
         require(gap in gaps)
+        val outcome=if(input.has("outcome"))input.getString("outcome").also{require(it in outcomes)} else null
         val rejected=trial=="declined" || trial=="worse"
-        val sustained=basis=="repeated" || basis=="explicit"
+        val sustained=outcome=="reuse" || (outcome==null && (basis=="repeated" || basis=="explicit"))
         val route=when {
             need=="answer" -> "direct"
             rejected -> "retain_current"
             trial=="unchanged" -> "revisit_need"
+            gap=="direction" || outcome=="explore" -> "compare_options"
+            outcome=="act" -> "single_action"
             need=="document" -> if(sustained)"reusable_document" else "single_document"
             !sustained -> "reversible_sample"
             need=="automation" -> "reuse_or_skill"
@@ -44,6 +49,8 @@ internal object Discovery {
             else -> "inspect_host_gap"
         }
         val check=when(route){
+            "single_action" -> "Verify the requested effect on the original target. Starting an action is not proof. Do not replay an unknown result."
+            "compare_options" -> "Compare feasible options against the goal. Leave the decision open."
             "retain_current" -> "Keep the working version. Exclude the rejected change, not the original goal."
             "revisit_need" -> "Compare the observed friction with the original goal before another trial."
             else -> when(need){
@@ -54,7 +61,7 @@ internal object Discovery {
                 else -> "Check the explicit constraint directly."
             }
         }
-        val deliverable=route!="direct" && route!="retain_current" && route!="revisit_need"
+        val deliverable=route !in setOf("direct","single_action","compare_options","retain_current","revisit_need")
         val review=deliverable && impact!="ordinary"
         val plan=JSONObject().put("route",route).put("acceptance",check)
             .put("reviewerLimit",if(review)1 else 0)
@@ -67,7 +74,7 @@ internal object Discovery {
             "inspect_host_gap" -> plan.put("experiment","Probe the smallest missing capability and its failure case before proposing a host change.")
         }
         if(gap!="none" && !rejected && trial!="unchanged" && need!="answer"){
-            val independent=when(need){
+            val independent=if(outcome=="act")"Check the current target and available actions without changing it." else when(need){
                 "document" -> "Draft a short excerpt using confirmed facts and placeholders."
                 "interaction" -> "Sketch the common first action and how to undo it."
                 "automation" -> "Walk a synthetic input through the common steps and check for duplicates."
@@ -79,7 +86,7 @@ internal object Discovery {
             }
             val split=JSONObject().put("independent",independent).put("hold",hold.joinToString(". "))
             if(trial!="skipped" && gap=="direction")split.put("clarify","Ask only what would change the result.")
-            if(sustained || need=="integration")split.put("background","task_delegate research for independent checks, handoff for the immediate reply")
+            if(outcome!="act" && (sustained || need=="integration"))split.put("background","task_delegate research for independent checks, handoff for the immediate reply")
             plan.put("split",split)
         }
         // Scope is read-only. The host owns admission, identity, retries and authority.
