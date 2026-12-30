@@ -781,10 +781,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..cd953c7cd590627d0f2a5852c0af0a1213b71e2d
+index 0000000000000000000000000000000000000000..625d4c23880c7fa7ceca0603d29754ff61e77278
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,149 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -887,6 +887,9 @@ index 0000000000000000000000000000000000000000..cd953c7cd590627d0f2a5852c0af0a12
 +    connect("Connect","连接"),
 +    connect_hint("Connect a model to chat. Your draft stays here.","连接模型后即可聊天，草稿会保留在这里。"),
 +    reconnect("Reconnect","重新连接"),
++    original_connection("Couldn’t verify the original connection. Nothing was resent.","无法核验原连接，本次未重发。"),
++    local_timeout("The local engine didn't start. Your message is saved.","本地引擎未能启动，消息已保存。"),
++    switch_connection("Switch connection","切换连接"),
 +    access_denied("The model declined access.","模型服务拒绝了访问。"),
 +    network_error("The connection dropped.","网络连接中断。"),
 +    timeout("The model took too long to respond.","模型响应超时。"),
