@@ -43,8 +43,6 @@ private fun settingsSummary(values:JSONObject,zh:Boolean):String =
     val key="seed.export.$k"
     val interrupted=remember(k){config.contains(key)}
     var mode by remember(k){mutableStateOf(if(interrupted)"save" else "")}
-    val proof=remember{SkillUserSpace(host,"matsu_proof").data}
-    val lens=remember{SkillUserSpace(host,"matsu_lens").data}
     val scope=rememberCoroutineScope()
     var pass by remember{mutableStateOf("")}
     var message by remember{mutableStateOf("")}
@@ -64,7 +62,7 @@ private fun settingsSummary(values:JSONObject,zh:Boolean):String =
         incoming=null;locked=null;pass="";pending=null;source="";protect=false;mode="";confirm=false;message=""
     }
     var before by remember{mutableStateOf("")}
-    fun stamp()=listOf(store.read().optInt("revision"),proof.getString(k,""),lens.getString(k,"")).joinToString("|")
+    fun stamp()=listOf(store.read().optInt("revision"),store.summary("matsu_proof"),store.summary("matsu_lens")).joinToString("|")
     fun runJob(block:suspend ()->Unit) {
         busy=true
         scope.launch {
@@ -93,7 +91,7 @@ private fun settingsSummary(values:JSONObject,zh:Boolean):String =
             check(if(protect)pass.length in 8..128 && pass.isNotBlank() else pass.isEmpty())
             val s=store.read()
             MatsuModel.prune(s,System.currentTimeMillis())
-            val name=SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
+            val name=SeedTransport.save(host,uri,s,JSONObject(store.summary("matsu_proof")),JSONObject(store.summary("matsu_lens")),pass)
             home()
             message=if(downloads)MatsuText.verified_download(zh,name)
                 else MatsuText.verified_copy(zh,name)
@@ -121,8 +119,8 @@ private fun settingsSummary(values:JSONObject,zh:Boolean):String =
     val original=data.optJSONArray("votes")?.length()?:0
     MatsuModel.prune(data,System.currentTimeMillis())
     val votes=data.optJSONArray("votes")?.length()?:0
-    val checks=(packet?.getJSONObject("proof")?:JSONObject(proof.getString(k,"{}")!!)).optInt("count")
-    val trials=(packet?.getJSONObject("lens")?:JSONObject(lens.getString(k,"{}")!!)).optInt("count")
+    val checks=(packet?.getJSONObject("proof")?:JSONObject(store.summary("matsu_proof"))).optInt("count")
+    val trials=(packet?.getJSONObject("lens")?:JSONObject(store.summary("matsu_lens"))).optInt("count")
     val records=votes>0 || checks>0 || trials>0 || data.optString("feedback").isNotEmpty() || data.optString("choice").isNotEmpty()
     val settings=packet?.getJSONObject("settings")?:Heartseed.settings(data)
     val empty=!records && settings.length()==0
@@ -211,21 +209,11 @@ private fun settingsSummary(values:JSONObject,zh:Boolean):String =
                         check(!old.optBoolean("allowed"))
                         MatsuModel.prune(data,System.currentTimeMillis())
                         check((data.optJSONArray("votes")?.length()?:0)==votes)
-                        val p=proof.getString(k,null)
-                        val l=lens.getString(k,null)
-                        try {
-                            if(records)check(proof.edit().putString(k,packet.getJSONObject("proof").toString()).commit())
-                            if(records)check(lens.edit().putString(k,packet.getJSONObject("lens").toString()).commit())
-                            store.edit(old.optInt("revision")){s->
-                                PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
-                            }
-                            home()
-                            message=MatsuText.restored(zh)
-                        } catch(e:Exception) {
-                            if(records)proof.edit().putString(k,p).commit()
-                            if(records)lens.edit().putString(k,l).commit()
-                            throw e
+                        store.edit(old.optInt("revision"),reviews=packet.takeIf{records}){s->
+                            PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
                         }
+                        home()
+                        message=MatsuText.restored(zh)
                     }}){Text(MatsuText.replace(zh))}
                 }
             }

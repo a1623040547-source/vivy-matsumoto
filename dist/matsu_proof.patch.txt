@@ -76,10 +76,10 @@ index 0000000000000000000000000000000000000000..b9687d8516d4578373e1a5d84945ac53
 +}
 diff --git a/application/skills/matsu_proof/native/ProofModule.kt b/application/skills/matsu_proof/native/ProofModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..8affaebca689f1a56100c56fb3bb54eb92a9fe92
+index 0000000000000000000000000000000000000000..6aa00fb37e4ddb279e5c06b4e9461f189ec22861
 --- /dev/null
 +++ b/application/skills/matsu_proof/native/ProofModule.kt
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,87 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -95,7 +95,14 @@ index 0000000000000000000000000000000000000000..8affaebca689f1a56100c56fb3bb54eb
 +    override val id="matsu_proof"
 +    override val routes=setOf("delivery")
 +    override val actions=setOf("fingerprint_file","readback","quantity")
-+    private fun key(host:Main)=host.skills.target().getString("id")
++    // Only imported summaries share the project commit. Standalone installations
++    // and projects with no imported summary keep their original storage.
++    private fun record(host:Main):Pair<android.content.SharedPreferences,String>{
++        val project=host.skills.target().getString("id")
++        val shared=SkillUserSpace(host,"matsumoto").data
++        val key="review.$id.$project"
++        return if(shared.contains(key))shared to key else SkillUserSpace(host,id).data to project
++    }
 +    override fun execute(guide:SkillGuide,request:JSONObject) {
 +        if(!guide.current())return
 +        if(request.optString("action")=="quantity" && !request.has("path")){
@@ -129,8 +136,7 @@ index 0000000000000000000000000000000000000000..8affaebca689f1a56100c56fb3bb54eb
 +                    else if(digest==null) guide.fail(failure)
 +                    else if(request.optString("action")!="fingerprint_file")guide.finish(JSONObject().put("ok",true).put("data",digest))
 +                    else runCatching {
-+                        val p=SkillUserSpace(host,id).data
-+                        val k=key(host)
++                        val (p,k)=record(host)
 +                        val state=JSONObject(p.getString(k,"{}") ?: "{}")
 +                        val h=digest.getString("sha256")
 +                        if(state.optString("last")!=h) {
@@ -144,8 +150,7 @@ index 0000000000000000000000000000000000000000..8affaebca689f1a56100c56fb3bb54eb
 +        }
 +    }
 +    @Composable override fun Page(host:Main,route:String,zh:Boolean,open:(String)->Unit) {
-+        val p=SkillUserSpace(host,id).data
-+        val k=key(host)
++        val (p,k)=record(host)
 +        var state by remember(k){mutableStateOf(JSONObject(p.getString(k,"{}") ?: "{}"))}
 +        val n=state.optInt("count")
 +        Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -153,7 +158,11 @@ index 0000000000000000000000000000000000000000..8affaebca689f1a56100c56fb3bb54eb
 +            else {
 +                Text(if(zh)"上次核验的文件指纹" else "Last file fingerprint")
 +                Text(state.optString("last"))
-+                TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
++                TextButton(onClick={if(record(host)==(p to k)){
++                    val project=host.skills.target().getString("id")
++                    val cleared=k==project || SkillUserSpace(host,id).data.edit().remove(project).commit()
++                    if(cleared && p.edit().remove(k).commit())state=JSONObject()
++                }}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
 +            }
 +        }
 +    }

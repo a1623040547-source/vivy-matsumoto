@@ -13,7 +13,14 @@ internal class ProofModule:SkillModule,SkillPages {
     override val id="matsu_proof"
     override val routes=setOf("delivery")
     override val actions=setOf("fingerprint_file","readback","quantity")
-    private fun key(host:Main)=host.skills.target().getString("id")
+    // Only imported summaries share the project commit. Standalone installations
+    // and projects with no imported summary keep their original storage.
+    private fun record(host:Main):Pair<android.content.SharedPreferences,String>{
+        val project=host.skills.target().getString("id")
+        val shared=SkillUserSpace(host,"matsumoto").data
+        val key="review.$id.$project"
+        return if(shared.contains(key))shared to key else SkillUserSpace(host,id).data to project
+    }
     override fun execute(guide:SkillGuide,request:JSONObject) {
         if(!guide.current())return
         if(request.optString("action")=="quantity" && !request.has("path")){
@@ -47,8 +54,7 @@ internal class ProofModule:SkillModule,SkillPages {
                     else if(digest==null) guide.fail(failure)
                     else if(request.optString("action")!="fingerprint_file")guide.finish(JSONObject().put("ok",true).put("data",digest))
                     else runCatching {
-                        val p=SkillUserSpace(host,id).data
-                        val k=key(host)
+                        val (p,k)=record(host)
                         val state=JSONObject(p.getString(k,"{}") ?: "{}")
                         val h=digest.getString("sha256")
                         if(state.optString("last")!=h) {
@@ -62,8 +68,7 @@ internal class ProofModule:SkillModule,SkillPages {
         }
     }
     @Composable override fun Page(host:Main,route:String,zh:Boolean,open:(String)->Unit) {
-        val p=SkillUserSpace(host,id).data
-        val k=key(host)
+        val (p,k)=record(host)
         var state by remember(k){mutableStateOf(JSONObject(p.getString(k,"{}") ?: "{}"))}
         val n=state.optInt("count")
         Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -71,7 +76,11 @@ internal class ProofModule:SkillModule,SkillPages {
             else {
                 Text(if(zh)"上次核验的文件指纹" else "Last file fingerprint")
                 Text(state.optString("last"))
-                TextButton(onClick={if(p.edit().remove(k).commit())state=JSONObject()}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
+                TextButton(onClick={if(record(host)==(p to k)){
+                    val project=host.skills.target().getString("id")
+                    val cleared=k==project || SkillUserSpace(host,id).data.edit().remove(project).commit()
+                    if(cleared && p.edit().remove(k).commit())state=JSONObject()
+                }}){Text(if(zh)"清除指纹" else "Clear fingerprint")}
             }
         }
     }

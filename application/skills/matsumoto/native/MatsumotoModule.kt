@@ -21,6 +21,12 @@ internal class MatsuStore(private val host:Main) {
         if(Practice.prune(state,System.currentTimeMillis()) && cleanup)prefs.edit().putString(key,state.toString()).apply()
         return state
     }
+    private fun summaryKey(member:String)="review.$member.${key.removePrefix("project.")}"
+    fun summary(member:String):String {
+        require(scope()==key)
+        return prefs.getString(summaryKey(member),null)
+            ?: SkillUserSpace(host,member).data.getString(key.removePrefix("project."),null) ?: "{}"
+    }
     // Match the pending receipt on fresh state. A derived check must never
     // invalidate a report revision or overwrite another in-flight edit.
     fun finishReview(record:JSONObject) {
@@ -30,7 +36,7 @@ internal class MatsuStore(private val host:Main) {
         prefs.edit().putString(key,state.toString()).apply()
     }
     // All calls from Compose or SkillGuide run on the Android main thread.
-    fun edit(revision:Int, evidenceTopic:String?=null, change:(JSONObject)->Unit):JSONObject {
+    fun edit(revision:Int, evidenceTopic:String?=null, reviews:JSONObject?=null, change:(JSONObject)->Unit):JSONObject {
         require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
         val s=read()
         check(s.optInt("revision")==revision)
@@ -39,17 +45,26 @@ internal class MatsuStore(private val host:Main) {
         val oldIndex=s.optJSONObject("evidence")?.let{JSONObject(it.toString())}
         change(s)
         s.put("revision",revision+1)
-        val editor=prefs.edit()
-        PreferenceIndex.archive(key,previous,s.optJSONObject("preferences")) { k,value ->
-            if(value==null)editor.remove(k) else editor.putString(k,value)
+        val writes=linkedMapOf<String,String?>()
+        PreferenceIndex.archive(key,previous,s.optJSONObject("preferences")) { k,v -> writes[k]=v }
+        StyleHistory.change(key,before,s.optJSONObject("communication")) { k,v -> writes[k]=v }
+        ProjectEvidence.changes(key,oldIndex,s,evidenceTopic){ k,v -> writes[k]=v }
+        if(reviews!=null){
+            writes[summaryKey("matsu_proof")]=reviews.getJSONObject("proof").toString()
+            writes[summaryKey("matsu_lens")]=reviews.getJSONObject("lens").toString()
         }
-        StyleHistory.change(key,before,s.optJSONObject("communication")) { k,value ->
-            if(value==null)editor.remove(k) else editor.putString(k,value)
+        writes[key]=s.toString()
+        fun commit(batch:Map<String,String?>):Boolean {
+            val editor=prefs.edit()
+            for((k,v) in batch)if(v==null)editor.remove(k) else editor.putString(k,v)
+            return editor.commit()
         }
-        ProjectEvidence.changes(key,oldIndex,s,evidenceTopic){k,v->
-            if(v==null)editor.remove(k) else editor.putString(k,v)
+        // Android publishes the entire map in memory even when disk I/O fails.
+        val beforeWrite=writes.keys.associateWith{prefs.getString(it,null)}
+        if(!commit(writes)){
+            check(commit(beforeWrite)){"Project storage unavailable"}
+            error("Project update rolled back")
         }
-        check(editor.putString(key,s.toString()).commit())
         return s
     }
     fun evidence(s:JSONObject,revision:Int):JSONObject? {

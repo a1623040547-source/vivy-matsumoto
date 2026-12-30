@@ -1010,10 +1010,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..d9eee6db7019b6d63e64b9f400b70b8497db31fa
+index 0000000000000000000000000000000000000000..57c693a6083b015d245b59d637953d299effae43
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,302 @@
+@@ -0,0 +1,317 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1037,6 +1037,12 @@ index 0000000000000000000000000000000000000000..d9eee6db7019b6d63e64b9f400b70b84
 +        if(Practice.prune(state,System.currentTimeMillis()) && cleanup)prefs.edit().putString(key,state.toString()).apply()
 +        return state
 +    }
++    private fun summaryKey(member:String)="review.$member.${key.removePrefix("project.")}"
++    fun summary(member:String):String {
++        require(scope()==key)
++        return prefs.getString(summaryKey(member),null)
++            ?: SkillUserSpace(host,member).data.getString(key.removePrefix("project."),null) ?: "{}"
++    }
 +    // Match the pending receipt on fresh state. A derived check must never
 +    // invalidate a report revision or overwrite another in-flight edit.
 +    fun finishReview(record:JSONObject) {
@@ -1046,7 +1052,7 @@ index 0000000000000000000000000000000000000000..d9eee6db7019b6d63e64b9f400b70b84
 +        prefs.edit().putString(key,state.toString()).apply()
 +    }
 +    // All calls from Compose or SkillGuide run on the Android main thread.
-+    fun edit(revision:Int, evidenceTopic:String?=null, change:(JSONObject)->Unit):JSONObject {
++    fun edit(revision:Int, evidenceTopic:String?=null, reviews:JSONObject?=null, change:(JSONObject)->Unit):JSONObject {
 +        require(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
 +        val s=read()
 +        check(s.optInt("revision")==revision)
@@ -1055,17 +1061,26 @@ index 0000000000000000000000000000000000000000..d9eee6db7019b6d63e64b9f400b70b84
 +        val oldIndex=s.optJSONObject("evidence")?.let{JSONObject(it.toString())}
 +        change(s)
 +        s.put("revision",revision+1)
-+        val editor=prefs.edit()
-+        PreferenceIndex.archive(key,previous,s.optJSONObject("preferences")) { k,value ->
-+            if(value==null)editor.remove(k) else editor.putString(k,value)
++        val writes=linkedMapOf<String,String?>()
++        PreferenceIndex.archive(key,previous,s.optJSONObject("preferences")) { k,v -> writes[k]=v }
++        StyleHistory.change(key,before,s.optJSONObject("communication")) { k,v -> writes[k]=v }
++        ProjectEvidence.changes(key,oldIndex,s,evidenceTopic){ k,v -> writes[k]=v }
++        if(reviews!=null){
++            writes[summaryKey("matsu_proof")]=reviews.getJSONObject("proof").toString()
++            writes[summaryKey("matsu_lens")]=reviews.getJSONObject("lens").toString()
 +        }
-+        StyleHistory.change(key,before,s.optJSONObject("communication")) { k,value ->
-+            if(value==null)editor.remove(k) else editor.putString(k,value)
++        writes[key]=s.toString()
++        fun commit(batch:Map<String,String?>):Boolean {
++            val editor=prefs.edit()
++            for((k,v) in batch)if(v==null)editor.remove(k) else editor.putString(k,v)
++            return editor.commit()
 +        }
-+        ProjectEvidence.changes(key,oldIndex,s,evidenceTopic){k,v->
-+            if(v==null)editor.remove(k) else editor.putString(k,v)
++        // Android publishes the entire map in memory even when disk I/O fails.
++        val beforeWrite=writes.keys.associateWith{prefs.getString(it,null)}
++        if(!commit(writes)){
++            check(commit(beforeWrite)){"Project storage unavailable"}
++            error("Project update rolled back")
 +        }
-+        check(editor.putString(key,s.toString()).commit())
 +        return s
 +    }
 +    fun evidence(s:JSONObject,revision:Int):JSONObject? {
@@ -1717,10 +1732,10 @@ index 0000000000000000000000000000000000000000..0abe6416fc39fd003a07b03e98384d6c
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b27517eefe6c
+index 0000000000000000000000000000000000000000..8a73118d1a6f16237124ee2c296e5ba4e158af59
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,224 @@
 +package app.vivy.android
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1766,8 +1781,6 @@ index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b275
 +    val key="seed.export.$k"
 +    val interrupted=remember(k){config.contains(key)}
 +    var mode by remember(k){mutableStateOf(if(interrupted)"save" else "")}
-+    val proof=remember{SkillUserSpace(host,"matsu_proof").data}
-+    val lens=remember{SkillUserSpace(host,"matsu_lens").data}
 +    val scope=rememberCoroutineScope()
 +    var pass by remember{mutableStateOf("")}
 +    var message by remember{mutableStateOf("")}
@@ -1787,7 +1800,7 @@ index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b275
 +        incoming=null;locked=null;pass="";pending=null;source="";protect=false;mode="";confirm=false;message=""
 +    }
 +    var before by remember{mutableStateOf("")}
-+    fun stamp()=listOf(store.read().optInt("revision"),proof.getString(k,""),lens.getString(k,"")).joinToString("|")
++    fun stamp()=listOf(store.read().optInt("revision"),store.summary("matsu_proof"),store.summary("matsu_lens")).joinToString("|")
 +    fun runJob(block:suspend ()->Unit) {
 +        busy=true
 +        scope.launch {
@@ -1816,7 +1829,7 @@ index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b275
 +            check(if(protect)pass.length in 8..128 && pass.isNotBlank() else pass.isEmpty())
 +            val s=store.read()
 +            MatsuModel.prune(s,System.currentTimeMillis())
-+            val name=SeedTransport.save(host,uri,s,JSONObject(proof.getString(k,"{}") ?: "{}"),JSONObject(lens.getString(k,"{}") ?: "{}"),pass)
++            val name=SeedTransport.save(host,uri,s,JSONObject(store.summary("matsu_proof")),JSONObject(store.summary("matsu_lens")),pass)
 +            home()
 +            message=if(downloads)MatsuText.verified_download(zh,name)
 +                else MatsuText.verified_copy(zh,name)
@@ -1844,8 +1857,8 @@ index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b275
 +    val original=data.optJSONArray("votes")?.length()?:0
 +    MatsuModel.prune(data,System.currentTimeMillis())
 +    val votes=data.optJSONArray("votes")?.length()?:0
-+    val checks=(packet?.getJSONObject("proof")?:JSONObject(proof.getString(k,"{}")!!)).optInt("count")
-+    val trials=(packet?.getJSONObject("lens")?:JSONObject(lens.getString(k,"{}")!!)).optInt("count")
++    val checks=(packet?.getJSONObject("proof")?:JSONObject(store.summary("matsu_proof"))).optInt("count")
++    val trials=(packet?.getJSONObject("lens")?:JSONObject(store.summary("matsu_lens"))).optInt("count")
 +    val records=votes>0 || checks>0 || trials>0 || data.optString("feedback").isNotEmpty() || data.optString("choice").isNotEmpty()
 +    val settings=packet?.getJSONObject("settings")?:Heartseed.settings(data)
 +    val empty=!records && settings.length()==0
@@ -1934,21 +1947,11 @@ index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b275
 +                        check(!old.optBoolean("allowed"))
 +                        MatsuModel.prune(data,System.currentTimeMillis())
 +                        check((data.optJSONArray("votes")?.length()?:0)==votes)
-+                        val p=proof.getString(k,null)
-+                        val l=lens.getString(k,null)
-+                        try {
-+                            if(records)check(proof.edit().putString(k,packet.getJSONObject("proof").toString()).commit())
-+                            if(records)check(lens.edit().putString(k,packet.getJSONObject("lens").toString()).commit())
-+                            store.edit(old.optInt("revision")){s->
-+                                PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
-+                            }
-+                            home()
-+                            message=MatsuText.restored(zh)
-+                        } catch(e:Exception) {
-+                            if(records)proof.edit().putString(k,p).commit()
-+                            if(records)lens.edit().putString(k,l).commit()
-+                            throw e
++                        store.edit(old.optInt("revision"),reviews=packet.takeIf{records}){s->
++                            PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
 +                        }
++                        home()
++                        message=MatsuText.restored(zh)
 +                    }}){Text(MatsuText.replace(zh))}
 +                }
 +            }
