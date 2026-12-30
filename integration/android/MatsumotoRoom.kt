@@ -1012,7 +1012,10 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
                         java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
                             .format(java.util.Date.from(instant))
                     }.getOrNull()}
-                    if(date!=null && date!=lastStamp)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
+                    val unbound=row.optBoolean("unbound")
+                    if(unbound)Text(listOfNotNull(MatsuText.unbound_reply(zh),date).joinToString(" · "),
+                        Modifier.padding(start=46.dp),fontSize=12.sp,color=MatsuTone.muted)
+                    else if(date!=null && date!=lastStamp)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
                     lastStamp=date
                     row.optString("citation").takeIf{it.isNotBlank()}?.let{
                         Text(it,Modifier.align(Alignment.End),fontSize=13.sp,color=MatsuTone.muted)
@@ -1020,11 +1023,12 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
                     Column(Modifier.fillMaxWidth()){
                         val count=row.optInt("fileCount")
                         if(count>1)Text(MatsuText.file_count(zh,count.toString()),Modifier.align(Alignment.End),color=MatsuTone.muted,fontSize=13.sp)
-                        port.SentAttachments(room,uid,zh)
+                        if(!unbound)port.SentAttachments(room,uid,zh)
                         archived.optString("input").takeIf{it.isNotBlank()}?.let{UserLine(it)}
                     }
                     val saved=remember(row){
                         val copy=archived
+                        if(unbound)return@remember row.getString("reply")
                         if(!row.optBoolean("display"))RoomInteraction.finish(copy)
                         val fields=copy.optJSONObject("interaction")?.optJSONArray("fields")
                         val items=if(fields==null)emptyList() else (0 until fields.length()).map(fields::getString)
@@ -1039,7 +1043,7 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
                             port.AssistantReply(saved)
                         }
                     }
-                    port.DeliveredDocuments(room,uid,zh)
+                    if(!unbound)port.DeliveredDocuments(room,uid,zh)
                 }
             }
             if(cursors.size>1)HistoryLink(MatsuText.newer(zh),older=false){cursors=cursors.dropLast(1)}
