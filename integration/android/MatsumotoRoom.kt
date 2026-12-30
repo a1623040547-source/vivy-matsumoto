@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -251,6 +252,8 @@ internal object MatsumotoRoom:SideRoom {
                 if(input.isBlank())row.put("generatedInput",true)
             }
             val payload=share ?: files?.let{ShareDrafts.append(JSONArray(),it).getJSONObject(0)}
+            if(payload!=null && (if(share!=null)share.optString("text").isBlank() else input.isBlank() && selection.isBlank()))
+                row.put("attachmentOnly",true)
             if(payload!=null)row.put("shareId",payload.getString("id")).put("shared",JSONObject(payload.toString()).also{it.remove("text")})
             if(!persist(MatsumotoDialogue.editWindow(messages).put(row),share==null,share?.getString("id")))return
             actions="";note="";follow=true
@@ -537,20 +540,28 @@ internal object MatsumotoRoom:SideRoom {
             }else LaunchedEffect(comparison){comparison=""}
         }
         RoomFrame {
+            val firstConnection=messages.length()==0 && missing && share==null && outgoing==null && input.isBlank() && !picking
             RoomHistory(scroll) {
                 if(messages.length()>=64 || prefs.getBoolean("earlier.$room",false)){
-                    TextButton(modifier=Modifier.align(Alignment.CenterHorizontally),onClick={
+                    HistoryLink(MatsuText.earlier(zh),older=true){
                         focus.clearFocus()
                         val shown=(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()
                         val opened=room
-                        host.pages.open(MatsuText.earlier(zh),scroll=false){ EarlierMessages(port,opened,shown,zh) }
-                    }){Text(MatsuText.earlier(zh),color=MatsuTone.muted)}
+                        host.pages.open(MatsuText.earlier(zh),scroll=false){ EarlierMessages(port,opened,shown,zh,icon) }
+                    }
                 }
                 if(messages.length()==0){
                     Column(Modifier.fillMaxWidth().padding(top=48.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         SkillIcon(icon,"M",Modifier.size(64.dp))
-                        if(share==null && missing)Text(MatsuText.introduction(zh),Modifier.padding(top=14.dp).widthIn(max=252.dp),
-                            textAlign=androidx.compose.ui.text.style.TextAlign.Center,color=ink,fontSize=16.sp,lineHeight=23.sp)
+                        if(firstConnection){
+                            Text(MatsuText.introduction(zh),Modifier.padding(top=16.dp,bottom=20.dp).widthIn(max=230.dp),
+                                textAlign=androidx.compose.ui.text.style.TextAlign.Center,color=ink,fontSize=18.sp,
+                                fontWeight=FontWeight.Medium,lineHeight=25.sp)
+                            Button(onClick={connect()},modifier=Modifier.heightIn(min=48.dp),
+                                colors=ButtonDefaults.buttonColors(containerColor=ink,contentColor=MatsuTone.paper)){
+                                Text(MatsuText.connect_model(zh),fontSize=15.sp)
+                            }
+                        }
                         TextButton(onClick=::details){Text(MatsuText.privacy(zh),color=MatsuTone.muted,fontSize=14.sp)}
                     }
                 }
@@ -604,15 +615,17 @@ internal object MatsumotoRoom:SideRoom {
                         Text(it.getString("kind").substringAfter(" · ")+it.optString("previewResult").let { v->if(v.isEmpty())"" else " · $v" },Modifier.align(Alignment.End).padding(end=12.dp),
                             color=MatsuTone.muted,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
-                    m.optJSONObject("shared")?.let{meta->
-                        if(m.optString("job").isNotBlank() && (meta.optJSONArray("files")?.length()?:0)>0)
-                            port.SentAttachments(room,m.getString("uid"),zh){ ShareStrip(meta,zh) }
-                        else ShareStrip(meta,zh)
-                    }
-                    if(!m.has("event") && !m.has("scheduled"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
-                        Text(m.getString("input"),Modifier
-                        .background(MatsuTone.soft,RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)).padding(horizontal=14.dp,vertical=9.dp),color=ink,fontSize=16.sp,lineHeight=23.sp)
-                    }
+                    val shared=m.optJSONObject("shared")
+                    if(shared!=null && (shared.optJSONArray("files")?.length()?:0)>0){
+                        Column(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)
+                            .background(MatsuTone.soft,userShape).padding(horizontal=10.dp,vertical=4.dp),
+                            horizontalAlignment=Alignment.End){
+                            if(m.optString("job").isNotBlank())
+                                port.SentAttachments(room,m.getString("uid"),zh){ ShareStrip(shared,zh) }
+                            else ShareStrip(shared,zh)
+                            if(!m.optBoolean("attachmentOnly"))UserText(m.getString("input"))
+                        }
+                    }else UserLine(m.getString("input"))
                     }else{
                     val uid=m.optString("uid")
                     val live=pending(m)
@@ -657,8 +670,12 @@ internal object MatsumotoRoom:SideRoom {
                             android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
                     }
                     if(m.optBoolean("interactionError"))Text(MatsuText.invalid_activity(zh),color=MatsuTone.muted,fontSize=14.sp)
-                    if(m.optString("core")=="cancelled"){
-                        Text(MatsuText.stopped(zh),color=MatsuTone.muted,fontSize=14.sp)
+                    val context=if(m.has("event") || m.has("scheduled") || m.has("opening") ||
+                        timeline.getOrNull(index-1)?.id==uid)"" else if(m.optBoolean("attachmentOnly"))
+                        m.optJSONObject("shared")?.optJSONArray("files")?.optJSONObject(0)?.optString("name").orEmpty()
+                        else m.optString("input")
+                    if(m.optString("core")=="cancelled" && !interactive){
+                        ReplyStatus(context,MatsuText.stopped(zh))
                     }
                     if(card!=null){
                       Row(observed.fillMaxWidth(),verticalAlignment=Alignment.Top){
@@ -738,7 +755,7 @@ internal object MatsumotoRoom:SideRoom {
                                 SkillIcon(icon,"M",Modifier.size(34.dp))
                             }
                             Spacer(Modifier.width(4.dp))
-                            val shape=RoundedCornerShape(5.dp,19.dp,19.dp,19.dp)
+                            val shape=replyShape
                             val canStop=live && m.has("job")
                             fun stop(){
                                 actions=""
@@ -748,7 +765,7 @@ internal object MatsumotoRoom:SideRoom {
                                 Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
                                     enabled=!live || canStop,
                                     onLongClick={actions=entry.id},onClick={if(canStop)actions=entry.id}
-                                ).padding(horizontal=14.dp,vertical=9.dp)){
+                                ).padding(messageInset)){
                                     port.PacedReply(shown,entry.id,live){TypingDots()}
                                 }
                                 DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
@@ -779,8 +796,7 @@ internal object MatsumotoRoom:SideRoom {
                             "timeout"->MatsuText.timeout
                             else->null
                         }
-                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                            if(explanation!=null)Text(explanation(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp)
+                        ReplyStatus(context,(explanation?:MatsuText.interrupted)(zh)){
                             TextButton(onClick={
                                 if(issue=="citation")returnFiles(uid,m.optString("shareId"))
                                 else if(!port.conversation.connected()){missing=true;connect()}
@@ -813,7 +829,7 @@ internal object MatsumotoRoom:SideRoom {
                     }
                 }
             }
-            if(missing)Row(Modifier.fillMaxWidth().padding(start=10.dp),verticalAlignment=Alignment.CenterVertically,
+            if(missing && !firstConnection)Row(Modifier.fillMaxWidth().padding(start=10.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 Text(MatsuText.connect_hint(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
                 Button(onClick={connect()},colors=ButtonDefaults.buttonColors(containerColor=ink,contentColor=MatsuTone.paper)){
@@ -893,8 +909,44 @@ internal object MatsumotoRoom:SideRoom {
         verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
 
+@Composable private fun ColumnScope.ReplyStatus(context:String,status:String,action:(@Composable ()->Unit)?=null){
+    Column(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp),
+        horizontalAlignment=Alignment.End){
+        if(context.isNotBlank())Text(context,fontSize=14.sp,color=MatsuTone.ink,maxLines=1,overflow=TextOverflow.Ellipsis)
+        if(action==null)Text(status,color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
+        else Row(verticalAlignment=Alignment.CenterVertically){
+            Text(status,Modifier.weight(1f,fill=false),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
+            action()
+        }
+    }
+}
+
+private val replyShape=RoundedCornerShape(5.dp,19.dp,19.dp,19.dp)
+private val userShape=RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)
+private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
+
+@Composable private fun ColumnScope.UserLine(text:String){
+    Box(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)
+        .background(MatsuTone.soft,userShape).padding(horizontal=10.dp,vertical=4.dp)){
+        UserText(text)
+    }
+}
+
+@Composable private fun UserText(text:String){
+    SelectionContainer { Text(text,Modifier.padding(horizontal=4.dp,vertical=5.dp),
+        color=MatsuTone.ink,fontSize=16.sp,lineHeight=23.sp) }
+}
+
+@Composable private fun ColumnScope.HistoryLink(label:String,older:Boolean,onClick:()->Unit){
+    TextButton(modifier=Modifier.align(Alignment.CenterHorizontally).heightIn(min=48.dp),onClick=onClick){
+        Glyph("arrow",MatsuTone.muted,Modifier.size(17.dp).rotate(if(older)180f else 0f))
+        Spacer(Modifier.width(6.dp))
+        Text(label,color=MatsuTone.muted,fontSize=14.sp)
+    }
+}
+
 // Reading an archived answer must never create a new interaction or restart its task.
-@Composable private fun EarlierMessages(port:RoomPort,room:String,shown:Set<String>,zh:Boolean){
+@Composable private fun EarlierMessages(port:RoomPort,room:String,shown:Set<String>,zh:Boolean,icon:String?){
     var cursors by remember(room){mutableStateOf(listOf(""))}
     var attempt by remember(room){mutableIntStateOf(0)}
     key(cursors.last(),attempt){
@@ -912,9 +964,10 @@ internal object MatsumotoRoom:SideRoom {
             else if(rows==null)LinearProgressIndicator(Modifier.fillMaxWidth())
             else {
                 if(rows.isEmpty())Text(MatsuText.no_earlier(zh),color=MatsuTone.muted)
-                if(rows.size>12)TextButton(onClick={cursors=cursors+rows[11].getString("uid")}){
-                    Text(MatsuText.earlier(zh),color=MatsuTone.ink)
+                if(rows.size>12)HistoryLink(MatsuText.load_older(zh),older=true){
+                    cursors=cursors+rows[11].getString("uid")
                 }
+                var lastStamp:String?=null
                 for(row in rows.take(12).asReversed())key(row.getString("uid")){
                     val uid=row.getString("uid")
                     val archived=remember(row){MatsumotoDialogue.archived(room,row)}
@@ -923,15 +976,14 @@ internal object MatsumotoRoom:SideRoom {
                         java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
                             .format(java.util.Date.from(instant))
                     }.getOrNull()}
-                    if(date!=null)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
+                    if(date!=null && date!=lastStamp)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
+                    lastStamp=date
                     row.optString("citation").takeIf{it.isNotBlank()}?.let{
                         Text(it,Modifier.align(Alignment.End),fontSize=13.sp,color=MatsuTone.muted)
                     }
-                    port.SentAttachments(room,uid,zh)
-                    archived.optString("input").takeIf{it.isNotBlank()}?.let{
-                        SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp)){
-                            Text(it,Modifier.background(MatsuTone.soft,RoundedCornerShape(18.dp)).padding(12.dp),color=MatsuTone.ink)
-                        }
+                    Column(Modifier.fillMaxWidth()){
+                        port.SentAttachments(room,uid,zh)
+                        archived.optString("input").takeIf{it.isNotBlank()}?.let{UserLine(it)}
                     }
                     val saved=remember(row){
                         val copy=archived
@@ -940,13 +992,19 @@ internal object MatsumotoRoom:SideRoom {
                         val items=if(fields==null)emptyList() else (0 until fields.length()).map(fields::getString)
                         (listOf(copy.optString("reply"))+items).filter{it.isNotBlank()}.joinToString("\n\n")
                     }
-                    if(saved.isNotBlank())port.AssistantReply(saved)
+                    if(saved.isNotBlank())Row(Modifier.fillMaxWidth().padding(end=12.dp)){
+                        Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){
+                            SkillIcon(icon,"M",Modifier.size(34.dp))
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.border(1.dp,MatsuTone.line,replyShape).padding(messageInset)){
+                            port.AssistantReply(saved)
+                        }
+                    }
                     port.DeliveredDocuments(room,uid,zh)
                 }
             }
-            if(cursors.size>1)TextButton(onClick={cursors=cursors.dropLast(1)}){
-                Text(MatsuText.newer(zh),color=MatsuTone.ink)
-            }
+            if(cursors.size>1)HistoryLink(MatsuText.newer(zh),older=false){cursors=cursors.dropLast(1)}
         }
     }
 }

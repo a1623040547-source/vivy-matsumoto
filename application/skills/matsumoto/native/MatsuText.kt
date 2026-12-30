@@ -2,6 +2,7 @@ package app.vivy.android
 
 // Stable Localization keys. Only the source template is public, never formatted values.
 internal enum class MatsuText(val english:String, private val chinese:String) {
+    load_older("Show older messages","查看上一页"),
     earlier("Earlier messages","更早的消息"),
     newer("Newer messages","较新的消息"),
     no_earlier("No earlier messages in this conversation.","本次对话没有更早的消息。"),
@@ -103,6 +104,8 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     keep_draft("Send or clear your new draft before editing the earlier message.","请先发送或清空当前草稿，再编辑之前的消息。"),
     inspect_files("Please review the attachments.","请查看附件。"),
     files("Shared files","分享的文件"),
+    interrupted("Reply interrupted","回复已中断"),
+    connect_model("Connect a model","连接模型"),
     connect("Connect","连接"),
     connect_hint("Connect a model to chat. Your draft stays here.","连接模型后即可聊天，草稿会保留在这里。"),
     reconnect("Reconnect","重新连接"),
@@ -114,7 +117,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     timeout("The model took too long to respond.","模型响应超时。"),
     retry("Try again","重试"),
     connection_unavailable("Couldn’t open Connection. Try again here.","暂时无法打开模型连接，请在这里重试。"),
-    introduction("Ask a question or build an app together. You can pick up here later.","随便聊聊，或一起做个应用。下次可以回到这里接着聊。"),
+    introduction("Talk through an idea or start a project together.","聊聊你的想法，或者一起动手做个项目。"),
     privacy("Conversation & privacy","会话与隐私"),
     clear_question("Clear this chat?","清空本页对话？"),
     clear_summary("The next message starts a new chat. Vivy keeps task records, files and preferences.","下一条消息会开启新对话。Vivy 仍会保留执行记录、文件和偏好。"),
