@@ -436,10 +436,10 @@ index 0000000000000000000000000000000000000000..48f98c3ea1185c61219b5b7cc3fa6859
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..d462d818566c7bb3a5aaba430a5a3601b967b90e
+index 0000000000000000000000000000000000000000..c2d338139a09a33748c55a818461d0d7dcf5ff3f
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,209 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -463,7 +463,7 @@ index 0000000000000000000000000000000000000000..d462d818566c7bb3a5aaba430a5a3601
 +}
 +
 +@Composable internal fun DataRow(icon:String,title:String,detail:String="",danger:Boolean=false,
-+    toggle:Boolean?=null,action:()->Unit){
++    toggle:Boolean?=null,expanded:Boolean?=null,action:()->Unit){
 +    val tone=if(danger)MatsuTone.error else MatsuTone.ink
 +    val interaction=if(toggle==null) Modifier.clickable(role=Role.Button,onClick=action)
 +        else Modifier.toggleable(toggle,role=Role.Switch){action()}
@@ -477,6 +477,7 @@ index 0000000000000000000000000000000000000000..d462d818566c7bb3a5aaba430a5a3601
 +        if(toggle!=null) Switch(checked=toggle,onCheckedChange=null,colors=SwitchDefaults.colors(
 +            checkedTrackColor=MatsuTone.ink,checkedThumbColor=MatsuTone.paper,uncheckedTrackColor=MatsuTone.soft,
 +            uncheckedBorderColor=MatsuTone.line,uncheckedThumbColor=MatsuTone.muted))
++        else if(expanded!=null) Glyph("arrow",MatsuTone.muted,Modifier.size(17.dp).rotate(if(expanded)180f else 0f))
 +        else if(!danger) Glyph("prev",MatsuTone.muted,Modifier.size(17.dp).rotate(180f))
 +    }
 +}
@@ -569,7 +570,7 @@ index 0000000000000000000000000000000000000000..d462d818566c7bb3a5aaba430a5a3601
 +                        }
 +                        var expanded by remember(shared,field,head){mutableStateOf(false)}
 +                        HorizontalDivider(color=MatsuTone.line)
-+                        DataRow("adjust",scope(zh,label(head)),listOfNotNull(source?.invoke(zh),date).joinToString(" · ")){
++                        DataRow("adjust",scope(zh,label(head)),listOfNotNull(source?.invoke(zh),date).joinToString(" · "),expanded=expanded){
 +                            expanded=!expanded
 +                        }
 +                        if(expanded){
@@ -624,7 +625,9 @@ index 0000000000000000000000000000000000000000..d462d818566c7bb3a5aaba430a5a3601
 +            }
 +        }
 +        DataRow("save",MatsuText.heartseed(zh),MatsuText.transfer(zh)){
-+            host.pages.open(MatsuText.heartseed(zh),privateInput=true){ SeedPage(host,zh) }
++            host.pages.open(MatsuText.heartseed(zh),privateInput=true){
++                SeedPage(host,zh){ restored->s=restored;show=false;clear=false;warning="" }
++            }
 +        }
 +        if(report!=null) DataRow("file",MatsuText.last_result(zh),report.getString("goal").take(72)){
 +            host.pages.open(MatsuText.last_result(zh)){
@@ -1820,10 +1823,10 @@ index 0000000000000000000000000000000000000000..0abe6416fc39fd003a07b03e98384d6c
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..f6aba594367385da0f4626db423beed4f1e449c5
+index 0000000000000000000000000000000000000000..cab2534484d16c8bcb4d0596ded3595889308dcb
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
-@@ -0,0 +1,224 @@
+@@ -0,0 +1,225 @@
 +package app.vivy.android
 +
 +import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1859,7 +1862,7 @@ index 0000000000000000000000000000000000000000..f6aba594367385da0f4626db423beed4
 +        }?.invoke(zh)
 +    }.joinToString(" · ")
 +
-+@Composable internal fun SeedPage(host:Main,zh:Boolean) {
++@Composable internal fun SeedPage(host:Main,zh:Boolean,onRestored:(JSONObject)->Unit={}) {
 +
 +    val store=remember{MatsuStore(host)}
 +    val target=remember{host.skills.target()}
@@ -2035,9 +2038,10 @@ index 0000000000000000000000000000000000000000..f6aba594367385da0f4626db423beed4
 +                        check(!old.optBoolean("allowed"))
 +                        MatsuModel.prune(data,System.currentTimeMillis())
 +                        check((data.optJSONArray("votes")?.length()?:0)==votes)
-+                        store.edit(old.optInt("revision"),reviews=packet.takeIf{records}){s->
++                        val restored=store.edit(old.optInt("revision"),reviews=packet.takeIf{records}){s->
 +                            PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
 +                        }
++                        onRestored(restored)
 +                        home()
 +                        message=MatsuText.restored(zh)
 +                    }}){Text(MatsuText.replace(zh))}

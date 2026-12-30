@@ -21,7 +21,7 @@ internal fun projectLabel(target:JSONObject):String {
 }
 
 @Composable internal fun DataRow(icon:String,title:String,detail:String="",danger:Boolean=false,
-    toggle:Boolean?=null,action:()->Unit){
+    toggle:Boolean?=null,expanded:Boolean?=null,action:()->Unit){
     val tone=if(danger)MatsuTone.error else MatsuTone.ink
     val interaction=if(toggle==null) Modifier.clickable(role=Role.Button,onClick=action)
         else Modifier.toggleable(toggle,role=Role.Switch){action()}
@@ -35,6 +35,7 @@ internal fun projectLabel(target:JSONObject):String {
         if(toggle!=null) Switch(checked=toggle,onCheckedChange=null,colors=SwitchDefaults.colors(
             checkedTrackColor=MatsuTone.ink,checkedThumbColor=MatsuTone.paper,uncheckedTrackColor=MatsuTone.soft,
             uncheckedBorderColor=MatsuTone.line,uncheckedThumbColor=MatsuTone.muted))
+        else if(expanded!=null) Glyph("arrow",MatsuTone.muted,Modifier.size(17.dp).rotate(if(expanded)180f else 0f))
         else if(!danger) Glyph("prev",MatsuTone.muted,Modifier.size(17.dp).rotate(180f))
     }
 }
@@ -127,7 +128,7 @@ internal class RoomGreetings(host:Main,project:String) {
                         }
                         var expanded by remember(shared,field,head){mutableStateOf(false)}
                         HorizontalDivider(color=MatsuTone.line)
-                        DataRow("adjust",scope(zh,label(head)),listOfNotNull(source?.invoke(zh),date).joinToString(" · ")){
+                        DataRow("adjust",scope(zh,label(head)),listOfNotNull(source?.invoke(zh),date).joinToString(" · "),expanded=expanded){
                             expanded=!expanded
                         }
                         if(expanded){
@@ -182,7 +183,9 @@ internal class RoomGreetings(host:Main,project:String) {
             }
         }
         DataRow("save",MatsuText.heartseed(zh),MatsuText.transfer(zh)){
-            host.pages.open(MatsuText.heartseed(zh),privateInput=true){ SeedPage(host,zh) }
+            host.pages.open(MatsuText.heartseed(zh),privateInput=true){
+                SeedPage(host,zh){ restored->s=restored;show=false;clear=false;warning="" }
+            }
         }
         if(report!=null) DataRow("file",MatsuText.last_result(zh),report.getString("goal").take(72)){
             host.pages.open(MatsuText.last_result(zh)){

@@ -33,7 +33,7 @@ internal fun settingsSummary(values:JSONObject,zh:Boolean):String =
         }?.invoke(zh)
     }.joinToString(" · ")
 
-@Composable internal fun SeedPage(host:Main,zh:Boolean) {
+@Composable internal fun SeedPage(host:Main,zh:Boolean,onRestored:(JSONObject)->Unit={}) {
 
     val store=remember{MatsuStore(host)}
     val target=remember{host.skills.target()}
@@ -209,9 +209,10 @@ internal fun settingsSummary(values:JSONObject,zh:Boolean):String =
                         check(!old.optBoolean("allowed"))
                         MatsuModel.prune(data,System.currentTimeMillis())
                         check((data.optJSONArray("votes")?.length()?:0)==votes)
-                        store.edit(old.optInt("revision"),reviews=packet.takeIf{records}){s->
+                        val restored=store.edit(old.optInt("revision"),reviews=packet.takeIf{records}){s->
                             PreferenceIndex.restore(s,data,settings,records,System.currentTimeMillis())
                         }
+                        onRestored(restored)
                         home()
                         message=MatsuText.restored(zh)
                     }}){Text(MatsuText.replace(zh))}
