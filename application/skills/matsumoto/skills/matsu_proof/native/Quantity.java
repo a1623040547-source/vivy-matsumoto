@@ -11,7 +11,7 @@ final class Quantity {
         return new BigDecimal(text);
     }
     static JSONObject check(JSONObject args) throws Exception {
-        if(args.has("items") || args.has("path"))throw new IllegalArgumentException();
+        if(args.has("items") || args.has("path") || args.has("previous") || args.has("expected_sum"))throw new IllegalArgumentException();
         return evaluate(args);
     }
     static JSONObject fromFile(JSONObject args,byte[] file)throws Exception {
@@ -19,7 +19,21 @@ final class Quantity {
             throw new IllegalArgumentException();
         String csv=new String(file,java.nio.charset.StandardCharsets.US_ASCII);
         if(!csv.matches("[0-9., \\r\\n\\t]+"))throw new IllegalArgumentException();
-        return evaluate(new JSONObject(args.toString()).put("items",csv.trim()));
+        JSONObject result=evaluate(new JSONObject(args.toString()).put("items",csv.trim()));
+        String prior=args.optString("previous");
+        if(!prior.isEmpty() && !prior.matches("[0-9a-f]{64}"))throw new IllegalArgumentException();
+        StringBuilder hex=new StringBuilder(64);
+        for(byte b:java.security.MessageDigest.getInstance("SHA-256").digest(file))
+            hex.append(Integer.toHexString(256+(b & 255)),1,3);
+        String hash=hex.toString();
+        result.put("sha256",hash).put("revisionCheck",prior.isEmpty()?"no_prior":
+            prior.equals(hash)?"unchanged":"changed");
+        if(args.has("expected_sum")){
+            BigDecimal required=decimal(args.getString("expected_sum"));
+            BigDecimal delta=new BigDecimal(result.getString("sum")).subtract(required);
+            result.put("sumMatches",delta.signum()==0).put("sumDelta",delta.toPlainString());
+        }
+        return result;
     }
     private static JSONObject evaluate(JSONObject args)throws Exception {
         String kind=null;

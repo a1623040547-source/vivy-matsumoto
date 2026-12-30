@@ -54,14 +54,16 @@
       }
     },
     "quantity": {
-      "description": "Compare individual, mean and total against one inclusive cap. Supply count and cap plus ONE exact total, mean or path to an existing project CSV row of nonnegative amounts. For per-unit limits check each. Never synthesize rows. File revision and digest establish identity, not truth.",
+      "description": "Compare individual, mean and total to cap. Supply count, cap and one of total, mean or path to a saved nonnegative CSV row. With path, optionally compare previous SHA-256 and expected_sum from the original requirement. sumDelta is actual minus required. Check each separately.",
       "effect": "read",
       "fields": [
         "count",
         "cap",
         "total",
         "mean",
-        "path"
+        "path",
+        "previous",
+        "expected_sum"
       ],
       "required": [
         "count",

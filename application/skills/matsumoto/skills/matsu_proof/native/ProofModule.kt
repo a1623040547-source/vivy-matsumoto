@@ -39,11 +39,12 @@ internal class ProofModule:SkillModule,SkillPages {
             val digest=runCatching {
                 val bytes=requireNotNull(snapshot.files()[path])
                 failure=if(request.optString("action")=="quantity")"invalid_quantity_file" else "invalid_content"
-                if(request.optString("action")=="quantity")require(bytes.size in 1..4096)
+                if(request.optString("action")=="quantity")
+                    return@runCatching Quantity.fromFile(request,bytes)
+                        .put("revision",snapshot.revision).put("bytes",bytes.size)
                 val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
                 val check=when(request.getString("action")){
                     "readback" -> Readback.inspect(bytes,request,hash)
-                    "quantity" -> Quantity.fromFile(request,bytes)
                     else -> JSONObject()
                 }
                 check.put("revision",snapshot.revision).put("sha256",hash).put("bytes",bytes.size)
