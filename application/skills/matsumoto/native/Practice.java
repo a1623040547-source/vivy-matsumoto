@@ -119,6 +119,34 @@ final class Practice {
         }
         state.put("checks",rows).remove("pendingCheck");
     }
+    interface Binding {
+        String resolve(String key, String role);
+    }
+
+    // Index and direct reads must agree even if the role changed since review.
+    static JSONObject current(JSONObject state,String key,String samples,long now,Binding active) throws JSONException {
+        JSONObject item=lookup(state,key,samples,now);
+        if(!item.has("binding"))return item;
+        String saved=item.getString("binding");
+        item.remove("binding");
+        if(!saved.equals(active.resolve(key,item.getString("role"))))
+            return new JSONObject().put("status","method_changed");
+        if("provisional".equals(item.optString("status")))
+            item.put("resource","method").put("query","@"+key+":");
+        return item;
+    }
+
+    static JSONArray topics(JSONObject state,long now,Binding active) throws JSONException {
+        JSONArray index=new JSONArray(),rows=state.optJSONArray("checks");
+        if(!state.optBoolean("enabled") || rows==null)return index;
+        for(int i=0;i<rows.length();i++){
+            String key=rows.getJSONObject(i).getString("key");
+            JSONObject item=current(state,key,"",now,active);
+            if("provisional".equals(item.optString("status")))index.put(key);
+        }
+        return index;
+    }
+
     static JSONObject lookup(JSONObject state,String key,String samples,long now) throws JSONException {
         JSONObject out=new JSONObject().put("status","no_match");
         if(!state.optBoolean("enabled"))return out;

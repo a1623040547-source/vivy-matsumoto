@@ -163,9 +163,8 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             }
         }
     }
-    private fun method(host:Main,key:String):InstalledSkill {
+    private fun method(active:List<InstalledSkill>,key:String):InstalledSkill {
         require(key.matches(Regex("[a-z][a-z_]{2,36}")))
-        val active=host.skills.library.forTurn()
         val roles=active.single{it.id==id}.members
         return active.single{it.id in roles && it.resources["method"]?.contains("@$key:")==true}
     }
@@ -174,6 +173,10 @@ internal class MatsumotoModule : SkillModule, SkillPages {
         val host=guide.host
         val result=runCatching {
             val op=request.getString("action")
+            val activeSkills by lazy { host.skills.library.forTurn() }
+            val binding=Practice.Binding { key, role ->
+                runCatching { method(activeSkills,key) }.getOrNull()?.takeIf { it.id==role }?.binding
+            }
             if(op=="work_refs"){
                 val prefs=SkillUserSpace(host,id).data
                 val room=checkNotNull(prefs.getString("core.room.conversation.device",null))
@@ -236,14 +239,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             }
             if(op=="practice"){
                 val key=request.getString("topic")
-                val item=Practice.lookup(store.read(),key,request.optString("pairs"),System.currentTimeMillis())
-                if(item.has("binding")){
-                    val role=runCatching{method(host,key)}.getOrNull()
-                    if(role==null || role.id!=item.optString("role") || role.binding!=item.remove("binding"))
-                        return@runCatching JSONObject().put("status","method_changed")
-                    if(item.optString("status")=="provisional")item.put("resource","method").put("query","@$key")
-                }
-                return@runCatching item
+                return@runCatching Practice.current(store.read(),key,request.optString("pairs"),System.currentTimeMillis(),binding)
             }
             var assessment:String?=null
             val s=when(op) {
@@ -277,7 +273,7 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                                 val evidence=request.getString("evidence")
                                 val now=System.currentTimeMillis()
                                 val pending=if(signal.startsWith("method|")){
-                                    val role=method(host,signal.substringAfter('|').substringBefore('|'))
+                                    val role=method(activeSkills,signal.substringAfter('|').substringBefore('|'))
                                     Practice.compare(signal,revision,evidence,now,role.id,role.binding)
                                 }else Practice.prepare(signal,revision,evidence,now)
                                 it.put("pendingCheck",pending)
@@ -314,14 +310,8 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 .put("learning",assessment).put("recurring",active).apply {
                     if(s.optBoolean("enabled")){
                         s.optJSONObject("pendingCheck")?.let{put("queuedCheck",it.getString("receipt"))}
-                        val rows=s.optJSONArray("checks")
-                        if(op=="inspect" && rows!=null){
-                            val index=org.json.JSONArray()
-                            for(i in 0 until rows.length()){
-                                val key=rows.getJSONObject(i).getString("key")
-                                val item=Practice.lookup(s,key,"",System.currentTimeMillis())
-                                if(item.optString("status")=="provisional")index.put(key)
-                            }
+                        if(op=="inspect" && s.has("checks")){
+                            val index=Practice.topics(s,System.currentTimeMillis(),binding)
                             if(index.length()>0)put("topics",index)
                         }
                     }

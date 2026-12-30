@@ -36,6 +36,25 @@ public final class PracticeMethodTest {
             }
             try{ Practice.compare(signal+"|unit:1,0","r","files",1,"matsu_proof","v");throw new AssertionError(); }
             catch(IllegalArgumentException expected){}
+            JSONObject trial=Practice.compare(signal.toString(),"r","local files",1,"matsu_proof","v1");
+            JSONObject project=new JSONObject().put("enabled",true).put("pendingCheck",trial);
+            Practice.Binding unused=(key,role)->{throw new AssertionError("unnecessary role discovery");};
+            if(Practice.topics(project,1,unused).length()!=0)throw new AssertionError();
+            Practice.accept(project,Practice.review(trial));
+            String snapshot=project.toString();
+            for(String active:new String[]{"v1","v2",null}){
+                Practice.Binding resolve=(key,role)->"revision".equals(key) && "matsu_proof".equals(role)?active:null;
+                JSONObject direct=Practice.current(project,"revision","",2,resolve);
+                boolean advertised=Practice.topics(project,2,resolve).length()==1;
+                if(advertised!="v1".equals(active) || direct.has("binding"))throw new AssertionError();
+                if(advertised ? !"@revision:".equals(direct.getString("query")) :
+                        !"method_changed".equals(direct.getString("status")) || direct.length()!=1)throw new AssertionError();
+            }
+            if(!snapshot.equals(project.toString()))throw new AssertionError();
+            if(Practice.topics(project,Practice.LIFE+1,unused).length()!=0)throw new AssertionError();
+            project.put("enabled",false);
+            if(Practice.topics(project,2,unused).length()!=0)throw new AssertionError();
+            System.out.println("PASS bound discovery, changed or missing role, expiry, pause and immutable evidence");
             JSONObject state=new JSONObject().put("pendingCheck",new JSONObject().put("at",1));
             if(!Practice.prune(state,Practice.LIFE+1)||state.has("pendingCheck"))throw new AssertionError();
             System.out.println("PASS "+signal+" on six artifacts; held-out tie and regression rejected");
