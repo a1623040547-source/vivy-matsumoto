@@ -113,6 +113,7 @@ fun main(){
             val repeat=proposed("I'll try another approach.\n"+marker)
             check(!repeat.has("interaction") && repeat.getString("reply")=="I'll try another approach.")
             check(proposed(marker).has("interaction"))
+            check(proposed("Pick several\n"+marker.replace("choice","multiple")).has("interaction"))
             check(proposed("New idea\n"+marker.replace("Direction?","Palette?")).has("interaction"))
             check(proposed("Different project\n"+marker,"q").has("interaction"))
             select(2,-1,true)

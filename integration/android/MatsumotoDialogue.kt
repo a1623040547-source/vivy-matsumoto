@@ -248,7 +248,7 @@ internal object MatsumotoDialogue {
                 it.optString("preferenceProject")==row.optString("preferenceProject")
         }?:return
         val prior=owner.optJSONObject("interaction")?:return
-        if(prior.optString("answeredBy")!=row.getString("uid") ||
+        if(prior.optString("type")!=card.optString("type") || prior.optString("answeredBy")!=row.getString("uid") ||
             prior.getString("id")!=row.optString("responseTo"))return
         fun labels(item:JSONObject):List<String>{
             val fields=item.getJSONArray("fields")

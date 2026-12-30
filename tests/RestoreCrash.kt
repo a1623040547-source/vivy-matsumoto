@@ -32,7 +32,7 @@ class Prefs(private val file:File){
         fun apply(){ check(commit()) }
         fun commit():Boolean{
             map=next
-            if((phase=="failed" || (phase=="cleanupFailure" && file.name=="matsu_lens")) && !failed){ failed=true;return false }
+            if((phase=="failed" || phase=="personal" || (phase=="cleanupFailure" && file.name=="matsu_lens")) && !failed){ failed=true;return false }
             val pending=File(dir,"pending")
             pending.writeText(map.toString())
             interrupt("before")
@@ -51,6 +51,12 @@ fun main(args:Array<String>){
     val copy=File(dir,"mixed.heartseed")
     val emptyLens=dir.name=="empty"
     val now=System.currentTimeMillis()
+    if(phase=="personal"){
+        val result=runCatching{store.editPersonal{it.put("preferences",JSONObject().put("units",
+            JSONObject().put("value","metric").put("revision",1).put("source","example")))}}
+        check(result.isFailure && store.personal().length()==0)
+        Runtime.getRuntime().halt(73)
+    }
     if(phase=="init"){
         for((id,n) in mapOf("matsu_proof" to 1,"matsu_lens" to 2))
             check(SkillUserSpace(host,id).data.edit().putString("atlas",ref(n).toString()).commit())
@@ -75,6 +81,7 @@ fun main(args:Array<String>){
         check((prefs.getString(PreferenceIndex.key("project.atlas","units",1),null)!=null)==fresh)
     }
     if(phase=="verify"){
+        check(store.personal().length()==0)
         verify(args[2] in setOf("after","matsu_proof","matsu_lens","empty","cleanupFailure"))
         println("Reopened coherent project after "+args[2])
         return

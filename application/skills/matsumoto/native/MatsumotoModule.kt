@@ -65,6 +65,11 @@ internal class MatsuStore(private val host:Main) {
             writes[summaryKey("matsu_lens")]=reviews.getJSONObject("lens").toString()
         }
         writes[key]=s.toString()
+        commitBatch(writes)
+        if(reviews!=null)retireLegacy()
+        return s
+    }
+    private fun commitBatch(writes:Map<String,String?>){
         fun commit(batch:Map<String,String?>):Boolean {
             val editor=prefs.edit()
             for((k,v) in batch)if(v==null)editor.remove(k) else editor.putString(k,v)
@@ -76,8 +81,6 @@ internal class MatsuStore(private val host:Main) {
             check(commit(beforeWrite)){"Project storage unavailable"}
             error("Project update rolled back")
         }
-        if(reviews!=null)retireLegacy()
-        return s
     }
     fun evidence(s:JSONObject,revision:Int):JSONObject? {
         require(scope()==key)
@@ -93,11 +96,10 @@ internal class MatsuStore(private val host:Main) {
         val profile=personal()
         val previous=profile.optJSONObject("preferences")?.let{JSONObject(it.toString())}
         change(profile)
-        val editor=prefs.edit()
-        PreferenceIndex.archive(PreferenceIndex.PERSONAL,previous,profile.optJSONObject("preferences")){k,v->
-            if(v==null)editor.remove(k) else editor.putString(k,v)
-        }
-        check(editor.putString(PreferenceIndex.PERSONAL,profile.toString()).commit())
+        val writes=linkedMapOf<String,String?>()
+        PreferenceIndex.archive(PreferenceIndex.PERSONAL,previous,profile.optJSONObject("preferences")){k,v->writes[k]=v}
+        writes[PreferenceIndex.PERSONAL]=profile.toString()
+        commitBatch(writes)
         return profile
     }
     // Local review is available even while model access to preferences is paused.
