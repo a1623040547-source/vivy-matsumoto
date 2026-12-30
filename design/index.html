@@ -28,13 +28,145 @@ input{width:0;flex:1}input::placeholder{color:#70706d}
 .file{width:100%;overflow:hidden;border:1px solid var(--edge);border-radius:16px;text-align:left;display:block;margin-bottom:16px}.file span{display:flex;align-items:center;justify-content:space-between;padding:13px;gap:6px;font-weight:500}.file svg.art{max-height:205px;background:#f4f3ee}
 .detail{position:absolute;inset:0;background:white;overflow:auto;padding:0 18px 20px}.detail button{position:sticky;top:0;background:white;width:100%;justify-content:start;margin:0 0 12px}.detail h3{font:normal 27px Georgia,serif;margin:18px 0 14px}.detail p{margin-bottom:12px}
 @media(max-width:500px){nav{margin:14px 12px}main{padding-inline:max(0px,(100vw - var(--w))/2);scroll-padding-inline:max(0px,(100vw - var(--w))/2)}[data-screen]{height:min(760px,88dvh);border-radius:16px}h2{padding-left:10px}}
+.reply{position:relative;max-width:100%;min-height:48px;padding-right:50px}.reply[data-phase=streaming]{padding:0;min-height:0}
+.copy{position:absolute;bottom:0;right:0;width:48px;height:48px;border-radius:50%;color:#636360;user-select:none}
+.copy .tick,.copy.done .sheets{display:none}.copy.done .tick{display:block}
+.copy-menu{position:absolute;z-index:2;display:flex;padding:2px 6px;border-radius:17px;background:#222;color:white;box-shadow:0 2px 12px #0002}
+.copy-menu button{padding:0 12px;border-radius:14px;font-size:15px}
+.copy-menu button:enabled:hover{background:#3f3f3f}
+.reply span{user-select:text;-webkit-user-select:text}
+.reply[data-phase=streaming]::after{content:"";display:inline-block;background:currentColor;width:6px;height:6px;vertical-align:middle;border-radius:50%;margin-left:5px}
 </style>
 <script type="application/json" id="spec">
-{"pages":[
-{"id":"conversation","state":"Delegation accepted, user revises the brief","components":["Identity","Transcript","Composer"],"interactions":["send"],"constraints":["A confirmed handoff precedes any claim of work","Append a revision without replacing earlier messages","Keep the composer available during work"],"checks":["A new message appears once and clears only its own draft","No progress panel or forced question"]},
-{"id":"decision","state":"Optional single choice alongside free text","components":["Identity","Transcript","Independent visual question","Composer"],"interactions":["choose","decline","send"],"constraints":["Keep question identity separate from prose","Submit once to the originating revision","Keep a short answered state next to the user reply","A new brief retires the old controls"],"checks":["Two visual alternatives plus neither","Retain unsent draft after choosing","Free text can replace an unanswered choice","No checkbox or second submit"]},
-{"id":"delivery","state":"Verified revision arrives during conversation","components":["Identity","Transcript","Choice receipt","Inline asset","Full guide","Composer"],"interactions":["open","back","send"],"constraints":["Open the same revision in detail","Keep the previous answer visible","Resolve to the original project and task","Preserve scroll and draft on return"],"checks":["Exit Rill Gate and no steps in the guide","Back restores the chat and focus","A receipt never overwrites a user message"]}
-],"shared":{"widths":[320,390,430],"minimumTarget":48,"fixture":"Independent frozen moments of a synthetic task. Local events only. No network or model.","identity":["project","task","revision","message","question","answer","asset"]}}
+{
+  "pages": [
+    {
+      "id": "conversation",
+      "state": "Delegation accepted, user revises the brief",
+      "components": [
+        "Identity",
+        "Transcript",
+        "Composer",
+        "Reply copy"
+      ],
+      "interactions": [
+        "send",
+        "copy",
+        "copy-original",
+        "select-text"
+      ],
+      "constraints": [
+        "A confirmed handoff precedes any claim of work",
+        "Append a revision without replacing earlier messages",
+        "Keep the composer available during work"
+      ],
+      "checks": [
+        "A new message appears once and clears only its own draft",
+        "No progress panel or forced question",
+        "Copy targets this completed reply only. Feedback leaves the composer and timeline stationary."
+      ]
+    },
+    {
+      "id": "decision",
+      "state": "Optional single choice alongside free text",
+      "components": [
+        "Identity",
+        "Transcript",
+        "Independent visual question",
+        "Composer",
+        "Reply copy"
+      ],
+      "interactions": [
+        "choose",
+        "decline",
+        "send",
+        "copy",
+        "copy-original",
+        "select-text"
+      ],
+      "constraints": [
+        "Keep question identity separate from prose",
+        "Submit once to the originating revision",
+        "Keep a short answered state next to the user reply",
+        "A new brief retires the old controls"
+      ],
+      "checks": [
+        "Two visual alternatives plus neither",
+        "Retain unsent draft after choosing",
+        "Free text can replace an unanswered choice",
+        "No checkbox or second submit",
+        "Copy targets this completed reply only. Feedback leaves the composer and timeline stationary."
+      ]
+    },
+    {
+      "id": "delivery",
+      "state": "Verified revision arrives during conversation",
+      "components": [
+        "Identity",
+        "Transcript",
+        "Choice receipt",
+        "Inline asset",
+        "Full guide",
+        "Composer",
+        "Reply copy"
+      ],
+      "interactions": [
+        "open",
+        "back",
+        "send",
+        "copy",
+        "copy-original",
+        "select-text"
+      ],
+      "constraints": [
+        "Open the same revision in detail",
+        "Keep the previous answer visible",
+        "Resolve to the original project and task",
+        "Preserve scroll and draft on return"
+      ],
+      "checks": [
+        "Exit Rill Gate and no steps in the guide",
+        "Back restores the chat and focus",
+        "A receipt never overwrites a user message",
+        "Copy targets this completed reply only. Feedback leaves the composer and timeline stationary."
+      ]
+    }
+  ],
+  "shared": {
+    "widths": [
+      320,
+      390,
+      430
+    ],
+    "minimumTarget": 48,
+    "fixture": "Independent frozen moments of a synthetic task. Local events only. No network or model.",
+    "identity": [
+      "project",
+      "task",
+      "revision",
+      "message",
+      "question",
+      "answer",
+      "asset"
+    ],
+    "copy": {
+      "target": "48 × 48 dp within the trailing corner, never a separate row",
+      "states": [
+        "streaming: no copy action",
+        "complete: copy the original message including Markdown",
+        "long press: Copy or Select text, then native selection for an excerpt",
+        "success: transient check for 1.4 seconds",
+        "clipboard unavailable: select text for native copy"
+      ],
+      "checks": [
+        "No copy on partial streams, choices or user drafts",
+        "Selection never includes a neighbouring message or controls",
+        "Preserve original whitespace and markup",
+        "Repeated copy resets feedback, no toast in layout"
+      ]
+    }
+  }
+}
 </script>
 <nav><div><h1>Matsumoto</h1><small>Garden trail guide · Three independent snapshots · Local preview</small></div>
 <div class="actions" aria-label="Board width"><button data-action="width">320</button><button data-action="width">390</button><button data-action="width">430</button><button data-action="reset">Reset</button></div></nav>
@@ -47,9 +179,9 @@ function art(route,full=false){
  (route?'<g fill="#deded6"><path d="M-4 0H79Q174 57 46 86L0 123Z"/><path d="M201 0H300V124Q264 127 225 73Z"/><path d="M22 210Q131 109 189 165L225 210Z"/></g><g stroke="#b1b1a5" fill="none" stroke-width="1.6"><path d="M-12 20Q101 13 63 66T16 72"/><path d="M186 -6Q257 174 311 143"/><path d="M-13 208Q120 83 228 196"/></g><path d="M34 151 C85 151 49 97 125 97 S184 32 251 32" fill="none" stroke="#161615" stroke-width="5"/><g stroke="#161615" stroke-width="4" fill="white"><circle cx="34" cy="151" r="7"/><circle cx="125" cy="97" r="7"/><circle cx="251" cy="32" r="7"/></g><g font-family="Georgia,serif" font-size="'+(full?16:21)+'"><text x="17" y="184">Pond</text><text x="109" y="69">Fern beds</text><text x="280" y="69" text-anchor="end">Rill Gate</text></g>':
  '<g transform="translate(150 121) rotate(14)">'+leaves+'<circle r="19" fill="#f4f3ee"/><circle r="14"/></g><text x="150" y="32" text-anchor="middle" font-size="25" font-family="Georgia,serif">Garden walks</text>')+'</svg>'
 }
-const me=s=>'<p class="me">'+s+'</p>',bot=s=>'<p>'+s+'</p>', receipt=s=>'<div class="note" data-question="format">'+s+'</div>';
+const me=s=>'<p class="me">'+s+'</p>',bot=(s,phase="complete")=>'<p class="reply" data-phase="'+phase+'"><span>'+s+'</span></p>' , receipt=s=>'<div class="note" data-question="format">'+s+'</div>';
 const boards=[
-['conversation','A change while work continues','10:14',me('Can you make a folding guide for Saturday’s garden walk?')+bot('I’ve passed the trail map to the layout team. I’ll check that the route still makes sense when the guide is folded.')+me('One change. The stone steps are closed.')+bot('I’ll take the level path past the fern beds instead. It ends at Rill Gate.')],
+['conversation','A change while work continues','10:14',me('Can you make a folding guide for Saturday’s garden walk?')+bot('I’ve passed the trail map to the layout team. I’ll check that the route still makes sense when the guide is folded.')+me('One change. The stone steps are closed.')+bot('I’ll take the level path past the fern beds instead. It ends at **Rill Gate**.')+bot('I’m checking the fold…','streaming')],
 ['decision','A choice you can skip','10:19',me('Most people will pick it up at the pond.')+bot('They’ll need the first turn before they even open the guide.')+'<section class="question" data-question="format"><strong>What goes on the front?</strong><div class="row"><button data-action="choose" data-answer="map">'+art(true)+'Trail map</button><button data-action="choose" data-answer="flower">'+art(false)+'Illustration</button></div><button class="skip" data-action="decline" data-answer="none">Neither</button></section>'],
 ['delivery','The revised guide returns','10:26',receipt('Front cover · Answered')+me('Trail map')+me('Can we keep the flower somewhere?')+bot('I put it on the back. The map now leads straight from the pond to Rill Gate, past the fern beds.')+'<button class="file" data-action="open" data-asset="guide-2">'+art(true,true)+'<span>Saturday’s garden walk <svg width="20" height="20" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></span></button>']
 ];
@@ -57,12 +189,54 @@ function reset(){
  $('main').innerHTML=boards.map(([id,title,time,body],i)=>'<article><h2>'+title+'</h2><div data-screen="'+id+'" data-project="garden" data-task="guide" data-revision="2"><header class="bar"><img src="'+bear+'" alt="">Matsumoto</header><div class="flow" role="log" aria-label="Conversation"><div class="time">Today · '+time+'</div>'+body+'</div><form class="compose"><input aria-label="Message Matsumoto" placeholder="Message Matsumoto" autocomplete="off"><button aria-label="Send" data-action="send" disabled><svg viewBox="0 0 20 20"><path d="M10 17V3M4 9l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div></article>').join('');
  document.querySelectorAll('[data-screen]').forEach(board=>{
  let n=0;const log=board.querySelector('.flow'),form=board.querySelector('form'),input=form.querySelector('input');
+ const originals=new Map()
+ log.querySelectorAll('.reply[data-phase="complete"]').forEach(el=>{
+  const span=el.querySelector('span')
+  originals.set(el,span.textContent)
+  span.innerHTML=span.innerHTML.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+  el.insertAdjacentHTML('beforeend','<button class="copy" data-action="copy" aria-label="Copy reply"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sheets"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></g><path class="tick" d="m4 12 5 5L20 6"/></svg></button>')
+ })
+ let held=null,timer,startX,startY
+ function closeMenu(){clearTimeout(timer);board.querySelector('.copy-menu')?.remove();held=null}
+ function menu(el){
+  closeMenu();held=el
+  const rect=el.getBoundingClientRect(),base=board.getBoundingClientRect()
+  const pop=document.createElement('div');pop.className='copy-menu'
+  pop.innerHTML='<button data-action="copy-original">Copy</button><button data-action="select-text">Select text</button>'
+  pop.style.left='16px';pop.style.top=Math.max(4,Math.min(base.height-58,rect.top-base.top-54))+'px'
+  board.append(pop)
+ }
+ function select(el){
+  const range=document.createRange();range.selectNodeContents(el.querySelector('span'))
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)
+ }
+ async function copy(el){
+  const btn=el.querySelector('.copy')
+  try{
+   await navigator.clipboard.writeText(originals.get(el))
+   btn.classList.add('done');btn.setAttribute('aria-label','Copied')
+   clearTimeout(btn.resetTick);btn.resetTick=setTimeout(()=>{btn.classList.remove('done');btn.setAttribute('aria-label','Copy reply')},1400)
+  }catch{select(el)}
+ }
+ board.onpointerdown=e=>{
+  if(e.target.closest('.copy-menu'))return
+  closeMenu();startX=e.clientX;startY=e.clientY
+  const el=e.target.closest('.reply')
+  if(originals.has(el)&&!e.target.closest('button')&&window.getSelection().isCollapsed)timer=setTimeout(()=>menu(el),500)
+ }
+ board.onpointerup=board.onpointercancel=()=>clearTimeout(timer)
+ board.onpointermove=e=>{if(Math.hypot(e.clientX-startX,e.clientY-startY)>9)clearTimeout(timer)}
+ board.oncontextmenu=e=>{const el=e.target.closest('.reply');if(originals.has(el)&&window.getSelection().isCollapsed){e.preventDefault();menu(el)}}
+ board.onkeydown=e=>{if(e.key==='Escape')closeMenu()}
+ log.onscroll=closeMenu
  function tag(){for(const el of log.children)if(!el.dataset.message)el.dataset.message=board.dataset.screen+'-'+(++n)}
  tag();
  function retire(value,key){const q=log.querySelector('.question');if(!q)return;const el=document.createElement('div');el.className='note';el.dataset.question=q.dataset.question;el.dataset.message=q.dataset.message;el.dataset.answer=key;el.textContent=value;q.replaceWith(el)}
  input.oninput=()=>form.querySelector('button').disabled=!input.value.trim();
  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;retire('Front cover · Continued in chat','skipped');const p=document.createElement('p');p.className='me';p.textContent=input.value;log.append(p);tag();input.value='';input.oninput();log.scrollTop=log.scrollHeight;input.focus()};
  board.onclick=e=>{const b=e.target.closest('button');if(!b||!board.contains(b))return;
+ if(b.dataset.action==='copy'){copy(b.closest('.reply'));return}
+ if(held&&b.closest('.copy-menu')){const el=held;closeMenu();if(b.dataset.action==='select-text')select(el);else copy(el);return}
  if(b.dataset.answer){const label=b.innerText.trim();retire('Front cover · Answered',b.dataset.answer);log.insertAdjacentHTML('beforeend',me(label));tag();return}
  if(b.dataset.action=='open'){
  const detail=document.createElement('section');detail.className='detail';detail.dataset.asset=b.dataset.asset;detail.innerHTML='<button data-action="back">‹ &nbsp; Back to chat</button>'+art(true,true)+'<h3>Saturday’s garden walk</h3><p>Start by the pond. Keep the water on your left and take the level path to the fern beds.</p><p>Follow the curve past the ferns to Rill Gate. The stone steps are closed.</p>'+art(false);
