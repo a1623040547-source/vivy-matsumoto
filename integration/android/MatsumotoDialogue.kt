@@ -425,6 +425,9 @@ internal object MatsumotoDialogue {
             request.optString("core")!="done" || request.has("shareId") || request.has("generatedInput") ||
             request.has("responseTo") || request.has("scheduled"))return null
         if(request.optJSONObject("interaction")?.let{it.optString("type") in setOf("choice","multiple") && !it.has("answeredBy")}==true)return null
+        request.optJSONArray("comparisons")?.let { pairs ->
+            if((0 until pairs.length()).any{!pairs.getJSONObject(it).has("answeredBy")})return null
+        }
         val topic=original(history,event).trim()
         val result=last.optString("reply").trim()
         if(topic.length !in 1..240 || result.length !in 1..600)return null
