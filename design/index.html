@@ -28,14 +28,26 @@ input{width:0;flex:1}input::placeholder{color:#70706d}
 .file{width:100%;overflow:hidden;border:1px solid var(--edge);border-radius:16px;text-align:left;display:block;margin-bottom:16px}.file span{display:flex;align-items:center;justify-content:space-between;padding:13px;gap:6px;font-weight:500}.file svg.art{max-height:205px;background:#f4f3ee}
 .detail{position:absolute;inset:0;background:white;overflow:auto;padding:0 18px 20px}.detail button{position:sticky;top:0;background:white;width:100%;justify-content:start;margin:0 0 12px}.detail h3{font:normal 27px Georgia,serif;margin:18px 0 14px}.detail p{margin-bottom:12px}
 @media(max-width:500px){nav{margin:14px 12px}main{padding-inline:max(0px,(100vw - var(--w))/2);scroll-padding-inline:max(0px,(100vw - var(--w))/2)}[data-screen]{height:min(760px,88dvh);border-radius:16px}h2{padding-left:10px}}
-.reply{position:relative;max-width:100%;min-height:48px;padding-right:50px}.reply[data-phase=streaming]{padding:0;min-height:0}
-.copy{position:absolute;bottom:0;right:0;width:48px;height:48px;border-radius:50%;color:#636360;user-select:none}
-.copy .tick,.copy.done .sheets{display:none}.copy.done .tick{display:block}
-.copy-menu{position:absolute;z-index:2;display:flex;padding:2px 6px;border-radius:17px;background:#222;color:white;box-shadow:0 2px 12px #0002}
-.copy-menu button{padding:0 12px;border-radius:14px;font-size:15px}
-.copy-menu button:enabled:hover{background:#3f3f3f}
+
+.reply{position:relative;max-width:calc(100% - 42px);width:fit-content;padding:10px 14px;border:1px solid var(--edge);border-radius:5px 19px 19px 19px;margin-left:42px;user-select:none}
+.reply::before{content:'';position:absolute;top:4px;left:-42px;width:32px;height:32px;background:var(--bear) center/contain no-repeat}
 .reply span{user-select:text;-webkit-user-select:text}
-.reply[data-phase=streaming]::after{content:"";display:inline-block;background:currentColor;width:6px;height:6px;vertical-align:middle;border-radius:50%;margin-left:5px}
+.reply:focus-visible{outline:2px solid #333}
+.copy-menu{position:absolute;z-index:2;display:flex;padding:1px 6px;border-radius:16px;background:#222;color:white;box-shadow:0 4px 16px #0002;max-width:calc(100% - 16px);flex-wrap:wrap}
+.copy-menu button{padding:0 12px;font-size:15px;min-height:48px}.copy-menu button:hover{background:#333}
+mark{background:#d1dcea;color:inherit}
+.outcome{display:flex;min-height:48px;align-items:center;gap:10px;color:#585854;margin:-9px 0 12px 42px;max-width:calc(100% - 42px);font-size:14px;text-align:left;padding:0 6px;border-radius:12px}
+button.outcome{background:#f4f4f2;padding:8px 14px;color:#292927;justify-content:space-between}
+.outcome b{font-size:20px;font-weight:400}
+.hint{margin:42px auto;text-align:center;max-width:225px}.hint img{display:block;width:54px;margin:0 auto 20px}
+.shade{position:absolute;inset:0;background:#0003;display:flex;align-items:end;z-index:4}
+.insight{background:white;border-radius:24px 24px 0 0;padding:22px;width:100%;max-height:95%;overflow:auto}
+.insight h3{margin:0 0 12px}.insight button{border-radius:25px;background:#171716;color:white;width:100%}
+.insight button:last-child{background:white;color:#343433}
+.notice{position:absolute;bottom:90px;padding:10px 16px;background:#222;color:white;border-radius:20px;align-self:center}
+nav select{font:inherit;padding:8px;background:white;color:#222;border:1px solid #ddd;border-radius:10px}
+body.single nav,body.single h2,body.single article:not(:first-child){display:none}
+body.single main{padding:0}body.single article{width:min(var(--w),100vw)}body.single [data-screen]{height:100dvh;border-radius:0}
 </style>
 <script type="application/json" id="spec">
 {
@@ -47,11 +59,10 @@ input{width:0;flex:1}input::placeholder{color:#70706d}
         "Identity",
         "Transcript",
         "Composer",
-        "Reply copy"
+        "Contextual reply actions"
       ],
       "interactions": [
         "send",
-        "copy",
         "copy-original",
         "select-text"
       ],
@@ -74,13 +85,12 @@ input{width:0;flex:1}input::placeholder{color:#70706d}
         "Transcript",
         "Independent visual question",
         "Composer",
-        "Reply copy"
+        "Contextual reply actions"
       ],
       "interactions": [
         "choose",
         "decline",
         "send",
-        "copy",
         "copy-original",
         "select-text"
       ],
@@ -108,13 +118,12 @@ input{width:0;flex:1}input::placeholder{color:#70706d}
         "Inline asset",
         "Full guide",
         "Composer",
-        "Reply copy"
+        "Contextual reply actions"
       ],
       "interactions": [
         "open",
         "back",
         "send",
-        "copy",
         "copy-original",
         "select-text"
       ],
@@ -150,26 +159,148 @@ input{width:0;flex:1}input::placeholder{color:#70706d}
       "asset"
     ],
     "copy": {
-      "target": "48 × 48 dp within the trailing corner, never a separate row",
+      "target": "Completed, nonblank assistant prose. No trailing icon or reserved gutter.",
       "states": [
-        "streaming: no copy action",
-        "complete: copy the original message including Markdown",
-        "long press: Copy or Select text, then native selection for an excerpt",
-        "success: transient check for 1.4 seconds",
-        "clipboard unavailable: select text for native copy"
+        "Hold text: native selection with Copy for the selection and Copy reply for the original. Platform may overflow actions.",
+        "Hold bubble padding or use accessibility action: Copy reply only.",
+        "Android 13+ uses system feedback. Earlier devices announce success briefly. Failure: Couldn’t copy. Try again."
       ],
       "checks": [
-        "No copy on partial streams, choices or user drafts",
-        "Selection never includes a neighbouring message or controls",
-        "Preserve original whitespace and markup",
-        "Repeated copy resets feedback, no toast in layout"
+        "Never copy from live text, adjacent interaction objects or pending drafts. Preserve original whitespace and Markdown.",
+        "Selection handles stay usable. Movement, scroll, Back and recycling cancel contextual actions.",
+        "One write per deliberate action. Validate by pasting synthetic data into a test field. No clipboard reads in the app.",
+        "TalkBack can invoke Copy reply without selecting text. Feedback never moves a bubble or composer."
       ]
+    },
+    "outcome": {
+      "anchor": "Below the originating reply or in its place when no prose arrived. Never affix a recovery strip to the composer.",
+      "binding": [
+        "project",
+        "task",
+        "revision",
+        "message",
+        "job"
+      ],
+      "constraints": [
+        "A disclosure row is a single 48 dp minimum target. No second text button. Allow wrapping at large fonts.",
+        "Back restores scroll, selection and draft. Keep later replies independent. Replace the status only on matching evidence.",
+        "Opening a detail does not replay work. Expired or superseded actions are read-only. Do not request permission on entry."
+      ]
+    },
+    "preview": "State gallery is synthetic. Native toolbar, permission sheets and readback operations are illustrated boundaries. No clipboard or device operation is executed."
+  },
+  "version": "1212.1",
+  "project": "matsumoto",
+  "states": [
+    {
+      "id": "rest",
+      "label": "Completed reply",
+      "status": "",
+      "detail": "",
+      "action": "",
+      "check": "No permanent copy affordance or reserved gutter."
+    },
+    {
+      "id": "selection",
+      "label": "Select an excerpt",
+      "status": "",
+      "detail": "",
+      "action": "",
+      "check": "Exactly one native menu. Copy and Copy reply retain different scopes."
+    },
+    {
+      "id": "context",
+      "label": "Hold bubble padding",
+      "status": "",
+      "detail": "",
+      "action": "",
+      "check": "Anchor Copy reply near this message only."
+    },
+    {
+      "id": "empty",
+      "label": "First visit",
+      "status": "",
+      "detail": "",
+      "action": "",
+      "check": "Composer ready, no forced prompt or retry."
+    },
+    {
+      "id": "loading",
+      "label": "Reply in progress",
+      "status": "",
+      "detail": "",
+      "action": "",
+      "check": "Avatar and typing only. No copy or fabricated progress."
+    },
+    {
+      "id": "cancelled",
+      "label": "Stopped by user",
+      "status": "Reply stopped",
+      "detail": "",
+      "action": "",
+      "check": "No retry. Do not imply delegated work stopped."
+    },
+    {
+      "id": "offline",
+      "label": "Offline before submission",
+      "status": "Not sent · Offline",
+      "detail": "This message stayed here. You can edit it before sending.",
+      "action": "Edit draft",
+      "check": "Only for confirmed unsent messages. Never overwrite a newer draft."
+    },
+    {
+      "id": "access",
+      "label": "Connection needed",
+      "status": "Connection needed",
+      "detail": "Reconnect to continue this conversation.",
+      "action": "Reconnect",
+      "check": "Open Connection and preserve the draft on cancellation."
+    },
+    {
+      "id": "permission",
+      "label": "Permission required",
+      "status": "Access needed",
+      "detail": "Choose whether to allow access to the selected folder.",
+      "action": "Review access",
+      "check": "Only for a known capability. Use its system authorization flow after a tap."
+    },
+    {
+      "id": "waiting",
+      "label": "Awaiting an update",
+      "status": "Awaiting the guide review",
+      "detail": "",
+      "action": "",
+      "check": "Only when a live assignment is known. No fabricated ETA or blocking overlay."
+    },
+    {
+      "id": "unknown",
+      "label": "No confirmed result",
+      "status": "Guide review · Result unknown",
+      "detail": "The reply stopped before the outcome arrived. Check the original review without starting another.",
+      "action": "Check status",
+      "check": "Read the exact job once. No duplicate order or automatic retry."
+    },
+    {
+      "id": "interrupted",
+      "label": "Partial reply",
+      "status": "Reply incomplete",
+      "detail": "The connection ended before this reply finished.",
+      "action": "Continue reply",
+      "check": "Only show continuation if the original lease and source match and no side effect is uncertain."
+    },
+    {
+      "id": "unbound",
+      "label": "No matching task",
+      "status": "Result unavailable",
+      "detail": "",
+      "action": "",
+      "check": "Preserve prose. No action without a matching task."
     }
-  }
+  ]
 }
 </script>
-<nav><div><h1>Matsumoto</h1><small>Garden trail guide · Three independent snapshots · Local preview</small></div>
-<div class="actions" aria-label="Board width"><button data-action="width">320</button><button data-action="width">390</button><button data-action="width">430</button><button data-action="reset">Reset</button></div></nav>
+<nav><div><h1>Matsumoto</h1><small>Garden trail guide · Local design study</small></div>
+<select aria-label="Review state"></select><div class="actions" aria-label="Board width"><button data-action="width">320</button><button data-action="width">390</button><button data-action="width">430</button><button data-action="reset">Reset</button></div></nav>
 <main></main>
 <script>
 const $=s=>document.querySelector(s), bear='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAN50lEQVR4AeydS5bTOhCG7bsaWAFD0nOYMYG1wEF9YC0wYQZzzJAVwG761qe43LKl0itO+sU9rkiqd/0lKUnTcP8b/v13pwj8a8Cdwj8MJzXg5ubmMNNPGSEZoscJBzrcca3V4SVf6iJnqyb4yKGT6upqwJzgT6lIiSQgYUXPR+FAJC2mN07W9+6RxADd5yjJURc5WzXBRw55G7HvqqupAQQRupkTJAmZNj8f8SHUlXBztIKB5OGBFzVA761JzIeuuqoaECRJxwm2B3UlvEdg9SF1sQlOBV7d6ah1VTWz2ICWJKdpGqaANKPCSMIAUVDbVyx1AXzVhuqoiWS5mop1ZRsgSeLATFITu7q6GsZxHBhDGscj7/r6eoDIyiCaIOFuqnaN4aOKLUH0yjFjUZfWMY7HGsL1OB55hZrIh7rAkHmSzAZIohgmwQ8TJDHWSe/CROacG5zQOI7FRojJ6pE8AIxPG+yoWkIfOqycHRfs/BTfn17qgcgbOprEr8hqa5IaXOzhyEk2YDZIgk/XNcGji7ZXksbesAJsBVnSuLkRPQAjF0CrJfQhfHk/8sIcX+IyfsgJAthYmudQ0zhmN5d5EqIGSKJ0i+SjqCRIsEjQyKDIcTQTVpAbvRbVb/0GqpoLY8DumoING9QwpgnksBJHDRDpS6HoAfw9kgwdk/DePkP/pTlgUVdJr0VOTRmf0cZeNWDe/VGXcHguoM7pOwcc9QBWTqdXhm/qSthzxXLDLKJVA4QbdYhdgkORne2xYhAXohhoHEf/aWsc8yO6+ISw3yYOD9mWv+c6E2OF8dKAefdHOZxrl4SBSBbQQhrH40c9eMih0CY3R5e8IezH8dgw5kro5HzsISN+Ko5gvdwySwNSAXt2yeFwGA5CBIdSfi0eySpZOqfwW31TB0QdEPPW+AaGyykIG7AwNQhBdV4aSe7nz5+D0sePHwdIuj1ALb5Ksc4tt2qhttZaaHoi34P4OcD3DZDF6o0BgdE5RBGRGETikXBm0IyH0ARy3LsWowkeGd8AP+t8IeEc8OqWJCBd39exNkc2FI2qqcPYzLcnQJxEn/0BVvjZBx0SySqJkKJ482OU5b1+yHEczS+Jq9zZeGCwYtYvPOYnnYAa8Ok+4NfntdakSCWKZdcpydXp3190jVwJm7WnthV+yL1kVYMBTbX8aAP8cbCUUvyaAgGeQo72ba/4V2B1pFj4SupR18iVsKFBjL05YFfTBOJrLtaYaILHXBtg2Zn8XFCCjeM4MJoOEoLD4eA/RSlwrBNqTSx80BR8AijU4gD9cczXQoyST0tHGzCVHLTI2fkt+s655SqxEm3xZ+nSCEibYeml+K01pXxseBNrbQDzXaglUcAGDEDZJXiDE2IS20nza81aaqv1aTYAcHJOUtcL92WKv/WDb+5maCu79JpG1DaB2nqaQL2Jun7B0wZcswiJxML1dk4yIQ/wawpBB+CNpEKXF5tTa+1poG5qDZOjpnC9nedq1QZsbarWmghjKQkcAjzFMr+PRG41daBDzdSgI3OL8LuVjePo4PkGyGKSBSTD8aFr0HGVfnXO+T+IZ0xr3HIBv+TvVvvuZoBFrqUMqBnwGXO6hnxSG9+AedF8DWE3TRNDlijoIYCvRZArOevaGp1sQEum/Jcv/RdeXero738WYQNYr4hEaoKsjIIF9hTCGLAfxJScT80d7PCzLVhuHKe8pQHCnISZPAUpJ6JbfE4toBjgzArU3VsDtlxniRRXGC8NQFGasHSGtZLhSMXJkcSTggfI3LP+LcarBszYXM3jMtDNFkCdc/5PxRYHD3xC/dRUW0YGq9Xux1/UAOnQJIJIkSQgkWUfJ+D37Jis03sgpKba+g29a8HWbUuJGoDCrDgxD8lwHKoMJLpiPKIFO7sGg0TJ04xpJEo2YNY6zOMyTNO0zFMT51yK/ah4pQ1mYBRhqaAkGyBfyyMk+dJhOPe+AL+UnFd84C+cAGq1ygAjaCtPYYpOsgEiiH5DQnjZ5ymArwAYX65UbP0GeBLTqAFWp3Jdz8mWrB7RhFMAWSVxAqCtPIVt1AAxijrF9SN883lKu19BKNVsYBb9XGLVgFSHCJjb4TkZtiH9/ft3+Pz58/D69WtPzOGFOpecE5scevLhBEBWvpwAaCM/CMarN+RVAzbKfml00st4Ke0EdKCvX78Oz58/Hz58+DD8+PHDE3N4yNDZjSocEZPY5NCbT6l2A7vVDbNtwEpIHbkdnpNhq8ROe/funS6jERk6keBMDGIR03KPDB1LrnxOAKTr7Zg4AaikT8D2aKBpdBBRE3379q2oX6NTdFKpUBOrRodwpVOQakKIdXgCVp3BeYlKwdX+9+/fOjXHGh3TuFFQE6tGh7C5E4Dc2MTLTRM2IHqHzl0xpcAEfyp0ChZhA5pOQEvQFy9eFHtRo1N0UqlQE6tGR8PlbgKuIEh153HB2jdA7qTkjx5m5eRQ+jYYGr158yZcJuc5HQrgKPMrIZD8YCv5V5WQoQdhkwwkzFwsEfunRscrdr4I5r4JvgE9PlpOwLNnz4YvX76YYZChs1UARECFuA5ZQ1s9XSNDD8KGRtEMletILGLqejsiQ2fLt9ZgAVnyVA6i698HtAFN9z8FioOm5+3bt8OfP3+GT58+Da9evfLEHB6yrTOSBkRA3cpa1uSKr60NMYlNDjX5bO1b1rkatAEt/rp12VXv378fvn//7ok5vK1DEga4Lb93jS98bu2JTQ6lfLZ2qXXuBKT0lacN8PeRMh/j+OvX8psgd1JeYgN4zLUBq6QSyit5enG/uS0fGnoq6fWfbEApgd5gJb8q5zhDut5j3NvfHjnh4z/9OMRC6a6PK3nkPlsjbyHeA1r0L6UL9l0n4BK7iRjQqWAA/p7NtPIp5Wptahrg3wwsx3fJP+G3EHzagHIJ8H2wzhcaMLXaXvJNurcJgI9ta229+p2YHGhAb8yL2QGkc646HrrYVBvcneKUbMC5P+X01MtVIm9aA+Ba9rrr0bV0zsW37niNl8JUflQy/ceLKtWOpWC1flJ6HOXr6+g3IxfVVCEqBHiaoOtwLPkNdS85T56AUgIUU9LpkctmWP7GDfNUI/j5kOU7JSNXfCHj9DC37E/hEydnb20MbcAUGlvKqkMwSNd7jCmwnXPLLzkRDxBLsQBYfTGmbPBV8lMrR484HT4nbLUBzFdUagJBVwYnLqyrxUkTABUga4tUG8ZUWue8QlPxrDzQ1QZEly73KQoWAQZkyVv5pYa3+svpl2rL2aZkOYBT+jPP/3TQN0B22DQzlwFAoIWRmOx9CviUU4oZpuHkdEAhLzfH994fT2swSDVcMHfk6hvARGgSano4AVwNTUYFZQByzmW1FEgKg9CHlzNCjm/GnF6LDPCJnbMx5MuNEzZgYapDitO5NdIEErHkPXziphIHPECEmKtv9OFZNvCRq/4eIzXj91RfSwPkSEziDJLh+FCkc+64yLyiQ0IZlWYRoHIlhQSI5GQ5s2zgWzY9fGql5pItOqnYgvUC6tKA2Zl/Y5jnfsBBrmivJC8EE8fLx0ZhPcqnFnyKBzvGDa1umlUDBEA6M20MBsPRVs2vnXOPsglctYJP9kchHoD5xQkO83Q1iA8XMlYNmAWrDsHjBFgOkW8J3b3fnLcxLrUGeGqBamNSv7FpI2yjBkiHJgkUKeLQOSeiuoem1WneT60QeOa1WVI3WCX0rwXbCMCoARjOihPzkHDsnAtZdzM/U1SAZqdL/f5nUqxbQoENHxRSNuIzCVyyAbOD6BTAr20CeuiniMJ4M6NYRgheSvdcPOJB5AAJQF2ga36An6k5iSW2ZgMkoUkUon+2QHj+Tdk5x7SJwoKxZ80IKQgS1wNBU5TQCykXNNTTOX7wr6QxWKtOzmdJxq7PgS/xTLDMBhBUDCcZzSaILPlwD4aCEAAKDmWpOTrOOf+Jw8kIUCFJXslfzoUf6ukcH/hUSsXs4eGX7ynbegNfyXs/kJf/X5JS1CQGySYIP/mQEMUCgNh7IFknlR8gk/oKu56qiuCjlD0BKEACIk1gWkVu3rWPCXQKV+ABnzk8g64EM2fIVuyqBsgxO6ysZPHYwJWSzAewAR1ibioOwzQMA+AzyrT8VDVA3EQNuPQfakgOF30Oh+Z/RhngoWrwKai2Aeg+WgJsiB0OyYn3/4Y1vIqiuevlxhmbgFe/tQ1o+gsc6jw3UhzFQs65wc0EP2d3igzfSsQjdkgqq4wxiR473snY/dQ24NAdITCkQAoOdxg8PkMrqVx1WEPOucFVEvpb2vojHrGhIMXSdBIFvlQBPMRaWP1PsQGS+OHo/va15Q2YAgFD/LQcax8MWyUAqyW1CUfvsP8FoAEccnLfsO73FlgWGyC6UQNKb8AU3gu6xLsPDwBDAC54j4ysd8+tpgFVQQHdyRUB8BDrKsP7oTRJGhBfOAFbCZ6IzvfUNMB8AwZkCMAhrgjWlelSHIWOok/h3K1KyIS964NPSGMQ08cfx5ER4h/XQ2fXwDlnNQ2I7AEZwJVYR0ppBsVR6Cj/MbIeZE7h3K1KyIR9+4g7D9hmBMwU3/Nurf0Mn5DGIKaPLz7v7OlqAMC3gi4VUjzUVbRA6AHbjICZ4nuexLz3T00Doj+or6gKkCEAhx4MIBW17apS0wCArA2KLoArsa61fZJ6xQZw5AUZ7loZkg8gA7iojoysk4r/mDECxQZgMo6jk5E3NhoBMb8SPg/jP9AFoJ6nqgE4FqS5x3nTg5g/CdCp/Zz0PwAAAP//+HNPAAAAAAZJREFUAwACANQqIoRqKAAAAABJRU5ErkJggg==';
@@ -185,8 +316,25 @@ const boards=[
 ['decision','A choice you can skip','10:19',me('Most people will pick it up at the pond.')+bot('They’ll need the first turn before they even open the guide.')+'<section class="question" data-question="format"><strong>What goes on the front?</strong><div class="row"><button data-action="choose" data-answer="map">'+art(true)+'Trail map</button><button data-action="choose" data-answer="flower">'+art(false)+'Illustration</button></div><button class="skip" data-action="decline" data-answer="none">Neither</button></section>'],
 ['delivery','The revised guide returns','10:26',receipt('Front cover · Answered')+me('Trail map')+me('Can we keep the flower somewhere?')+bot('I put it on the back. The map now leads straight from the pond to Rill Gate, past the fern beds.')+'<button class="file" data-action="open" data-asset="guide-2">'+art(true,true)+'<span>Saturday’s garden walk <svg width="20" height="20" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></span></button>']
 ];
+const spec=JSON.parse($('#spec').textContent),picker=$('select'),params=new URLSearchParams(location.search)
+document.body.style.setProperty('--bear','url('+bear+')')
+picker.innerHTML='<option value="">Original boards</option>'+spec.states.map(x=>'<option value="'+x.id+'">'+x.label+'</option>').join('')
+picker.value=params.get('state')||''
+if(params.has('single'))document.body.classList.add('single')
+picker.onchange=reset
 function reset(){
- $('main').innerHTML=boards.map(([id,title,time,body],i)=>'<article><h2>'+title+'</h2><div data-screen="'+id+'" data-project="garden" data-task="guide" data-revision="2"><header class="bar"><img src="'+bear+'" alt="">Matsumoto</header><div class="flow" role="log" aria-label="Conversation"><div class="time">Today · '+time+'</div>'+body+'</div><form class="compose"><input aria-label="Message Matsumoto" placeholder="Message Matsumoto" autocomplete="off"><button aria-label="Send" data-action="send" disabled><svg viewBox="0 0 20 20"><path d="M10 17V3M4 9l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div></article>').join('');
+ const state=spec.states.find(x=>x.id===picker.value)
+ let body=me('Where should the trail end?')+bot('I’d end at **Rill Gate**. That keeps the walk level and avoids the stone steps.')
+ if(state){
+ if(state.id==='empty')body='<div class="hint"><img alt="" src="'+bear+'">Matsumoto</div>'
+ else if(state.id==='loading')body=me('Where should the trail end?')+bot('•••','streaming')
+ else if(state.status){
+  const action=!!state.action,tag=action?'button':'div'
+  body+=me('Check the revised map, too.')+(['unknown','interrupted'].includes(state.id)?bot('I found the revised map.','partial'):'')+'<'+tag+' class="outcome">'+state.status+(action?'<b>›</b>':'')+'</'+tag+'>'
+ }
+ }
+
+ $('main').innerHTML=(state?[[state.id,state.label,'10:26',body]]:boards).map(([id,title,time,body],i)=>'<article><h2>'+title+'</h2><div data-screen="'+id+'" data-project="garden" data-task="guide" data-revision="2"><header class="bar"><img src="'+bear+'" alt="">Matsumoto</header><div class="flow" role="log" aria-label="Conversation"><div class="time">Today · '+time+'</div>'+body+'</div><form class="compose"><input aria-label="Message Matsumoto" placeholder="Message Matsumoto" autocomplete="off"><button aria-label="Send" data-action="send" disabled><svg viewBox="0 0 20 20"><path d="M10 17V3M4 9l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div></article>').join('');
  document.querySelectorAll('[data-screen]').forEach(board=>{
  let n=0;const log=board.querySelector('.flow'),form=board.querySelector('form'),input=form.querySelector('input');
  const originals=new Map()
@@ -194,40 +342,47 @@ function reset(){
   const span=el.querySelector('span')
   originals.set(el,span.textContent)
   span.innerHTML=span.innerHTML.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
-  el.insertAdjacentHTML('beforeend','<button class="copy" data-action="copy" aria-label="Copy reply"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sheets"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></g><path class="tick" d="m4 12 5 5L20 6"/></svg></button>')
+  el.tabIndex=0
  })
  let held=null,timer,startX,startY
  function closeMenu(){clearTimeout(timer);board.querySelector('.copy-menu')?.remove();held=null}
- function menu(el){
+ function menu(el,excerpt=false){
   closeMenu();held=el
   const rect=el.getBoundingClientRect(),base=board.getBoundingClientRect()
   const pop=document.createElement('div');pop.className='copy-menu'
-  pop.innerHTML='<button data-action="copy-original">Copy</button><button data-action="select-text">Select text</button>'
-  pop.style.left='16px';pop.style.top=Math.max(4,Math.min(base.height-58,rect.top-base.top-54))+'px'
+  pop.innerHTML=(excerpt?'<button data-action="select-text">Copy</button>':'')+'<button data-action="copy-original">Copy reply</button>'
+  pop.style.left='20px';pop.style.top=Math.max(4,Math.min(base.height-58,rect.top-base.top-56))+'px'
   board.append(pop)
  }
- function select(el){
-  const range=document.createRange();range.selectNodeContents(el.querySelector('span'))
-  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range)
+ function notice(message){
+  board.querySelector('.notice')?.remove()
+  const n=document.createElement('div');n.className='notice';n.textContent=message;n.role='status';board.append(n);setTimeout(()=>n.remove(),1800)
  }
- async function copy(el){
-  const btn=el.querySelector('.copy')
-  try{
-   await navigator.clipboard.writeText(originals.get(el))
-   btn.classList.add('done');btn.setAttribute('aria-label','Copied')
-   clearTimeout(btn.resetTick);btn.resetTick=setTimeout(()=>{btn.classList.remove('done');btn.setAttribute('aria-label','Copy reply')},1400)
-  }catch{select(el)}
+ const original=log.querySelector('.reply')
+ if(state?.id==='selection')original.querySelector('strong').innerHTML='<mark>Rill Gate</mark>'
+ if(state && ['selection','context'].includes(state.id))requestAnimationFrame(()=>menu(original,state.id==='selection'))
+ const row=log.querySelector('button.outcome')
+ if(row)row.onclick=()=>{
+  closeMenu()
+  const shade=document.createElement('div');shade.className='shade'
+  shade.innerHTML='<div class="insight"><h3>'+state.status+'</h3><p>'+state.detail+'</p><button>'+state.action+'</button><button>Back to chat</button></div>'
+  board.append(shade);const buttons=shade.querySelectorAll('button')
+  function dismiss(){shade.remove();row.focus({preventScroll:true})}
+  buttons[0].onclick=()=>{dismiss();notice('Prototype · '+state.action)}
+  buttons[1].onclick=dismiss
+  shade.onkeydown=e=>{if(e.key==='Escape')dismiss()}
+  buttons[0].focus()
  }
+ if(params.has('detail'))row?.click()
  board.onpointerdown=e=>{
   if(e.target.closest('.copy-menu'))return
   closeMenu();startX=e.clientX;startY=e.clientY
-  const el=e.target.closest('.reply')
-  if(originals.has(el)&&!e.target.closest('button')&&window.getSelection().isCollapsed)timer=setTimeout(()=>menu(el),500)
+  if(originals.has(e.target)&&window.getSelection().isCollapsed)timer=setTimeout(()=>menu(e.target),500)
  }
  board.onpointerup=board.onpointercancel=()=>clearTimeout(timer)
  board.onpointermove=e=>{if(Math.hypot(e.clientX-startX,e.clientY-startY)>9)clearTimeout(timer)}
- board.oncontextmenu=e=>{const el=e.target.closest('.reply');if(originals.has(el)&&window.getSelection().isCollapsed){e.preventDefault();menu(el)}}
- board.onkeydown=e=>{if(e.key==='Escape')closeMenu()}
+ board.oncontextmenu=e=>{if(originals.has(e.target)&&window.getSelection().isCollapsed){e.preventDefault();menu(e.target)}}
+ board.onkeydown=e=>{if(e.key==='Escape')closeMenu();if(e.shiftKey&&e.key==='F10'&&originals.has(e.target)){e.preventDefault();menu(e.target)}}
  log.onscroll=closeMenu
  function tag(){for(const el of log.children)if(!el.dataset.message)el.dataset.message=board.dataset.screen+'-'+(++n)}
  tag();
@@ -235,8 +390,7 @@ function reset(){
  input.oninput=()=>form.querySelector('button').disabled=!input.value.trim();
  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;retire('Front cover · Continued in chat','skipped');const p=document.createElement('p');p.className='me';p.textContent=input.value;log.append(p);tag();input.value='';input.oninput();log.scrollTop=log.scrollHeight;input.focus()};
  board.onclick=e=>{const b=e.target.closest('button');if(!b||!board.contains(b))return;
- if(b.dataset.action==='copy'){copy(b.closest('.reply'));return}
- if(held&&b.closest('.copy-menu')){const el=held;closeMenu();if(b.dataset.action==='select-text')select(el);else copy(el);return}
+ if(held&&b.closest('.copy-menu')){closeMenu();notice(b.dataset.action==='select-text'?'Prototype · Selected text':'Prototype · Full reply');return}
  if(b.dataset.answer){const label=b.innerText.trim();retire('Front cover · Answered',b.dataset.answer);log.insertAdjacentHTML('beforeend',me(label));tag();return}
  if(b.dataset.action=='open'){
  const detail=document.createElement('section');detail.className='detail';detail.dataset.asset=b.dataset.asset;detail.innerHTML='<button data-action="back">‹ &nbsp; Back to chat</button>'+art(true,true)+'<h3>Saturday’s garden walk</h3><p>Start by the pond. Keep the water on your left and take the level path to the fern beds.</p><p>Follow the curve past the ferns to Rill Gate. The stone steps are closed.</p>'+art(false);
