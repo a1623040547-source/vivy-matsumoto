@@ -791,7 +791,7 @@ internal object MatsumotoDialogue {
     }
 
     // Only this room's user turn can identify a receipt. A forwarded file is not an instruction.
-    private fun original(history:JSONArray,event:JSONObject,project:String?=null):String {
+    internal fun original(history:JSONArray,event:JSONObject,project:String?=null):String {
         val source=event.optString("sourceUid").takeIf{it.isNotBlank()}?:return ""
         val match=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
             .singleOrNull{it.optString("uid")==source}

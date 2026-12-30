@@ -753,13 +753,12 @@ internal object MatsumotoRoom:SideRoom {
                             android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()}
                     }
                     if(m.optBoolean("interactionError"))Text(MatsuText.invalid_activity(zh),color=MatsuTone.muted,fontSize=14.sp)
-                    val context=if(m.has("event") || m.has("scheduled") || m.has("opening") ||
+                    val context=if(m.has("event") && m.optString("core")=="interrupted")
+                        MatsumotoDialogue.original(messages,m.getJSONObject("event"),project)
+                        else if(m.has("event") || m.has("scheduled") || m.has("opening") ||
                         timeline.getOrNull(index-1)?.id==uid)"" else if(m.optBoolean("attachmentOnly"))
                         m.optJSONObject("shared")?.optJSONArray("files")?.optJSONObject(0)?.optString("name").orEmpty()
                         else m.optString("input")
-                    if(m.optString("core")=="cancelled" && !interactive){
-                        ReplyStatus(context,MatsuText.stopped(zh))
-                    }
                     if(card!=null){
                       Row(observed.fillMaxWidth(),verticalAlignment=Alignment.Top){
                         IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
@@ -863,12 +862,15 @@ internal object MatsumotoRoom:SideRoom {
                                 if(!port.stopAgent(room,uid,m.getString("job")))note=MatsuText.busy_error(zh)
                             }
                             Box(Modifier.weight(1f,fill=false)){
-                                Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
-                                    enabled=canStop,
-                                    onLongClick={actions=entry.id},onClick={if(canStop)actions=entry.id}
-                                ).padding(messageInset)){
-                                    if(live)port.PacedReply(shown,entry.id,true){TypingDots()}
-                                    else SelectionContainer { port.AssistantReply(shown) }
+                                val bubble=Modifier.border(1.dp,MatsuTone.line,shape)
+                                val controls=if(canStop)bubble.combinedClickable(
+                                    onLongClick={actions=entry.id},onClick={actions=entry.id}
+                                ) else bubble
+                                RoomReplyActions(answer.takeIf{!live && m.optString("core")=="done"},zh,controls){
+                                    Box(Modifier.padding(messageInset)){
+                                        if(live)port.PacedReply(shown,entry.id,true){TypingDots()}
+                                        else SelectionContainer { port.AssistantReply(shown) }
+                                    }
                                 }
                                 DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                     if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
@@ -877,47 +879,31 @@ internal object MatsumotoRoom:SideRoom {
                             if(canStop && slow[uid]==true && shown.isEmpty()){
                                 TextButton(onClick={stop()}){Text(MatsuText.stop_reply(zh))}
                             }
-                            if(!live)RoomReplyCopy(answer,zh,MatsuTone.muted,Modifier.align(Alignment.Bottom))
                         }
                     }
-                    if(m.optString("core")=="interrupted" && !m.has("job") && m.has("shareId") && m.optString("connectionIssue")!="citation" &&
-                        picked?.optString("id")==m.getString("shareId") && !blocked && share==null){
-                        TextButton(onClick={returnFiles(uid,m.getString("shareId"))},enabled=!returning){
-                            Text(MatsuText.edit_unsent(zh),color=ink)
-                        }
-                    }
-                    if(m.optString("core")=="interrupted" && !missing && MatsumotoDialogue.canContinue(m,project)){
-                        val issue=m.optString("connectionIssue")
-                        val explanation=when(issue){
-                            "citation"->MatsuText.changed_reference
-                            "original_connection"->MatsuText.original_connection
-                            "core_timeout"->MatsuText.local_timeout
-                            "auth"->MatsuText.access_denied
-                            "model_unavailable"->MatsuText.unsupported_model
-                            "network"->MatsuText.network_error
-                            "timeout"->MatsuText.timeout
-                            else->null
-                        }
-                        if(MatsumotoDialogue.staleFeedback(m) && m.optBoolean("feedbackOnly"))
-                            ReplyStatus("",MatsuText.changed_reference(zh))
-                        else ReplyStatus(context,(explanation?:MatsuText.interrupted)(zh)){
-                            TextButton(onClick={
-                                if(issue=="citation")returnFiles(uid,m.optString("shareId"))
-                                else if(!port.conversation.connected()){missing=true;connect()}
-                                else if(issue in setOf("auth","model_unavailable","original_connection"))connect(uid)
-                                else update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}
-                            }){
-                                val action=when{
-                                    issue=="citation"->MatsuText.edit_unsent
-                                    issue=="original_connection"->MatsuText.switch_connection
-                                    issue=="auth"->MatsuText.reconnect
-                                    issue=="model_unavailable"->MatsuText.choose_model
-                                    explanation!=null->MatsuText.retry
-                                    m.has("event")->MatsuText.check_result
-                                    else->MatsuText.resume
-                                }
-                                Text(action(zh),color=ink)
-                            }
+                    if(!interactive || answer.isBlank()){
+                        if(m.optString("core")=="cancelled")ReplyStatus(context,MatsuText.stopped(zh))
+                        if(m.optString("core")=="interrupted" && MatsumotoDialogue.canContinue(m,project)){
+                            val attachment=m.has("shareId") && !m.has("job")
+                            val editable=!blocked && share==null && !returning &&
+                                (!attachment || picked?.optString("id")==m.optString("shareId"))
+                            ReplyRecovery(m,context,room,port,zh,editable,
+                                onEdit={returnFiles(uid,m.optString("shareId"))},
+                                onConnect={connect(uid)},
+                                onReceipt={receipt,state->
+                                    update(uid){row->
+                                        if(row.optString("core")=="interrupted" && row.opt("job")==m.opt("job") &&
+                                            row.opt("thread")==m.opt("thread") && !row.has("event") &&
+                                            MatsumotoDialogue.canContinue(row,project)){
+                                            if(state=="retry"){if(MatsuRecovery.canResume(row,receipt))row.put("core","retry")}
+                                            else {
+                                                row.put("thread",receipt.getString("thread")).put("job",receipt.getString("job")).put("core",state)
+                                                MatsumotoDialogue.acceptOutput(row,receipt,System.currentTimeMillis())
+                                                MatsumotoDialogue.attachComparisons(row,receipt.optJSONArray("comparisons"))
+                                            }
+                                        }
+                                    }
+                                })
                         }
                     }
                     }
@@ -1015,22 +1001,6 @@ internal object MatsumotoRoom:SideRoom {
 @Composable private fun ColumnScope.RoomHistory(scroll:ScrollState,content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
         verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
-}
-
-@Composable private fun ColumnScope.ReplyStatus(context:String,status:String,action:(@Composable ()->Unit)?=null){
-    Column(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp),
-        horizontalAlignment=Alignment.End){
-        if(context.isNotBlank())Row(verticalAlignment=Alignment.CenterVertically){
-            Text(context,Modifier.weight(1f,fill=false),fontSize=14.sp,color=MatsuTone.ink,maxLines=1,overflow=TextOverflow.Ellipsis)
-            Spacer(Modifier.width(6.dp))
-            Box(Modifier.width(2.dp).height(16.dp).background(MatsuTone.muted))
-        }
-        if(action==null)Text(status,color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
-        else Row(verticalAlignment=Alignment.CenterVertically){
-            Text(status,Modifier.weight(1f,fill=false),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
-            action()
-        }
-    }
 }
 
 private val replyShape=RoundedCornerShape(5.dp,19.dp,19.dp,19.dp)
