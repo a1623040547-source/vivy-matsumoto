@@ -25,6 +25,8 @@ internal object PreferenceIndex {
             origin==message.getString("uid") && quote.isNotBlank() && quote.length<=160 &&
             message.getString("input").contains(quote) && sent<=now &&
             sent>maxOf(local.optLong("privacyChange"),profile.optLong("privacyChange")))
+        val removed=profile.optJSONObject("preferenceRemovals")
+        require(sent>(removed?.optLong(field)?:0L))
         val index=profile.optJSONObject("preferences")?:JSONObject()
         val old=index.optJSONObject(field)
         if(old!=null){
@@ -32,20 +34,25 @@ internal object PreferenceIndex {
             check(sent>old.getLong("sent") && origin!=old.getString("source"))
         }
         if(value=="forget"){
-            erase(profile,field,now)
+            erase(profile,field,sent)
             return JSONObject().put("removed",true)
         }
         val item=JSONObject().put("source",origin).put("sent",sent).put("value",value)
             .put("revision",Math.addExact(old?.getInt("revision")?:0,1))
+        removed?.remove(field)
+        if(removed?.length()==0)profile.remove("preferenceRemovals")
         profile.put("preferences",index.put(field,item))
         return item
     }
 
-    fun erase(profile:JSONObject,field:String,now:Long){
-        val index=profile.optJSONObject("preferences")?:return
-        index.remove(field)
-        if(index.length()==0)profile.remove("preferences")
-        profile.put("privacyChange",now)
+    // Deletion may precede an older write from a concurrent project. Keep only
+    // the field's cutoff, even for an empty profile. Other settings stay independent.
+    private fun erase(profile:JSONObject,field:String,at:Long){
+        val index=profile.optJSONObject("preferences")
+        index?.remove(field)
+        if(index?.length()==0)profile.remove("preferences")
+        val removed=profile.optJSONObject("preferenceRemovals")?:JSONObject()
+        profile.put("preferenceRemovals",removed.put(field,at))
     }
 
     // A confirmed import is local evidence, never a message or grant from another device.

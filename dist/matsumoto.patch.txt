@@ -651,7 +651,7 @@ index 0000000000000000000000000000000000000000..c2d338139a09a33748c55a818461d0d7
 +}
 diff --git a/application/skills/matsumoto/native/MatsuModel.java b/application/skills/matsumoto/native/MatsuModel.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d10c48f00
+index 0000000000000000000000000000000000000000..0fc43e7cd83cbd9aa1f7d00ca15b3fb34652aa91
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuModel.java
 @@ -0,0 +1,190 @@
@@ -770,7 +770,7 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +    }
 +
 +    static void clear(JSONObject state) {
-+        for(String field:new String[]{"preferences","evidence","votes","model","forecast","pendingCheck","checks","communication","choice","feedback"}) state.remove(field);
++        for(String field:new String[]{"preferences","preferenceRemovals","evidence","votes","model","forecast","pendingCheck","checks","communication","choice","feedback"}) state.remove(field);
 +    }
 +
 +    static final class ReportError extends IllegalArgumentException {
@@ -1552,10 +1552,10 @@ index 0000000000000000000000000000000000000000..744393e21230d7c6468edbdcf275426f
 +}
 diff --git a/application/skills/matsumoto/native/PreferenceIndex.kt b/application/skills/matsumoto/native/PreferenceIndex.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9e4fdd03e07faf10b7460f77b78edc59c2d97dc
+index 0000000000000000000000000000000000000000..434458dd5f409bad252449ccbffc8ef76c79686f
 --- /dev/null
 +++ b/application/skills/matsumoto/native/PreferenceIndex.kt
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,136 @@
 +package app.vivy.android
 +
 +import org.json.JSONArray
@@ -1583,6 +1583,8 @@ index 0000000000000000000000000000000000000000..a9e4fdd03e07faf10b7460f77b78edc5
 +            origin==message.getString("uid") && quote.isNotBlank() && quote.length<=160 &&
 +            message.getString("input").contains(quote) && sent<=now &&
 +            sent>maxOf(local.optLong("privacyChange"),profile.optLong("privacyChange")))
++        val removed=profile.optJSONObject("preferenceRemovals")
++        require(sent>(removed?.optLong(field)?:0L))
 +        val index=profile.optJSONObject("preferences")?:JSONObject()
 +        val old=index.optJSONObject(field)
 +        if(old!=null){
@@ -1590,20 +1592,25 @@ index 0000000000000000000000000000000000000000..a9e4fdd03e07faf10b7460f77b78edc5
 +            check(sent>old.getLong("sent") && origin!=old.getString("source"))
 +        }
 +        if(value=="forget"){
-+            erase(profile,field,now)
++            erase(profile,field,sent)
 +            return JSONObject().put("removed",true)
 +        }
 +        val item=JSONObject().put("source",origin).put("sent",sent).put("value",value)
 +            .put("revision",Math.addExact(old?.getInt("revision")?:0,1))
++        removed?.remove(field)
++        if(removed?.length()==0)profile.remove("preferenceRemovals")
 +        profile.put("preferences",index.put(field,item))
 +        return item
 +    }
 +
-+    fun erase(profile:JSONObject,field:String,now:Long){
-+        val index=profile.optJSONObject("preferences")?:return
-+        index.remove(field)
-+        if(index.length()==0)profile.remove("preferences")
-+        profile.put("privacyChange",now)
++    // Deletion may precede an older write from a concurrent project. Keep only
++    // the field's cutoff, even for an empty profile. Other settings stay independent.
++    private fun erase(profile:JSONObject,field:String,at:Long){
++        val index=profile.optJSONObject("preferences")
++        index?.remove(field)
++        if(index?.length()==0)profile.remove("preferences")
++        val removed=profile.optJSONObject("preferenceRemovals")?:JSONObject()
++        profile.put("preferenceRemovals",removed.put(field,at))
 +    }
 +
 +    // A confirmed import is local evidence, never a message or grant from another device.

@@ -13,6 +13,10 @@ echo 'package android.os
 object Looper { fun myLooper()=1; fun getMainLooper()=1 }' > "$out/Looper.kt"
 kotlinc -cp "$out:$JSON_JAR" "$native"/{StyleHistory,PreferenceIndex,ProjectEvidence}.kt "$out"/{Store,Looper}.kt tests/RestoreCrash.kt -d "$out/store.jar"
 run(){ kotlin -cp "$out:$JSON_JAR:$out/store.jar" app.vivy.android.RestoreCrashKt "$out/$fault" "$@"; }
+fault=removal
+mkdir "$out/$fault"
+run forget
+run delayed
 for fault in personal legacy empty cleanupFailure stage1 stage2 stage3 stage4 stage5 before failed after matsu_proof matsu_lens; do
   mkdir "$out/$fault"
   run init

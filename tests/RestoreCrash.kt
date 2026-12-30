@@ -51,6 +51,33 @@ fun main(args:Array<String>){
     val copy=File(dir,"mixed.heartseed")
     val emptyLens=dir.name=="empty"
     val now=System.currentTimeMillis()
+    if(phase=="forget" || phase=="delayed"){
+        val local=MatsuModel.load("{}")
+        fun change(project:String,time:Long,field:String,value:String){
+            val uid="$project-$time"
+            val row=JSONObject().put("uid",uid).put("sent",time).put("preferenceProject",project)
+                .put("input","forget units and use a 24h clock, metric")
+            store.editPersonal { profile ->
+                PreferenceIndex.change(profile,local,org.json.JSONArray().put(row),project,uid,
+                    JSONObject().put("field",field).put("value",value).put("quote",value),1000L+time)
+            }
+        }
+        if(phase=="forget"){
+            change("atlas",200,"units","forget")
+            return
+        }
+        check(runCatching{change("other",100,"units","metric")}.isFailure) { "Delayed write revived a forgotten preference" }
+        check(PreferenceIndex.current(store.personal(),"units")==null)
+        change("atlas",200,"clock","24h")
+        change("other",201,"units","metric")
+        val current=store.personal()
+        check(PreferenceIndex.current(current,"clock")?.getString("value")=="24h")
+        check(PreferenceIndex.current(current,"units")?.getString("value")=="metric")
+        check(runCatching{change("atlas",199,"units","forget")}.isFailure)
+        check(!current.toString().contains("forget units"))
+        println("Personal removal survived restart, delayed writes, independent fields and a later change")
+        return
+    }
     if(phase=="personal"){
         val result=runCatching{store.editPersonal{it.put("preferences",JSONObject().put("units",
             JSONObject().put("value","metric").put("revision",1).put("source","example")))}}
