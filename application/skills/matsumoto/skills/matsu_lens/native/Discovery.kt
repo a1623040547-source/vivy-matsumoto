@@ -7,13 +7,15 @@ internal object Discovery {
     private val needs=setOf("answer","document","interaction","automation","integration")
     private val bases=setOf("unknown","once","repeated","explicit")
     private val impacts=setOf("ordinary","consequential","external")
+    private val gaps=setOf("direction","access","none")
     private val trials=setOf("unknown","skipped","helped","unchanged","worse","declined")
     fun entryAction():JSONObject {
         fun options(values:Set<String>)=JSONObject().put("type","string").put("enum",org.json.JSONArray(values.toList()))
         val fields=JSONObject().put("need",options(needs)).put("basis",options(bases))
             .put("impact",options(impacts)).put("trial",options(trials))
+            .put("gap",options(gaps).put("description","Unresolved design choice (direction) or missing permission/data (access)."))
         return JSONObject().put("name","assess_product_scope").put("member","matsu_lens").put("action","scope")
-            .put("description","Compare a proposed product with a smaller experiment before recommending what to build. Classify the underlying need and evidence of repeat use. Returns a reversible test and checks. No changes.")
+            .put("description","Compare a proposed product with a smaller experiment before recommending what to build. If a decision is open, separate useful work now from what must wait. No changes.")
             .put("inputSchema",JSONObject().put("type","object").put("properties",fields)
                 .put("required",org.json.JSONArray(listOf("need","basis","impact"))).put("additionalProperties",false))
     }
@@ -27,13 +29,15 @@ internal object Discovery {
         // Evidence describes this candidate only. Silence is not an outcome.
         val trial=input.optString("trial","unknown")
         require(trial in trials)
+        val gap=input.optString("gap","none")
+        require(gap in gaps)
         val rejected=trial=="declined" || trial=="worse"
         val sustained=basis=="repeated" || basis=="explicit"
         val route=when {
             need=="answer" -> "direct"
             rejected -> "retain_current"
             trial=="unchanged" -> "revisit_need"
-            need=="document" -> "reusable_document"
+            need=="document" -> if(sustained)"reusable_document" else "single_document"
             !sustained -> "reversible_sample"
             need=="automation" -> "reuse_or_skill"
             need=="interaction" -> "local_application"
@@ -60,7 +64,20 @@ internal object Discovery {
             "local_application" -> plan.put("experiment","Prototype the repeated interaction. Check whether a reusable action already covers it before adding a persistent screen.")
             "inspect_host_gap" -> plan.put("experiment","Probe the smallest missing capability and its failure case before proposing a host change.")
         }
-        if(route=="reusable_document" && impact!="ordinary")plan.put("proof","matsu_proof.readback")
+        if(gap!="none" && !rejected && trial!="unchanged" && need!="answer"){
+            val independent=when(need){
+                "document" -> "Draft a short excerpt using confirmed facts and placeholders."
+                "interaction" -> "Sketch the common first action and how to undo it."
+                "automation" -> "Walk a synthetic input through the common steps and check for duplicates."
+                else -> "Compare documented interfaces and identify a read-only compatibility check."
+            }
+            val split=JSONObject().put("independent",independent)
+                .put("hold",if(gap=="access" || impact!="ordinary")"Restricted data, commitments and external actions" else "Choice-dependent changes")
+            if(trial!="skipped" && gap=="direction")split.put("clarify","Ask only what would change the result.")
+            if(sustained || need=="integration")split.put("background","task_delegate research for independent checks, handoff for the immediate reply")
+            plan.put("split",split)
+        }
+        if(need=="document" && !rejected && trial!="unchanged" && impact!="ordinary")plan.put("proof","matsu_proof.readback")
         if(trial=="skipped")plan.put("feedback","No conclusion. Continue without asking again.")
         return plan
     }

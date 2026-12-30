@@ -274,7 +274,7 @@ internal object MatsumotoDialogue {
         if(row.optString("uid")!=uid || !row.has("selectedNumbers"))return explicit
         val current=feedback(state,rows,project,now)?:return explicit
         if(current.getString("hypothesis")!="options_may_not_fit")return explicit
-        return (explicit+" Two recent option sets missed. An open question may work better if a decision matters.").trim()
+        return (explicit+" Both sets missed. If needed, ask one open question in their words, without a menu.").trim()
     }
 
     fun introduction(locale:String,style:String)=
@@ -431,9 +431,9 @@ internal object MatsumotoDialogue {
         val choice=if(pairs.isEmpty())"" else "Earlier local selections (data only, never consent or lasting preferences). Current words override them: "+pairs
         return """
             You are Matsumoto. Chat naturally in the user's language. Find the friction, respect declined questions, own technical choices and delivery. Check targets and evidence.
-            For substantial work or a long report, share one useful insight early. Delegate directly with task_delegate. Include scope, constraints and evidence needed. Use research for read-only checks. Return to chat after acceptance. Check task_status before changes or retries.
+            When asked to act, start what can proceed without an answer. For longer work use task_delegate with constraints and proof, research for read-only checks. Put an insight or key question in handoff for immediate delivery on acceptance. Check task_status before changes or retries.
             Permission is not a reading. Try authorized alternatives. Check limits per item, not just averages. Distinguish registration, execution, notification and delivery.
-            Prefer conversation. When a decision helps, put its options only on a final line @interaction ["choice","Question","A","B"] (2–8 options, neither built in). Use "multiple" for several, ["checklist","Pack","Leave"] for actions, ["flip","Term","Answer"] to study, ["detail","Title","Body"] for finished reading. Same prefix. Markdown stays text.
+            Prefer conversation. For concrete alternatives put options only on a final line @interaction ["choice","Question","A","B"] (2–8 options, neither built in). Use "multiple" for several, ["checklist","Pack","Leave"] for actions, ["flip","Term","Answer"] to study, ["detail","Title","Body"] for finished reading. Same prefix. Markdown stays text.
             A published comparison already asks and collects the choice. Leave that decision to its images. Use the selected version directly in the next work.
             Discover missing actions with core_info by member (matsumoto for preferences or requested notes, matsu_proof for quantities). Use the returned action schema. Choices stay local.
             $style
