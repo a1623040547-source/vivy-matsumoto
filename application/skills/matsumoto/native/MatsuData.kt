@@ -106,32 +106,45 @@ internal class RoomGreetings(host:Main,project:String) {
             edit{it.put("excerpts",!it.optBoolean("excerpts")).put("excerptChange",System.currentTimeMillis())}
         }
         // Pausing prevents application, not inspection or erasure by the owner.
-        val mode=s.optJSONObject("communication")?.optString("mode").orEmpty()
         if(saved) {
             TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
             if(show) {
-                if(mode.isNotEmpty())TextButton(onClick={edit{it.put("privacyChange",System.currentTimeMillis()).remove("communication")}}){
-                    val label=when(mode){
-                        "brief" -> MatsuText.short_replies(zh)
-                        "detailed" -> MatsuText.full_replies(zh)
-                        else -> MatsuText.plain_replies(zh)
-                    }
-                    Text(label+MatsuText.remove_choice(zh))
-                }
                 for(shared in listOf(false,true)){
                     val profile=if(shared)personal else s
-                    for(field in PreferenceIndex.fields.keys){
-                        val setting=profile.optJSONObject("preferences")?.optJSONObject(field)?:continue
-                        val label=if(shared)MatsuText.personal_setting else MatsuText.local_setting
-                        TextButton(onClick={
-                            val remove:(JSONObject)->Unit={target->
-                                check(target.getJSONObject("preferences").getJSONObject(field).getString("source")==setting.getString("source"))
-                                PreferenceIndex.erase(target,field,System.currentTimeMillis())
+                    val fields=if(shared)PreferenceIndex.fields.keys else PreferenceIndex.fields.keys+"style"
+                    for(field in fields){
+                        val head=PreferenceIndex.current(profile,field)?:continue
+                        val scope=if(shared)MatsuText.personal_setting else MatsuText.local_setting
+                        fun label(item:JSONObject)=settingsSummary(JSONObject().put(field,PreferenceIndex.value(item,field)),zh)
+                        val source=when{
+                            head.optString("source").startsWith("heartseed:")->MatsuText.heartseed
+                            head.has("restoredFrom")->MatsuText.from_review
+                            head.optString("source").isNotBlank()->MatsuText.from_chat
+                            else->null
+                        }
+                        val date=head.optLong("sent",head.optLong("at")).takeIf{it>0}?.let{
+                            android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(it))
+                        }
+                        var expanded by remember(shared,field,head){mutableStateOf(false)}
+                        HorizontalDivider(color=MatsuTone.line)
+                        DataRow("adjust",scope(zh,label(head)),listOfNotNull(source?.invoke(zh),date).joinToString(" · ")){
+                            expanded=!expanded
+                        }
+                        if(expanded){
+                            val prior=remember(head){store.previous(field,shared,head)}
+                            fun applyReview(old:JSONObject?){
+                                val write:(JSONObject)->Unit={target->
+                                    PreferenceIndex.correct(target,field,head,old,System.currentTimeMillis())
+                                }
+                                if(shared)runCatching{store.editPersonal(write)}.onSuccess{personal=it;warning=""}
+                                    .onFailure{warning=MatsuText.state_changed(zh);personal=store.personal()}
+                                else edit(write)
                             }
-                            if(shared)runCatching{store.editPersonal(remove)}.onSuccess{personal=it}
-                                .onFailure{warning=MatsuText.state_changed(zh);personal=store.personal()}
-                            else edit(remove)
-                        }){Text(label(zh,setting.getString("value"))+MatsuText.remove_choice(zh))}
+                            if(prior!=null)TextButton(onClick={applyReview(prior)}){
+                                Text(MatsuText.use_previous(zh,label(prior)),color=MatsuTone.ink)
+                            }
+                            TextButton(onClick={applyReview(null)}){Text(MatsuText.remove_setting(zh),color=MatsuTone.error)}
+                        }
                     }
                 }
                 val index=s.optJSONObject("evidence")

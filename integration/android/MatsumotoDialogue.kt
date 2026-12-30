@@ -235,6 +235,30 @@ internal object MatsumotoDialogue {
         return true
     }
 
+    // A direct "neither" rejects that set, not the topic or a future request.
+    // Never drop the only visible answer. Match the exact source and decision.
+    fun omitDeclinedMenu(rows:JSONArray,row:JSONObject){
+        val card=row.optJSONObject("interaction")?:return
+        if(row.optString("reply").isBlank() || !row.optBoolean("generatedInput") ||
+            card.has("answeredBy") || card.optString("type") !in setOf("choice","multiple"))return
+        val selected=row.optJSONArray("selectedNumbers")?:return
+        if(selected.length()!=1 || selected.optInt(0,-1)!=0)return
+        val owner=(0 until rows.length()).asSequence().map(rows::getJSONObject).singleOrNull{
+            it.optString("uid")==row.optString("sourceUid") &&
+                it.optString("preferenceProject")==row.optString("preferenceProject")
+        }?:return
+        val prior=owner.optJSONObject("interaction")?:return
+        if(prior.optString("answeredBy")!=row.getString("uid") ||
+            prior.getString("id")!=row.optString("responseTo"))return
+        fun labels(item:JSONObject):List<String>{
+            val fields=item.getJSONArray("fields")
+            return (0 until fields.length()).map{fields.getString(it).trim().lowercase()}
+        }
+        val a=labels(prior)
+        val b=labels(card)
+        if(a.first()==b.first() && a.drop(1).sorted()==b.drop(1).sorted())row.remove("interaction")
+    }
+
     // Selection facts stay in the conversation. A short-lived hypothesis contains
     // only references and is usable on the triggering turn, never as product demand.
     fun feedback(state:JSONObject,rows:JSONArray,project:String,now:Long):JSONObject? {

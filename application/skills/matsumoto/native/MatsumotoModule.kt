@@ -100,6 +100,17 @@ internal class MatsuStore(private val host:Main) {
         check(editor.putString(PreferenceIndex.PERSONAL,profile.toString()).commit())
         return profile
     }
+    // Local review is available even while model access to preferences is paused.
+    fun previous(field:String,shared:Boolean,head:JSONObject):JSONObject?{
+        require(scope()==key && (!shared || field!="style"))
+        val n=head.optInt("revision")-1
+        if(n<1)return null
+        val address=if(field=="style")StyleHistory.key(key,n)
+            else PreferenceIndex.key(if(shared)PreferenceIndex.PERSONAL else key,field,n)
+        val saved=prefs.getString(address,null)?:return null
+        return runCatching{JSONObject(saved).takeIf{it.optInt("revision")==n &&
+            PreferenceIndex.value(it,field)!=PreferenceIndex.value(head,field)}}.getOrNull()
+    }
     fun preference(field:String,audience:String,n:Int):JSONObject?{
         val local=read()
         if(!local.optBoolean("enabled"))return null

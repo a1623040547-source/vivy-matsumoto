@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private fun settingsSummary(values:JSONObject,zh:Boolean):String =
+internal fun settingsSummary(values:JSONObject,zh:Boolean):String =
     listOf("units","clock","layout","style").mapNotNull { field ->
         when(values.optString(field)){
             "metric"->MatsuText.seed_metric

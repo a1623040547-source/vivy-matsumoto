@@ -5,7 +5,7 @@ import org.json.JSONObject
 /** Keep the current style on the project head. Archive only replaced revisions,
  * in the same preferences transaction. Erasure removes the whole chain. */
 internal object StyleHistory {
-    private fun key(scope:String,n:Int)="styles.${scope.length}:$scope:$n"
+    fun key(scope:String,n:Int)="styles.${scope.length}:$scope:$n"
 
     fun change(scope:String,before:JSONObject?,after:JSONObject?,write:(String,String?)->Unit) {
         val old=before?.optInt("revision") ?: 0

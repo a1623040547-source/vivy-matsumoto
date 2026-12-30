@@ -103,6 +103,18 @@ fun main(){
             }
             select(1,-1)
             check(MatsumotoDialogue.feedback(model,choices,"p",10)==null)
+            val answer=choices.getJSONObject(1)
+            fun proposed(raw:String,project:String="p"):JSONObject {
+                val proposal=JSONObject(answer.toString()).put("reply",raw).put("core","done").put("preferenceProject",project)
+                RoomInteraction.finish(proposal)
+                MatsumotoDialogue.omitDeclinedMenu(choices,proposal)
+                return proposal
+            }
+            val repeat=proposed("I'll try another approach.\n"+marker)
+            check(!repeat.has("interaction") && repeat.getString("reply")=="I'll try another approach.")
+            check(proposed(marker).has("interaction"))
+            check(proposed("New idea\n"+marker.replace("Direction?","Palette?")).has("interaction"))
+            check(proposed("Different project\n"+marker,"q").has("interaction"))
             select(2,-1,true)
             val before=model.toString()
             val inferred=checkNotNull(MatsumotoDialogue.feedback(model,choices,"p",20))

@@ -239,6 +239,7 @@ internal object MatsumotoRoom:SideRoom {
             if(row.has("supersededBy"))return false
             change(row)
             RoomInteraction.finish(row)
+            MatsumotoDialogue.omitDeclinedMenu(list,row)
             return persist(list)
         }
         var missing by remember(port,room){mutableStateOf(false)}

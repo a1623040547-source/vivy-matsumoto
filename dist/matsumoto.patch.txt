@@ -436,10 +436,10 @@ index 0000000000000000000000000000000000000000..48f98c3ea1185c61219b5b7cc3fa6859
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..80ab5c89c45919ba23dde1f94ad8dca8f93fe282
+index 0000000000000000000000000000000000000000..d462d818566c7bb3a5aaba430a5a3601b967b90e
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,206 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -548,32 +548,45 @@ index 0000000000000000000000000000000000000000..80ab5c89c45919ba23dde1f94ad8dca8
 +            edit{it.put("excerpts",!it.optBoolean("excerpts")).put("excerptChange",System.currentTimeMillis())}
 +        }
 +        // Pausing prevents application, not inspection or erasure by the owner.
-+        val mode=s.optJSONObject("communication")?.optString("mode").orEmpty()
 +        if(saved) {
 +            TextButton(onClick={show=!show}){Text(if(show)MatsuText.hide_choices(zh) else MatsuText.review_choices(zh))}
 +            if(show) {
-+                if(mode.isNotEmpty())TextButton(onClick={edit{it.put("privacyChange",System.currentTimeMillis()).remove("communication")}}){
-+                    val label=when(mode){
-+                        "brief" -> MatsuText.short_replies(zh)
-+                        "detailed" -> MatsuText.full_replies(zh)
-+                        else -> MatsuText.plain_replies(zh)
-+                    }
-+                    Text(label+MatsuText.remove_choice(zh))
-+                }
 +                for(shared in listOf(false,true)){
 +                    val profile=if(shared)personal else s
-+                    for(field in PreferenceIndex.fields.keys){
-+                        val setting=profile.optJSONObject("preferences")?.optJSONObject(field)?:continue
-+                        val label=if(shared)MatsuText.personal_setting else MatsuText.local_setting
-+                        TextButton(onClick={
-+                            val remove:(JSONObject)->Unit={target->
-+                                check(target.getJSONObject("preferences").getJSONObject(field).getString("source")==setting.getString("source"))
-+                                PreferenceIndex.erase(target,field,System.currentTimeMillis())
++                    val fields=if(shared)PreferenceIndex.fields.keys else PreferenceIndex.fields.keys+"style"
++                    for(field in fields){
++                        val head=PreferenceIndex.current(profile,field)?:continue
++                        val scope=if(shared)MatsuText.personal_setting else MatsuText.local_setting
++                        fun label(item:JSONObject)=settingsSummary(JSONObject().put(field,PreferenceIndex.value(item,field)),zh)
++                        val source=when{
++                            head.optString("source").startsWith("heartseed:")->MatsuText.heartseed
++                            head.has("restoredFrom")->MatsuText.from_review
++                            head.optString("source").isNotBlank()->MatsuText.from_chat
++                            else->null
++                        }
++                        val date=head.optLong("sent",head.optLong("at")).takeIf{it>0}?.let{
++                            android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(it))
++                        }
++                        var expanded by remember(shared,field,head){mutableStateOf(false)}
++                        HorizontalDivider(color=MatsuTone.line)
++                        DataRow("adjust",scope(zh,label(head)),listOfNotNull(source?.invoke(zh),date).joinToString(" · ")){
++                            expanded=!expanded
++                        }
++                        if(expanded){
++                            val prior=remember(head){store.previous(field,shared,head)}
++                            fun applyReview(old:JSONObject?){
++                                val write:(JSONObject)->Unit={target->
++                                    PreferenceIndex.correct(target,field,head,old,System.currentTimeMillis())
++                                }
++                                if(shared)runCatching{store.editPersonal(write)}.onSuccess{personal=it;warning=""}
++                                    .onFailure{warning=MatsuText.state_changed(zh);personal=store.personal()}
++                                else edit(write)
 +                            }
-+                            if(shared)runCatching{store.editPersonal(remove)}.onSuccess{personal=it}
-+                                .onFailure{warning=MatsuText.state_changed(zh);personal=store.personal()}
-+                            else edit(remove)
-+                        }){Text(label(zh,setting.getString("value"))+MatsuText.remove_choice(zh))}
++                            if(prior!=null)TextButton(onClick={applyReview(prior)}){
++                                Text(MatsuText.use_previous(zh,label(prior)),color=MatsuTone.ink)
++                            }
++                            TextButton(onClick={applyReview(null)}){Text(MatsuText.remove_setting(zh),color=MatsuTone.error)}
++                        }
 +                    }
 +                }
 +                val index=s.optJSONObject("evidence")
@@ -831,10 +844,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..84faac04959b541621b653103d8790e984ef9e7e
+index 0000000000000000000000000000000000000000..5ffca7561089abb3644eb42a413e8667c2ef392e
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,179 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -866,6 +879,10 @@ index 0000000000000000000000000000000000000000..84faac04959b541621b653103d8790e9
 +    learn_choices("Use preferences from conversation in this project.","在本项目学习和使用对话偏好。"),
 +    hide_choices("Hide saved items","收起记录"),
 +    review_choices("Review saved items","查看记录"),
++    from_chat("Conversation","对话"),
++    from_review("Your correction","你更正的偏好"),
++    use_previous("Use previous · %s","恢复上一项 · %s"),
++    remove_setting("Remove","删除"),
 +    remove_choice("   · Remove","   · 删除记录"),
 +    confirm_remove("Confirm removal","确认清空"),
 +    clear_choices("Remove project preferences and checks","清空本项目的偏好与核验记录"),
@@ -1030,10 +1047,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff446d2453f4bb2d67daa5fd570517359de01d7f
+index 0000000000000000000000000000000000000000..d893d78c53a31ccd476f2043d9ad9a3c43e72013
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,329 @@
+@@ -0,0 +1,340 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1135,6 +1152,17 @@ index 0000000000000000000000000000000000000000..ff446d2453f4bb2d67daa5fd57051735
 +        }
 +        check(editor.putString(PreferenceIndex.PERSONAL,profile.toString()).commit())
 +        return profile
++    }
++    // Local review is available even while model access to preferences is paused.
++    fun previous(field:String,shared:Boolean,head:JSONObject):JSONObject?{
++        require(scope()==key && (!shared || field!="style"))
++        val n=head.optInt("revision")-1
++        if(n<1)return null
++        val address=if(field=="style")StyleHistory.key(key,n)
++            else PreferenceIndex.key(if(shared)PreferenceIndex.PERSONAL else key,field,n)
++        val saved=prefs.getString(address,null)?:return null
++        return runCatching{JSONObject(saved).takeIf{it.optInt("revision")==n &&
++            PreferenceIndex.value(it,field)!=PreferenceIndex.value(head,field)}}.getOrNull()
 +    }
 +    fun preference(field:String,audience:String,n:Int):JSONObject?{
 +        val local=read()
@@ -1515,10 +1543,10 @@ index 0000000000000000000000000000000000000000..744393e21230d7c6468edbdcf275426f
 +}
 diff --git a/application/skills/matsumoto/native/PreferenceIndex.kt b/application/skills/matsumoto/native/PreferenceIndex.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..559da806b9d98b4069ed291520779b9bc077c002
+index 0000000000000000000000000000000000000000..a9e4fdd03e07faf10b7460f77b78edc59c2d97dc
 --- /dev/null
 +++ b/application/skills/matsumoto/native/PreferenceIndex.kt
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,129 @@
 +package app.vivy.android
 +
 +import org.json.JSONArray
@@ -1606,6 +1634,32 @@ index 0000000000000000000000000000000000000000..559da806b9d98b4069ed291520779b9b
 +                .put("audience",if(project==null)"personal" else "project").put("revision",item.getInt("revision")))
 +        }
 +        return out
++    }
++
++    fun current(profile:JSONObject,field:String):JSONObject? =
++        if(field=="style")profile.optJSONObject("communication")
++        else profile.optJSONObject("preferences")?.optJSONObject(field)
++
++    fun value(row:JSONObject,field:String)=row.getString(if(field=="style")"mode" else "value")
++
++    // Owner actions are local evidence. Never reuse a message as the source of a correction.
++    fun correct(profile:JSONObject,field:String,expected:JSONObject,previous:JSONObject?,now:Long){
++        val head=checkNotNull(current(profile,field))
++        val revision=head.optInt("revision")
++        check(head.optString("source")==expected.optString("source") && revision==expected.optInt("revision") &&
++            value(head,field)==value(expected,field))
++        if(previous==null){
++            if(field=="style")profile.put("privacyChange",now).remove("communication")
++            else erase(profile,field,now)
++            return
++        }
++        require(revision>1 && previous.getInt("revision")==revision-1)
++        val restored=value(previous,field)
++        require(restored in (if(field=="style")setOf("brief","plain","detailed") else fields.getValue(field)))
++        val item=JSONObject().put("sent",now).put("source","review:"+java.util.UUID.randomUUID())
++            .put("revision",Math.addExact(revision,1)).put("restoredFrom",revision-1)
++        if(field=="style")profile.put("communication",item.put("at",now).put("mode",restored))
++        else profile.getJSONObject("preferences").put(field,item.put("value",restored))
 +    }
 +
 +    fun key(scope:String,field:String,n:Int)="pref.${scope.length}:$scope:$field:$n"
@@ -1764,7 +1818,7 @@ index 0000000000000000000000000000000000000000..0abe6416fc39fd003a07b03e98384d6c
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a73118d1a6f16237124ee2c296e5ba4e158af59
+index 0000000000000000000000000000000000000000..f6aba594367385da0f4626db423beed4f1e449c5
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
 @@ -0,0 +1,224 @@
@@ -1786,7 +1840,7 @@ index 0000000000000000000000000000000000000000..8a73118d1a6f16237124ee2c296e5ba4
 +import kotlinx.coroutines.launch
 +import org.json.JSONObject
 +
-+private fun settingsSummary(values:JSONObject,zh:Boolean):String =
++internal fun settingsSummary(values:JSONObject,zh:Boolean):String =
 +    listOf("units","clock","layout","style").mapNotNull { field ->
 +        when(values.optString(field)){
 +            "metric"->MatsuText.seed_metric
@@ -2083,7 +2137,7 @@ index 0000000000000000000000000000000000000000..80633e7dcca1a693531fad7de6f4480a
 +}
 diff --git a/application/skills/matsumoto/native/StyleHistory.kt b/application/skills/matsumoto/native/StyleHistory.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..7a00ee659b9965334e4cf9dfb4923a9190d5b410
+index 0000000000000000000000000000000000000000..cfd3c54559675e4448a5cab1e146e4c2bcfe844f
 --- /dev/null
 +++ b/application/skills/matsumoto/native/StyleHistory.kt
 @@ -0,0 +1,31 @@
@@ -2094,7 +2148,7 @@ index 0000000000000000000000000000000000000000..7a00ee659b9965334e4cf9dfb4923a91
 +/** Keep the current style on the project head. Archive only replaced revisions,
 + * in the same preferences transaction. Erasure removes the whole chain. */
 +internal object StyleHistory {
-+    private fun key(scope:String,n:Int)="styles.${scope.length}:$scope:$n"
++    fun key(scope:String,n:Int)="styles.${scope.length}:$scope:$n"
 +
 +    fun change(scope:String,before:JSONObject?,after:JSONObject?,write:(String,String?)->Unit) {
 +        val old=before?.optInt("revision") ?: 0

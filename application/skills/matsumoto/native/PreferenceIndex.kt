@@ -87,6 +87,32 @@ internal object PreferenceIndex {
         return out
     }
 
+    fun current(profile:JSONObject,field:String):JSONObject? =
+        if(field=="style")profile.optJSONObject("communication")
+        else profile.optJSONObject("preferences")?.optJSONObject(field)
+
+    fun value(row:JSONObject,field:String)=row.getString(if(field=="style")"mode" else "value")
+
+    // Owner actions are local evidence. Never reuse a message as the source of a correction.
+    fun correct(profile:JSONObject,field:String,expected:JSONObject,previous:JSONObject?,now:Long){
+        val head=checkNotNull(current(profile,field))
+        val revision=head.optInt("revision")
+        check(head.optString("source")==expected.optString("source") && revision==expected.optInt("revision") &&
+            value(head,field)==value(expected,field))
+        if(previous==null){
+            if(field=="style")profile.put("privacyChange",now).remove("communication")
+            else erase(profile,field,now)
+            return
+        }
+        require(revision>1 && previous.getInt("revision")==revision-1)
+        val restored=value(previous,field)
+        require(restored in (if(field=="style")setOf("brief","plain","detailed") else fields.getValue(field)))
+        val item=JSONObject().put("sent",now).put("source","review:"+java.util.UUID.randomUUID())
+            .put("revision",Math.addExact(revision,1)).put("restoredFrom",revision-1)
+        if(field=="style")profile.put("communication",item.put("at",now).put("mode",restored))
+        else profile.getJSONObject("preferences").put(field,item.put("value",restored))
+    }
+
     fun key(scope:String,field:String,n:Int)="pref.${scope.length}:$scope:$field:$n"
     fun archive(scope:String,before:JSONObject?,after:JSONObject?,write:(String,String?)->Unit){
         for(field in fields.keys){
