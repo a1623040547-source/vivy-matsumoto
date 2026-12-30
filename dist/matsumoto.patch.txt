@@ -436,7 +436,7 @@ index 0000000000000000000000000000000000000000..48f98c3ea1185c61219b5b7cc3fa6859
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c2d338139a09a33748c55a818461d0d7dcf5ff3f
+index 0000000000000000000000000000000000000000..9ef29ec72edfe5120e4f258669fd1a3c60f9f6a7
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
 @@ -0,0 +1,209 @@
@@ -527,7 +527,7 @@ index 0000000000000000000000000000000000000000..c2d338139a09a33748c55a818461d0d7
 +    var greet by remember(greetings){mutableStateOf(greetings.since()>=0)}
 +    val votes=s.optJSONArray("votes")?:org.json.JSONArray()
 +    val enabled=s.optBoolean("enabled")
-+    val saved=s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
++    val saved=store.hasTaste() || s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
 +        s.optString("choice").isNotEmpty() || s.optString("feedback").isNotEmpty()
 +    Column(Modifier.fillMaxWidth()){
 +        MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
@@ -619,7 +619,7 @@ index 0000000000000000000000000000000000000000..c2d338139a09a33748c55a818461d0d7
 +                        Text(android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(v.optLong("at")))+"   "+v.optString("key")+MatsuText.remove_choice(zh))
 +                    }
 +                }
-+                TextButton(onClick={if(clear){edit { MatsuModel.clear(it);it.put("privacyChange",System.currentTimeMillis()) };clear=false}else clear=true}) {
++                TextButton(onClick={if(clear){edit { MatsuModel.clear(it);it.put("clearTaste",true).put("privacyChange",System.currentTimeMillis()) };clear=false}else clear=true}) {
 +                    Text(if(clear)MatsuText.confirm_remove(zh) else MatsuText.clear_choices(zh))
 +                }
 +            }
@@ -1067,10 +1067,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..9778de9acb21075ed9ec879d9e1bdc10c5aaf901
+index 0000000000000000000000000000000000000000..140f4b5cf1f4ec712f83164b06d682e3a0bf26a4
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,347 @@
+@@ -0,0 +1,355 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1138,8 +1138,14 @@ index 0000000000000000000000000000000000000000..9778de9acb21075ed9ec879d9e1bdc10
 +            writes[summaryKey("matsu_proof")]=reviews.getJSONObject("proof").toString()
 +            writes[summaryKey("matsu_lens")]=reviews.getJSONObject("lens").toString()
 +        }
++        val clearTaste=s.remove("clearTaste")==true
 +        writes[key]=s.toString()
-+        commitBatch(writes)
++        if(clearTaste) synchronized(prefs){
++            val prior=JSONObject(prefs.getString(tasteKey,"{}")!!)
++            writes[tasteKey]=JSONObject().put("at",System.currentTimeMillis())
++                .put("paused",prior.optBoolean("paused")).toString()
++            commitBatch(writes)
++        } else commitBatch(writes)
 +        if(reviews!=null)retireLegacy()
 +        return s
 +    }
@@ -1164,6 +1170,8 @@ index 0000000000000000000000000000000000000000..9778de9acb21075ed9ec879d9e1bdc10
 +        require(scope()==key)
 +        return ProjectEvidence.read(state,topic,n,ownerReview){prefs.getString(ProjectEvidence.key(key,topic,it),null)}
 +    }
++    private val tasteKey get()="taste."+key.removePrefix("project.")
++    fun hasTaste():Boolean=JSONObject(prefs.getString(tasteKey,"{}")!!).optJSONObject("items")?.length()?.let{it>0}==true
 +    fun personal():JSONObject=JSONObject(prefs.getString(PreferenceIndex.PERSONAL,"{}")!!)
 +    fun editPersonal(change:(JSONObject)->Unit):JSONObject{
 +        require(scope()==key && android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
