@@ -137,6 +137,7 @@ fun main(){
         val history=org.json.JSONArray().put(source).put(receipt)
         fun topic()=MatsumotoDialogue.returnTopic(history,"p",now)
         val ready=checkNotNull(topic())
+        check(ready.instructions("").contains(java.time.Instant.ofEpochMilli(now-16*h).toString()))
         check(ready.instructions("").contains("Two pages") && ready.id==receipt.getString("uid"))
         check(MatsumotoDialogue.returnTopic(history,"other",now)==null)
         for(age in listOf(-1,2,8,74)){
@@ -596,6 +597,25 @@ fun main(){
     for(fresh in listOf(true,false)){
         val g=MatsumotoDialogue.foreground(broken,"now","",fresh)
         check("interrupted (timeout)" in g && "two students" in g && "no address" in g && "find a class" in g && "other" !in g && g.length<=2200)
+    }
+    run {
+        val week=7L*86400000L
+        val t=java.time.Instant.parse("2026-12-29T16:45:00Z").toEpochMilli()
+        val old=local("original","Keep checking the type scale").put("sent",t-week)
+        val work=JSONObject().put("job",java.util.UUID.randomUUID().toString()).put("sourceUid","original").put("status","Completed")
+        val notice=MatsumotoDialogue.notice("room",work).put("answered",t-86400000).put("core","done")
+        val rejected=local("interrupted","What changed?","interrupted").put("connectionIssue","original_connection").put("sent",t)
+        val rows=org.json.JSONArray().put(old).put(notice).put(local("detail","Small screens")).put(rejected)
+            .put(local("follow","And now?","queued"))
+        val guide=MatsumotoDialogue.foreground(rows,"follow","",false)
+        check("retry not sent" in guide && "prior effects unknown" in guide && "2026-12-22T16:45:00Z" in guide)
+        check(work.getString("job") in guide && "2026-12-28T16:45:00Z" in guide && guide.length<=2200)
+        check("1970-" !in guide)
+        rows.getJSONObject(4).put("preferenceProject","different")
+        val other=MatsumotoDialogue.foreground(rows,"follow","",false)
+        rows.getJSONObject(4).remove("preferenceProject")
+        check(work.getString("job") !in MatsumotoDialogue.recentWork(rows,"follow",true))
+        check("retry not sent" !in other && work.getString("job") !in other && "2026-12-22" !in other)
     }
     broken.getJSONObject(2).put("shared",JSONObject())
     check("two students" !in MatsumotoDialogue.foreground(broken,"now","",true))
