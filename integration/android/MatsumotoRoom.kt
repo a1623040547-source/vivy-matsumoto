@@ -75,7 +75,7 @@ internal object MatsumotoRoom:SideRoom {
         fun cite(item:RoomDocument?):Boolean {
             if(!port.current())return false
             val selected=item?.let{
-                JSONObject().put("owner",it.owner).put("origin",it.uid).put("job",it.job)
+                JSONObject().put("preferenceProject",project).put("owner",it.owner).put("origin",it.uid).put("job",it.job)
                     .put("thread",it.thread).put("seq",it.seq).put("delegated",it.delegated)
                     .put("position",it.ref.position).put("stored",it.ref.stored).put("kind",it.ref.kind)
             }
@@ -241,7 +241,10 @@ internal object MatsumotoRoom:SideRoom {
             val row=JSONObject().put("uid",UUID.randomUUID().toString()).put("core","queued").put("input",body)
             row.put("sent",System.currentTimeMillis()).put("preferenceProject",project)
             if(share==null){
-                if(reference!=null)row.put("citation",reference)
+                if(reference!=null){
+                    if(!MatsumotoDialogue.citationMatches(reference,project)){note=MatsuText.other_project_file(zh);return}
+                    row.put("citation",reference)
+                }
                 else MatsumotoDialogue.freezeChoices(messages,row)
                 if(input.isBlank())row.put("generatedInput",true)
             }
@@ -379,6 +382,10 @@ internal object MatsumotoRoom:SideRoom {
                                 val persona=base
                                 // Resolve only the explicitly selected version. An admitted retry uses its original turn.
                                 val selected=if(previous.isBlank())row.optJSONObject("citation") else null
+                                if(!MatsumotoDialogue.citationMatches(selected,project)){
+                                    update(uid){it.put("core","interrupted").put("connectionIssue","citation")}
+                                    break
+                                }
                                 val document=selected?.let{
                                     RoomDocument(it.getString("owner"),it.getString("origin"),it.getString("job"),
                                         it.getString("thread"),it.getInt("seq"),Attachments.Ref(it.getInt("position"),
@@ -453,7 +460,7 @@ internal object MatsumotoRoom:SideRoom {
             scope.launch {
                 try {
                     val receipt=port.agentTurn(origin,uid)
-                    if(!port.attachedHere() || origin!=room || picked?.optString("id")!=id)return@launch
+                    if(!port.attachedHere() || origin!=room || picked?.optString("id").orEmpty()!=id)return@launch
                     val copy=MatsumotoDialogue.editWindow(messages,uid)
                     val index=(0 until copy.length()).singleOrNull{copy.getJSONObject(it).optString("uid")==uid}?:return@launch
                     val failed=copy.getJSONObject(index)
@@ -464,11 +471,13 @@ internal object MatsumotoRoom:SideRoom {
                         persist(copy)
                     }else{
                         // A later draft belongs to the user. Never overwrite it, or pair its text with the old files.
-                        if(input.isNotBlank()){note=MatsuText.keep_draft(zh);return@launch}
+                        if(input.isNotBlank() || reference!=null || share!=null){note=MatsuText.keep_draft(zh);return@launch}
                         copy.remove(index)
                         val text=failed.optString("input")
-                        if(prefs.edit().putString(key,copy.toString()).putString(draftKey,text).commit()){
-                            messages=copy;input=text
+                        val restore=failed.optJSONObject("citation")?.takeUnless{failed.optString("connectionIssue")=="citation"}
+                        if(prefs.edit().putString(key,copy.toString()).putString(draftKey,text)
+                                .putString(citeKey,restore?.toString()).commit()){
+                            messages=copy;input=text;reference=restore
                         }else note=MatsuText.local_error(zh)
                     }
                 }catch(c:CancellationException){throw c}
@@ -742,7 +751,7 @@ internal object MatsumotoRoom:SideRoom {
                             }
                         }
                     }
-                    if(m.optString("core")=="interrupted" && !m.has("job") && m.has("shareId") &&
+                    if(m.optString("core")=="interrupted" && !m.has("job") && m.has("shareId") && m.optString("connectionIssue")!="citation" &&
                         picked?.optString("id")==m.getString("shareId") && !blocked && share==null){
                         TextButton(onClick={returnFiles(uid,m.getString("shareId"))},enabled=!returning){
                             Text(MatsuText.edit_unsent(zh),color=ink)
@@ -763,11 +772,13 @@ internal object MatsumotoRoom:SideRoom {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                             if(explanation!=null)Text(explanation(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp)
                             TextButton(onClick={
-                                if(!port.conversation.connected()){missing=true;connect()}
+                                if(issue=="citation")returnFiles(uid,m.optString("shareId"))
+                                else if(!port.conversation.connected()){missing=true;connect()}
                                 else if(issue in setOf("auth","model_unavailable","original_connection"))connect(uid)
                                 else update(uid){it.put("core",if(it.has("job"))"retry" else "queued")}
                             }){
                                 val action=when{
+                                    issue=="citation"->MatsuText.edit_unsent
                                     issue=="original_connection"->MatsuText.switch_connection
                                     issue=="auth"->MatsuText.reconnect
                                     issue=="model_unavailable"->MatsuText.choose_model
@@ -782,7 +793,12 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     entry.delivery?.let { delivery ->
                         key(delivery) { port.DeliveredDocuments(room,delivery.origin,zh){item->
-                            if(share!=null || item.uid!=delivery.origin)false else cite(item)
+                            if(share!=null || item.uid!=delivery.origin)false
+                            else if((0 until messages.length()).none{ i->
+                                val source=messages.getJSONObject(i)
+                                source.optString("uid")==item.uid && source.optString("preferenceProject")==project
+                            }){note=MatsuText.other_project_file(zh);false}
+                            else cite(item)
                         } }
                     }
                 }

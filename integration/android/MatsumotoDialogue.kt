@@ -293,6 +293,9 @@ internal object MatsumotoDialogue {
     }
 
     // Carry the decision on this submission only. Never repeat media or all past receipts.
+    fun citationMatches(selected:JSONObject?,project:String):Boolean =
+        selected==null || (project.isNotBlank() && selected.optString("preferenceProject")==project)
+
     fun submissionContext(row:JSONObject,guide:String,citation:String=""):String {
         if(citation.isNotEmpty()){
             require(row.has("citation") && !row.has("event") && !row.has("comparisonReceipt") && citation.length<=2200)

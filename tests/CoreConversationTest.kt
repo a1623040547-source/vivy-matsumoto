@@ -5,6 +5,11 @@ import org.json.JSONObject
 fun main(){
     run {
         val row=JSONObject().put("citation",JSONObject().put("kind","HTML · sample.html"))
+        val selected=JSONObject().put("preferenceProject","a")
+        check(MatsumotoDialogue.citationMatches(null,"b"))
+        check(MatsumotoDialogue.citationMatches(selected,"a"))
+        check(!MatsumotoDialogue.citationMatches(selected,"b"))
+        check(!MatsumotoDialogue.citationMatches(JSONObject(),"a"))
         val ref=JSONObject().put("replyToDelivery",JSONObject().put("position",6).put("version","v")).toString()
         check(MatsumotoDialogue.submissionContext(row,"normal",ref)==ref+" normal")
         check(MatsumotoDialogue.submissionContext(row,"x".repeat(2200),ref)==ref)

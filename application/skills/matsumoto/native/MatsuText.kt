@@ -76,6 +76,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     draft_notes("Draft · Notes and limitations","草稿 · 查看说明和限制"),
     completed("Completed","全部完成"),
     checklist("Checklist","清单"),
+    other_project_file("Switch back to the original project to reply to this file.","请切回原项目再回复这份文件。"),
     remove_reference("Remove reference","移除引用"),
     changed_reference("This file changed or is unavailable. Select it again to reply.","这份文件已更改或不可用，请重新选择后回复。"),
     clear_selection("Clear selection","清除选择"),
