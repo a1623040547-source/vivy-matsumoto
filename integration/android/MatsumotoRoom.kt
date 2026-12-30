@@ -191,7 +191,7 @@ internal object MatsumotoRoom:SideRoom {
             }catch(c:CancellationException){throw c}
             catch(_:Exception){historyFailed=true}
         }
-        fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null):Boolean{
+        fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null,pending:MatsumotoDialogue.PendingReceipt?=null):Boolean{
             val event=list.optJSONObject(list.length()-1)?.optJSONObject("event")
             val owner=event?.let{ev->MatsumotoDialogue.noticeOwner(list,ev){
                 WorkReferences.owner(room,ev){prefs.getString(it,null)}
@@ -218,7 +218,14 @@ internal object MatsumotoRoom:SideRoom {
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
             if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
             if(clearDraft)e.remove(draftKey).remove(citeKey).remove(anchor)
-            if(!e.commit()){note=MatsuText.local_error(zh);return false}
+            val prior=pending?.let{prefs.getString(it.key,null)}
+            pending?.let{e.putString(it.key,it.identity)}
+            if(!e.commit()){
+                // A failed disk write may still update the in-memory preferences.
+                pending?.let{prefs.edit().putString(it.key,prior).putString(key,messages.toString()).apply()}
+                note=MatsuText.local_error(zh)
+                return false
+            }
             if(list.length()>0){
                 val last=list.getJSONObject(list.length()-1)
                 if(last.optString("core")=="queued" && last.optString("uid")!=messages.optJSONObject(messages.length()-1)?.optString("uid")){
@@ -363,10 +370,15 @@ internal object MatsumotoRoom:SideRoom {
                 val job=event.getString("job")
                 val status=event.getString("status")
                 val retired=WorkReferences.sourceSent(room,owner,event){prefs.getString(it,null)}
-                val stored=MatsumotoDialogue.storeNotice(room,messages,event,System.currentTimeMillis(),retired){
-                    persist(it)
+                val pending=MatsumotoDialogue.pendingReceipt(room,owner,event)
+                val known=pending.replay(prefs.getString(pending.key,null))?:return@collect
+                val stored=MatsumotoDialogue.storeNotice(room,messages,event,System.currentTimeMillis(),retired,known){
+                    persist(it,pending=pending)
                 }
-                if(stored)try{port.acknowledgeOrder(room,job,status)}
+                if(stored)try{
+                    if(port.acknowledgeOrder(room,job,status) && prefs.getString(pending.key,null)==pending.identity)
+                        prefs.edit().remove(pending.key).apply()
+                }
                     catch(c:CancellationException){throw c}
                     catch(_:Exception){ /* The host replays unacknowledged receipts. */ }
             }

@@ -24,7 +24,20 @@ fun main(args:Array<String>){
     }
     fun find(p:String,job:String="",before:Int=0,room:String="main")=
         WorkReferences.lookup(room,p,job,before){disk.optString(it).ifEmpty{null}}
+    // A durable reply, a lost host acknowledgement, then a full display rotation.
+    val completed=JSONObject().put("job","ef39ba49-8a32-453d-b956-e20377435466")
+        .put("sourceUid","prior").put("status","Completed").put("slot","one").put("thread","worker")
+    val pending=MatsumotoDialogue.pendingReceipt("main","draft",completed)
     if(args[0]=="write"){
+        check(MatsumotoDialogue.storeNotice("main",JSONArray(),completed,day){saved->
+            saved.getJSONObject(0).put("core","done").put("preferenceProject","draft")
+                .put("reply","NEVER_COPY_ME")
+            disk.put(pending.key,pending.identity)
+            repeat(64){saved.put(JSONObject().put("uid","turn-$it").put("core","done"))}
+            check(MatsumotoDialogue.trimWindow(saved))
+            disk.put("recent",saved)
+            true
+        })
         learn(1,"imperial")
         learn(12,"metric")
         learn(15,"imperial",local)
@@ -41,6 +54,24 @@ fun main(args:Array<String>){
         println("600 assignment references plus typed settings: ${file.length()} bytes")
         return
     }
+    val recent=disk.getJSONArray("recent")
+    check(recent.length()==64 && (0 until 64).none{recent.getJSONObject(it).has("event")})
+    val saved=disk.getString(pending.key)
+    val known=checkNotNull(pending.replay(saved))
+    check(known && MatsumotoDialogue.storeNotice("main",recent,completed,day*3,0L,known){error("duplicate report")})
+    check(pending.replay(null)==false)
+    for(field in listOf("thread","sourceUid","slot","revision","taskVersion")){
+        val changed=JSONObject(completed.toString()).put(field,if(field=="taskVersion")2 else "different")
+        check(MatsumotoDialogue.pendingReceipt("main","draft",changed).replay(saved)==null)
+    }
+    check(!disk.has(MatsumotoDialogue.pendingReceipt("other","draft",completed).key))
+    check(!disk.has(MatsumotoDialogue.pendingReceipt("main","draft2",completed).key))
+    val failed=MatsumotoDialogue.pendingReceipt("main","draft",JSONObject(completed.toString()).put("status","Failed"))
+    check(pending.replay(failed.identity)==false && failed.replay(saved)==null)
+    check(MatsumotoDialogue.storeNotice("main",recent,completed,day*3,0L,checkNotNull(pending.replay(failed.identity))){
+        it.length()==65 && it.getJSONObject(64).getString("core")=="queued"
+    })
+    println("Lost acknowledgement after rotation and restart: no second report, failed-to-completed transition retained")
     val origins=JSONArray().put(row(71,"a")).put(row(72,"b").put("preferenceProject","draft2"))
     val source=checkNotNull(WorkReferences.originProject(origins,"u71"))
     check(source=="draft" && WorkReferences.originProject(origins,"u72")=="draft2")

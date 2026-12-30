@@ -592,8 +592,32 @@ internal object MatsumotoDialogue {
         return row.optLong("sent")
     }
 
+    // Core may resend a terminal event after its local row left the display window.
+    // Bind the acknowledgement gap to immutable identifiers only, never the result.
+    data class PendingReceipt(val key:String,val identity:String) {
+        // Only a failed job may be retried in place. A different origin or revision
+        // for an existing job must not acquire the earlier acknowledgement.
+        fun replay(saved:String?):Boolean? {
+            if(saved==null)return false
+            if(saved==identity)return true
+            val prior=runCatching{JSONArray(saved)}.getOrNull()?:return null
+            if(prior.optString(0) !in setOf("Failed","Provider failed"))return null
+            prior.put(0,JSONArray(identity).getString(0))
+            return if(prior.toString()==identity)false else null
+        }
+    }
+
+    fun pendingReceipt(room:String,project:String,event:JSONObject):PendingReceipt {
+        val job=java.util.UUID.fromString(event.getString("job"))
+        val identity=JSONArray().put(event.getString("status")).put(event.getString("sourceUid"))
+            .put(event.getString("slot")).put(event.getString("thread")).put(root(event))
+            .put(event.optInt("taskVersion",1)).put(event.optString("revises"))
+            .put(event.opt("revision")?:JSONObject.NULL)
+        return PendingReceipt("refs.$room.${project.length}:$project.ack.$job",identity.toString())
+    }
+
     // Core owns execution. Acknowledge only an exact replay or a durable local handoff.
-    fun storeNotice(room:String,history:JSONArray,event:JSONObject,now:Long,retiredSent:Long=0L,save:(JSONArray)->Boolean):Boolean {
+    fun storeNotice(room:String,history:JSONArray,event:JSONObject,now:Long,retiredSent:Long=0L,alreadyStored:Boolean=false,save:(JSONArray)->Boolean):Boolean {
         val next=notice(room,event).put("sent",now)
         val sent=sourceSent(history,event,retiredSent)
         if(sent>0)next.put("sourceSent",sent)
@@ -644,7 +668,7 @@ internal object MatsumotoDialogue {
             if(before in setOf("Failed","Provider failed") && status in success &&
                 row.optString("core") in setOf("queued","retry","interrupted","active"))obsolete.add(i)
         }
-        if(replay && upgrade.isEmpty())return true
+        if((replay || alreadyStored) && upgrade.isEmpty())return true
         val copy=fork(history){i,_->i in upgrade || i in obsolete}
         for(i in upgrade){
             val saved=copy.getJSONObject(i).getJSONObject("event")
