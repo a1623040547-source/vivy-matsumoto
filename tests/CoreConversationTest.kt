@@ -4,6 +4,16 @@ import org.json.JSONObject
 
 fun main(){
     run {
+        val job=java.util.UUID.randomUUID().toString()
+        val row=MatsumotoDialogue.notice("archive",JSONObject().put("job",job).put("status","Draft saved"))
+            .put("reply","Finished $job")
+        val saved=MatsumotoDialogue.archived("archive",row)
+        check(saved.getString("input").isEmpty() && saved.getString("reply")=="Finished …")
+        check(MatsumotoDialogue.archived("archive",row.put("uid",java.util.UUID.randomUUID().toString()))
+            .getString("input")==row.getString("input"))
+        check(row.getString("reply")=="Finished $job")
+    }
+    run {
         val row=JSONObject().put("citation",JSONObject().put("kind","HTML · sample.html"))
         val selected=JSONObject().put("preferenceProject","a")
         check(MatsumotoDialogue.citationMatches(null,"b"))

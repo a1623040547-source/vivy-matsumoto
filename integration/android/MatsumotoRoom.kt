@@ -167,6 +167,7 @@ internal object MatsumotoRoom:SideRoom {
             }}
             val e=prefs.edit()
             val trimmed=MatsumotoDialogue.trimWindow(list){row->
+                e.putBoolean("earlier.$room",true)
                 WorkReferences.retire(room,row){k,v->e.putString(k,v)}
             }
             if(!trimmed){note=MatsuText.queue_full(zh);return false}
@@ -537,6 +538,14 @@ internal object MatsumotoRoom:SideRoom {
         }
         RoomFrame {
             RoomHistory(scroll) {
+                if(messages.length()>=64 || prefs.getBoolean("earlier.$room",false)){
+                    TextButton(modifier=Modifier.align(Alignment.CenterHorizontally),onClick={
+                        focus.clearFocus()
+                        val shown=(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()
+                        val opened=room
+                        host.pages.open(MatsuText.earlier(zh)){ EarlierMessages(port,opened,shown,zh) }
+                    }){Text(MatsuText.earlier(zh),color=MatsuTone.muted)}
+                }
                 if(messages.length()==0){
                     Column(Modifier.fillMaxWidth().padding(top=48.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         SkillIcon(icon,"M",Modifier.size(64.dp))
@@ -597,7 +606,7 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     m.optJSONObject("shared")?.let{meta->
                         if(m.optString("job").isNotBlank() && (meta.optJSONArray("files")?.length()?:0)>0)
-                            port.SentAttachments(room,m.getString("uid"),zh)
+                            port.SentAttachments(room,m.getString("uid"),zh){ ShareStrip(meta,zh) }
                         else ShareStrip(meta,zh)
                     }
                     if(!m.has("event") && !m.has("scheduled"))SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)) {
@@ -882,6 +891,64 @@ internal object MatsumotoRoom:SideRoom {
 @Composable private fun ColumnScope.RoomHistory(scroll:ScrollState,content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
         verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
+}
+
+// Reading an archived answer must never create a new interaction or restart its task.
+@Composable private fun EarlierMessages(port:RoomPort,room:String,shown:Set<String>,zh:Boolean){
+    var cursors by remember(room){mutableStateOf(listOf(""))}
+    var attempt by remember(room){mutableIntStateOf(0)}
+    key(cursors.last(),attempt){
+        var page by remember{mutableStateOf<List<JSONObject>?>(null)}
+        var failed by remember{mutableStateOf(false)}
+        LaunchedEffect(Unit){
+            try{page=port.earlierMessages(room,cursors.last(),shown)}
+            catch(c:CancellationException){throw c}
+            catch(_:Exception){failed=true}
+        }
+        val rows=page
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement=Arrangement.spacedBy(12.dp)){
+            if(failed)TextButton(onClick={attempt++}){Text(MatsuText.retry(zh))}
+            else if(rows==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+            else {
+                if(rows.isEmpty())Text(MatsuText.no_earlier(zh),color=MatsuTone.muted)
+                if(rows.size>12)TextButton(onClick={cursors=cursors+rows[11].getString("uid")}){
+                    Text(MatsuText.earlier(zh),color=MatsuTone.ink)
+                }
+                for(row in rows.take(12).asReversed())key(row.getString("uid")){
+                    val uid=row.getString("uid")
+                    val archived=remember(row){MatsumotoDialogue.archived(room,row)}
+                    val date=remember(row){runCatching{
+                        val instant=java.time.OffsetDateTime.parse(row.getString("at")).toInstant()
+                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
+                            .format(java.util.Date.from(instant))
+                    }.getOrNull()}
+                    if(date!=null)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
+                    row.optString("citation").takeIf{it.isNotBlank()}?.let{
+                        Text(it,Modifier.align(Alignment.End),fontSize=13.sp,color=MatsuTone.muted)
+                    }
+                    port.SentAttachments(room,uid,zh)
+                    archived.optString("input").takeIf{it.isNotBlank()}?.let{
+                        SelectionContainer(Modifier.align(Alignment.End).padding(start=36.dp)){
+                            Text(it,Modifier.background(MatsuTone.soft,RoundedCornerShape(18.dp)).padding(12.dp),color=MatsuTone.ink)
+                        }
+                    }
+                    val saved=remember(row){
+                        val copy=archived
+                        RoomInteraction.finish(copy)
+                        val fields=copy.optJSONObject("interaction")?.optJSONArray("fields")
+                        val items=if(fields==null)emptyList() else (0 until fields.length()).map(fields::getString)
+                        (listOf(copy.optString("reply"))+items).filter{it.isNotBlank()}.joinToString("\n\n")
+                    }
+                    if(saved.isNotBlank())port.AssistantReply(saved)
+                    port.DeliveredDocuments(room,uid,zh)
+                }
+            }
+            if(cursors.size>1)TextButton(onClick={cursors=cursors.dropLast(1)}){
+                Text(MatsuText.newer(zh),color=MatsuTone.ink)
+            }
+        }
+    }
 }
 
 @Composable private fun TypingDots(){

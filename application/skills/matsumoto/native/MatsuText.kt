@@ -2,6 +2,9 @@ package app.vivy.android
 
 // Stable Localization keys. Only the source template is public, never formatted values.
 internal enum class MatsuText(val english:String, private val chinese:String) {
+    earlier("Earlier messages","更早的消息"),
+    newer("Newer messages","较新的消息"),
+    no_earlier("No earlier messages in this conversation.","本次对话没有更早的消息。"),
     state_changed("State changed. Check and try again.","记录已变化，请核对后重试。"),
     title("Matsumoto","松本"),
     preferences("Preferences for %s","%s 的偏好设置"),

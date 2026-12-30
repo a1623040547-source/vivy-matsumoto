@@ -489,6 +489,20 @@ internal object MatsumotoDialogue {
     }
 
     // Restrict masking to this receipt's transport identities, not arbitrary user data.
+    // Older Core receipts may no longer have a live event to resolve IDs against.
+    // Verify the deterministic room receipt identity before hiding the system input.
+    fun archived(room:String,row:JSONObject):JSONObject {
+        val input=row.optString("input")
+        val prefix="[Background receipt] job "
+        val job=input.removePrefix(prefix).substringBefore(" ")
+        val status=input.removePrefix(prefix).substringAfter(" ","")
+        val automatic=input.startsWith(prefix) && job.length==36 && status.isNotBlank() &&
+            row.optString("uid")==java.util.UUID.nameUUIDFromBytes("receipt/$room/$job/$status".toByteArray()).toString()
+        val body=row.optString("reply")
+        val safe=if(automatic)body.replace(Regex("(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"),"…") else body
+        return JSONObject().put("core","done").put("input",if(automatic)"" else input).put("reply",safe)
+    }
+
     fun receiptText(row:JSONObject,raw:String,stream:JSONObject?=null):String {
         val event=row.optJSONObject("event")?:return raw
         var text=raw
