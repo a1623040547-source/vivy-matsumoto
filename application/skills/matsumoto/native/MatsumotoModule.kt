@@ -7,9 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
-internal class MatsuStore(private val host:Main) {
+internal class MatsuStore(private val host:Main, private val boundProject:(()->String)?=null) {
     private val prefs=SkillUserSpace(host,"matsumoto").data
     private fun scope():String {
+        boundProject?.let { return "project."+it() }
         val target=host.skills.target()
         require(!target.optBoolean("unavailable"))
         return "project."+target.getString("id")
@@ -177,24 +178,27 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             val binding=Practice.Binding { key, role ->
                 runCatching { method(activeSkills,key) }.getOrNull()?.takeIf { it.id==role }?.binding
             }
+            // Foreground evidence belongs to the sending room, not the worker mount.
+            val prefs by lazy { SkillUserSpace(host,id).data }
+            val rows by lazy { org.json.JSONArray(prefs.getString("conversation.device","[]")!!) }
+            val room by lazy { checkNotNull(prefs.getString("core.room.conversation.device",null)) }
+            fun currentOrigin()=checkNotNull(guide.roomMessageId(room))
+            val origin by lazy { currentOrigin() }
+            fun bound():String {
+                check(currentOrigin()==origin)
+                return checkNotNull(WorkReferences.originProject(rows,origin))
+            }
             if(op=="work_refs"){
-                val prefs=SkillUserSpace(host,id).data
-                val room=checkNotNull(prefs.getString("core.room.conversation.device",null))
-                val uid=checkNotNull(guide.roomMessageId(room))
-                val rows=org.json.JSONArray(prefs.getString("conversation.device","[]")!!)
-                val project=checkNotNull(WorkReferences.originProject(rows,uid))
-                return@runCatching WorkReferences.lookup(room,project,request.optString("job"),request.optInt("before")){
+                return@runCatching WorkReferences.lookup(room,bound(),request.optString("job"),request.optInt("before")){
                     prefs.getString(it,null)
                 }
             }
-            val store=MatsuStore(host)
+            val store=if(op in setOf("learn","record","recall","preference"))MatsuStore(host,::bound) else MatsuStore(host)
             if(op=="recall" || op=="record" || op=="learn"){
-                val origin=checkNotNull(guide.roomMessageId())
-                val target=host.skills.target()
-                val project=target.getString("id")
+                val project=bound()
+                val target=host.skills.target().takeIf { it.optString("id")==project } ?: JSONObject()
                 val state=store.read()
                 if(!state.optBoolean("enabled"))return@runCatching JSONObject().put("status","paused")
-                val rows=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
                 val audience=request.optString("audience","project")
                 if(op=="learn"){
                     require(audience=="project" || audience=="personal")
@@ -244,17 +248,16 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             var assessment:String?=null
             val s=when(op) {
                 "preference" -> {
-                    val source=checkNotNull(guide.roomMessageId())
-                    val messages=org.json.JSONArray(SkillUserSpace(host,id).data.getString("conversation.device","[]")!!)
-                    val target=host.skills.target()
-                    val project=target.getString("id")
+                    val project=bound()
                     store.edit(store.read().optInt("revision")){
-                        MatsuModel.preference(it,messages,source,project,
+                        MatsuModel.preference(it,rows,origin,project,
                             request.getString("quote"),request.getString("mode"),System.currentTimeMillis())
                         val current=it.optJSONObject("communication")
                         if(current!=null && !current.has("seq")){
                             current.put("seq",guide.messageSeq)
-                            current.put("workspaceRevision",target.optString("revision"))
+                            host.skills.target().takeIf { it.optString("id")==project }?.let { target ->
+                                current.put("workspaceRevision",target.optString("revision"))
+                            }
                         }
                     }
                 }
