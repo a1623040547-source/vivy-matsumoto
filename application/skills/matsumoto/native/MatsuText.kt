@@ -2,6 +2,7 @@ package app.vivy.android
 
 // Stable Localization keys. Only the source template is public, never formatted values.
 internal enum class MatsuText(val english:String, private val chinese:String) {
+    retry_history("Retry loading history","重试加载历史消息"),
     load_older("Show older messages","查看上一页"),
     earlier("Earlier messages","更早的消息"),
     newer("Newer messages","较新的消息"),

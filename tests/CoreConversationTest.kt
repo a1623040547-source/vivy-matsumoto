@@ -4,6 +4,24 @@ import org.json.JSONObject
 
 fun main(){
     run {
+        val messages=org.json.JSONArray()
+        val archived=mutableListOf<JSONObject>()
+        for(i in 1..65){
+            messages.put(JSONObject().put("uid","sample$i").put("core","done").put("sent",1000L*i)
+                .put("input","request $i").put("reply","[chat] answer $i").put("private","hidden"))
+            check(MatsumotoDialogue.trimWindow(messages){archived.add(MatsumotoDialogue.retirement(it)!!)})
+            check(messages.length()==minOf(i,64) && archived.size==maxOf(i-64,0))
+        }
+        val saved=archived.single()
+        check(saved.getString("uid")=="sample1" && saved.getString("input")=="request 1")
+        check(saved.getString("reply")=="[chat] answer 1" && !saved.has("private"))
+        val photo=JSONObject("""{uid:"photo",input:"auto",attachmentOnly:true,shared:{files:[{},{}]},parts:[{text:"one"}],reply:"two",interaction:{fields:["title","a","b"]}}""")
+        val view=MatsumotoDialogue.retirement(photo)!!
+        check(view.getInt("fileCount")==2 && view.getString("input")=="" && !view.has("interaction"))
+        check(view.getString("reply")=="one\n\ntwo\n\ntitle\n\na\n\nb")
+    }
+
+    run {
         val job=java.util.UUID.randomUUID().toString()
         val row=MatsumotoDialogue.notice("archive",JSONObject().put("job",job).put("status","Draft saved"))
             .put("reply","Finished $job")

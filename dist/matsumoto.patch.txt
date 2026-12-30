@@ -781,14 +781,15 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c17279dbaa9d590b64a92dc10128a54ceaf4cb3
+index 0000000000000000000000000000000000000000..ccacbb2fa9b8e6b901792fb2af9686efd6a044a1
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,160 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
 +internal enum class MatsuText(val english:String, private val chinese:String) {
++    retry_history("Retry loading history","重试加载历史消息"),
 +    load_older("Show older messages","查看上一页"),
 +    earlier("Earlier messages","更早的消息"),
 +    newer("Newer messages","较新的消息"),

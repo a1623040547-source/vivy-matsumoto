@@ -161,16 +161,34 @@ internal object MatsumotoRoom:SideRoom {
             }
         }
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
+        val retiredKey="retired.$room"
+        val shownIds=remember(messages){(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()}
+        var hasEarlier by remember(room){mutableStateOf(false)}
+        var historyFailed by remember(room){mutableStateOf(false)}
+        var retryHistory by remember(room){mutableIntStateOf(0)}
+        LaunchedEffect(port,room,shownIds,retryHistory){
+            val batch=prefs.getString(retiredKey,"[]")!!
+            try{
+                val available=port.prepareHistory(room,shownIds,batch)
+                if(batch!="[]" && prefs.getString(retiredKey,null)==batch)prefs.edit().remove(retiredKey).apply()
+                hasEarlier=available
+                historyFailed=false
+            }catch(c:CancellationException){throw c}
+            catch(_:Exception){historyFailed=true}
+        }
         fun persist(list:JSONArray,clearDraft:Boolean=false,sentShare:String?=null):Boolean{
             val event=list.optJSONObject(list.length()-1)?.optJSONObject("event")
             val owner=event?.let{ev->MatsumotoDialogue.noticeOwner(list,ev){
                 WorkReferences.owner(room,ev){prefs.getString(it,null)}
             }}
             val e=prefs.edit()
+            // Save the display outbox in the same commit as the trimmed window.
+            val retired=lazy{JSONArray(prefs.getString(retiredKey,"[]")!!)}
             val trimmed=MatsumotoDialogue.trimWindow(list){row->
-                e.putBoolean("earlier.$room",true)
+                MatsumotoDialogue.retirement(row)?.let{retired.value.put(it)}
                 WorkReferences.retire(room,row){k,v->e.putString(k,v)}
             }
+            if(retired.isInitialized())e.putString(retiredKey,retired.value.toString())
             if(!trimmed){note=MatsuText.queue_full(zh);return false}
             if(event!=null){
                 val bound=owner
@@ -542,10 +560,11 @@ internal object MatsumotoRoom:SideRoom {
         RoomFrame {
             val firstConnection=messages.length()==0 && missing && share==null && outgoing==null && input.isBlank() && !picking
             RoomHistory(scroll) {
-                if(messages.length()>=64 || prefs.getBoolean("earlier.$room",false)){
+                if(historyFailed)HistoryLink(MatsuText.retry_history(zh),older=true){retryHistory++}
+                else if(hasEarlier){
                     HistoryLink(MatsuText.earlier(zh),older=true){
                         focus.clearFocus()
-                        val shown=(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()
+                        val shown=shownIds
                         val opened=room
                         host.pages.open(MatsuText.earlier(zh),scroll=false){ EarlierMessages(port,opened,shown,zh,icon) }
                     }
@@ -579,7 +598,7 @@ internal object MatsumotoRoom:SideRoom {
                                     val fresh=UUID.randomUUID().toString()
                                     val remove=prefs.edit()
                                     prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
-                                    if(remove.putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).remove(citeKey).commit()){
+                                    if(remove.remove(retiredKey).remove("earlier.$room").putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).remove(citeKey).commit()){
                                         messages=JSONArray();room=fresh;actions="";note=""
                                     }else note=MatsuText.clear_error(zh)
                                 }
@@ -989,12 +1008,14 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
                         Text(it,Modifier.align(Alignment.End),fontSize=13.sp,color=MatsuTone.muted)
                     }
                     Column(Modifier.fillMaxWidth()){
+                        val count=row.optInt("fileCount")
+                        if(count>1)Text(MatsuText.file_count(zh,count.toString()),Modifier.align(Alignment.End),color=MatsuTone.muted,fontSize=13.sp)
                         port.SentAttachments(room,uid,zh)
                         archived.optString("input").takeIf{it.isNotBlank()}?.let{UserLine(it)}
                     }
                     val saved=remember(row){
                         val copy=archived
-                        RoomInteraction.finish(copy)
+                        if(!row.optBoolean("display"))RoomInteraction.finish(copy)
                         val fields=copy.optJSONObject("interaction")?.optJSONArray("fields")
                         val items=if(fields==null)emptyList() else (0 until fields.length()).map(fields::getString)
                         (listOf(copy.optString("reply"))+items).filter{it.isNotBlank()}.joinToString("\n\n")

@@ -491,6 +491,36 @@ internal object MatsumotoDialogue {
     // Restrict masking to this receipt's transport identities, not arbitrary user data.
     // Older Core receipts may no longer have a live event to resolve IDs against.
     // Verify the deterministic room receipt identity before hiding the system input.
+    // Save only what the reader saw. No tools, prompts, file bytes, mutable
+    // controls or future action state cross the display window boundary.
+    fun retirement(source:JSONObject):JSONObject? {
+        if(source.has("supersededBy"))return null
+        val row=displayReceipt(source)
+        val input=if(row.has("event") || row.has("opening") || row.has("scheduled") ||
+            row.optBoolean("attachmentOnly"))"" else row.optString("input")
+        val segments=mutableListOf<String>()
+        fun add(s:String){if(s.isNotBlank())segments.add(s)}
+        row.optJSONArray("parts")?.let{parts->
+            for(i in 0 until parts.length())add(parts.getJSONObject(i).optString("text"))
+        }
+        add(row.optString("reply").ifBlank{row.optJSONObject("work")?.optString("reply").orEmpty()})
+        row.optJSONObject("interaction")?.optJSONArray("fields")?.let{fields->
+            for(i in 0 until fields.length())add(fields.optString(i))
+        }
+        val citation=row.optJSONObject("citation")?.let{
+            it.optString("kind").substringAfter(" · ")+it.optString("previewResult").let{v->if(v.isBlank())"" else " · $v"}
+        }.orEmpty()
+        val files=row.optJSONObject("shared")?.optJSONArray("files")
+        if(input.isEmpty() && segments.isEmpty() && citation.isEmpty() && (files?.length()?:0)==0)return null
+        return JSONObject().put("uid",row.getString("uid")).put("input",input)
+            .put("reply",segments.joinToString("\n\n")).put("citation",citation).put("display",true)
+            .also{out->
+                val sent=row.optLong("sent")
+                if(sent>0)out.put("at",java.time.Instant.ofEpochMilli(sent).toString())
+                if(files!=null)out.put("fileCount",files.length())
+            }
+    }
+
     fun archived(room:String,row:JSONObject):JSONObject {
         val input=row.optString("input")
         val prefix="[Background receipt] job "
