@@ -4,16 +4,29 @@ import org.json.JSONObject
 
 /** Decide the smallest testable step from observed needs, never grant authority. */
 internal object Discovery {
+    private val needs=setOf("answer","document","interaction","automation","integration")
+    private val bases=setOf("unknown","once","repeated","explicit")
+    private val impacts=setOf("ordinary","consequential","external")
+    private val trials=setOf("unknown","skipped","helped","unchanged","worse","declined")
+    fun entryAction():JSONObject {
+        fun options(values:Set<String>)=JSONObject().put("type","string").put("enum",org.json.JSONArray(values.toList()))
+        val fields=JSONObject().put("need",options(needs)).put("basis",options(bases))
+            .put("impact",options(impacts)).put("trial",options(trials))
+        return JSONObject().put("name","assess_product_scope").put("member","matsu_lens").put("action","scope")
+            .put("description","Compare a proposed product with a smaller experiment before recommending what to build. Classify the underlying need and evidence of repeat use. Returns a reversible test and checks. No changes.")
+            .put("inputSchema",JSONObject().put("type","object").put("properties",fields)
+                .put("required",org.json.JSONArray(listOf("need","basis","impact"))).put("additionalProperties",false))
+    }
     fun plan(input:JSONObject):JSONObject {
         val need=input.getString("need")
         val basis=input.getString("basis")
         val impact=input.getString("impact")
-        require(need in setOf("answer","document","interaction","automation","integration"))
-        require(basis in setOf("unknown","once","repeated","explicit"))
-        require(impact in setOf("ordinary","consequential","external"))
+        require(need in needs)
+        require(basis in bases)
+        require(impact in impacts)
         // Evidence describes this candidate only. Silence is not an outcome.
         val trial=input.optString("trial","unknown")
-        require(trial in setOf("unknown","skipped","helped","unchanged","worse","declined"))
+        require(trial in trials)
         val rejected=trial=="declined" || trial=="worse"
         val sustained=basis=="repeated" || basis=="explicit"
         val route=when {

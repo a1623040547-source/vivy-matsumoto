@@ -10,7 +10,8 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.security.MessageDigest
 
-internal class LensModule:SkillModule,SkillPages {
+internal class LensModule:RoomActionSource,SkillPages {
+    override fun entryAction()=Discovery.entryAction()
     override val id="matsu_lens"
     override val routes=setOf("discovery")
     override val actions=setOf("compare","scope")

@@ -5,6 +5,24 @@ import org.json.JSONObject
 fun main(){
     fun plan(need:String,basis:String="unknown",impact:String="ordinary")=Discovery.plan(
         JSONObject().put("need",need).put("basis",basis).put("impact",impact))
+    val entry=Discovery.entryAction()
+    val manifest=JSONObject(java.io.File("application/skills/matsumoto/skills/matsu_lens/skill.json").readText())
+    check(entry.getString("member")==manifest.getString("id"))
+    val action=manifest.getJSONObject("actionSpecs").getJSONObject(entry.getString("action"))
+    val schema=entry.getJSONObject("inputSchema")
+    check(action.getString("effect")=="read" && !schema.getBoolean("additionalProperties"))
+    check(action.getJSONArray("required").toString()==schema.getJSONArray("required").toString())
+    val keys=schema.getJSONObject("properties")
+    val fields=action.getJSONArray("fields")
+    check(fields.length()==keys.length())
+    repeat(fields.length()){i->
+        val key=fields.getString(i)
+        val values=keys.getJSONObject(key).getJSONArray("enum")
+        repeat(values.length()){j->
+            Discovery.plan(JSONObject().put("need","answer").put("basis","unknown")
+                .put("impact","ordinary").put(key,values.getString(j)))
+        }
+    }
     check(plan("answer").getInt("reviewerLimit")==0)
     check(plan("automation").getString("route")=="reversible_sample")
     check(plan("interaction","explicit").getString("route")=="local_application")

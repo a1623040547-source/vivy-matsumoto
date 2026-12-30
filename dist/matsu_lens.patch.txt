@@ -69,26 +69,39 @@ index 0000000000000000000000000000000000000000..55bd02ea0edd841a8050937c2362c3b6
 +}
 diff --git a/application/skills/matsu_lens/native/Discovery.kt b/application/skills/matsu_lens/native/Discovery.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..fe0e2caa99ee5f744f8fc0b7c8379d50d2c1c2e3
+index 0000000000000000000000000000000000000000..f4c97216b2484f283d775c6557ed322fcb9a927a
 --- /dev/null
 +++ b/application/skills/matsu_lens/native/Discovery.kt
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,67 @@
 +package app.vivy.android
 +
 +import org.json.JSONObject
 +
 +/** Decide the smallest testable step from observed needs, never grant authority. */
 +internal object Discovery {
++    private val needs=setOf("answer","document","interaction","automation","integration")
++    private val bases=setOf("unknown","once","repeated","explicit")
++    private val impacts=setOf("ordinary","consequential","external")
++    private val trials=setOf("unknown","skipped","helped","unchanged","worse","declined")
++    fun entryAction():JSONObject {
++        fun options(values:Set<String>)=JSONObject().put("type","string").put("enum",org.json.JSONArray(values.toList()))
++        val fields=JSONObject().put("need",options(needs)).put("basis",options(bases))
++            .put("impact",options(impacts)).put("trial",options(trials))
++        return JSONObject().put("name","assess_product_scope").put("member","matsu_lens").put("action","scope")
++            .put("description","Compare a proposed product with a smaller experiment before recommending what to build. Classify the underlying need and evidence of repeat use. Returns a reversible test and checks. No changes.")
++            .put("inputSchema",JSONObject().put("type","object").put("properties",fields)
++                .put("required",org.json.JSONArray(listOf("need","basis","impact"))).put("additionalProperties",false))
++    }
 +    fun plan(input:JSONObject):JSONObject {
 +        val need=input.getString("need")
 +        val basis=input.getString("basis")
 +        val impact=input.getString("impact")
-+        require(need in setOf("answer","document","interaction","automation","integration"))
-+        require(basis in setOf("unknown","once","repeated","explicit"))
-+        require(impact in setOf("ordinary","consequential","external"))
++        require(need in needs)
++        require(basis in bases)
++        require(impact in impacts)
 +        // Evidence describes this candidate only. Silence is not an outcome.
 +        val trial=input.optString("trial","unknown")
-+        require(trial in setOf("unknown","skipped","helped","unchanged","worse","declined"))
++        require(trial in trials)
 +        val rejected=trial=="declined" || trial=="worse"
 +        val sustained=basis=="repeated" || basis=="explicit"
 +        val route=when {
@@ -129,10 +142,10 @@ index 0000000000000000000000000000000000000000..fe0e2caa99ee5f744f8fc0b7c8379d50
 +}
 diff --git a/application/skills/matsu_lens/native/LensModule.kt b/application/skills/matsu_lens/native/LensModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a8377262fe88b2ba47f4b4cbc28a99052b91898f
+index 0000000000000000000000000000000000000000..e5467d12056c582a95e4f6ebd0e64f6ab248359b
 --- /dev/null
 +++ b/application/skills/matsu_lens/native/LensModule.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,61 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -145,7 +158,8 @@ index 0000000000000000000000000000000000000000..a8377262fe88b2ba47f4b4cbc28a9905
 +import org.json.JSONArray
 +import java.security.MessageDigest
 +
-+internal class LensModule:SkillModule,SkillPages {
++internal class LensModule:RoomActionSource,SkillPages {
++    override fun entryAction()=Discovery.entryAction()
 +    override val id="matsu_lens"
 +    override val routes=setOf("discovery")
 +    override val actions=setOf("compare","scope")

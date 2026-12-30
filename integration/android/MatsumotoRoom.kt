@@ -36,6 +36,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object MatsumotoRoom:SideRoom {
+    override val entryMember get()="matsu_lens"
     override val acceptsShares get()=true
     override val supportsComparisons get()=true
     private const val id="matsumoto"
