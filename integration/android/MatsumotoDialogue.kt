@@ -381,10 +381,10 @@ internal object MatsumotoDialogue {
         selected==null || (project.isNotBlank() && selected.optString("preferenceProject")==project)
 
     // Freeze a local quote, never a file handle or permission to revise the task.
-    fun quote(owner:JSONObject,project:String,index:Int):JSONObject? {
+    fun quote(owner:JSONObject,project:String,index:Int,zh:Boolean=false):JSONObject? {
         if(project.isBlank() || owner.optString("preferenceProject")!=project ||
             owner.has("supersededBy") || owner.optString("core")!="done")return null
-        val card=owner.optJSONObject("interaction")?:return null
+        val card=displayReceipt(owner).optJSONObject("interaction")?:return null
         if(card.optString("type")!="detail")return null
         val fields=card.getJSONArray("fields")
         val part=ReadingOutline.parse(fields.getString(1))?.sections?.getOrNull(index)?:return null
@@ -397,8 +397,11 @@ internal object MatsumotoDialogue {
         while(size>0){
             val excerpt=part.body.take(size).dropLastWhile{it.isHighSurrogate()}
             quote.put("excerpt",excerpt).put("partial",excerpt.length<part.body.length)
-            if(quote.toString().length<=1450)return JSONObject().put("preferenceProject",project)
-                .put("sectionQuote",quote).put("kind","Section · "+part.title+" · "+fields.getString(0))
+            if(quote.toString().length<=1450){
+                val prefix=if(quote.getBoolean("partial"))MatsuText.section_excerpt(zh)+" " else ""
+                return JSONObject().put("preferenceProject",project).put("sectionQuote",quote)
+                    .put("kind","Section · $prefix${index+1}. ${part.title} · "+fields.getString(0))
+            }
             size/=2
         }
         return null

@@ -108,6 +108,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     previous_answer("Earlier choice · %s","当时选择 · %s"),
     invalid_activity("This activity couldn't open. You can still reply in chat.","互动内容未能打开，仍可直接回复。"),
     option_count("%s options","%s 个选项"),
+    section_excerpt("Excerpt","节选"),
     quote_section("Quote section","引用这节"),
     read_more("Read more","阅读全文"),
     past_question("No longer active","已结束"),

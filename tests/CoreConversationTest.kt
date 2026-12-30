@@ -4,6 +4,35 @@ import org.json.JSONObject
 
 fun main(){
     run {
+        val body="Scope\n## Part\n"+"a".repeat(360)+"\n## Part\nSecond version\n### Nested\n"+"b".repeat(900)
+        for(b in listOf("## One\nA\n## Two\nB","## Only\n"+"c".repeat(500),"```\n$body\n```",body+"\n## Empty\n"))
+            check(ReadingOutline.parse(b)==null)
+        val report=ReadingOutline.parse(body)!!
+        val events=JSONObject()
+        check(report.lead=="Scope" && report.sections.size==2)
+        val profile=JSONObject("""{enabled:true,communication:{mode:"brief",at:1,revision:1}}""")
+        check(report.expanded(0,"brief",events) && !report.expanded(1,MatsuModel.communication(profile,2),events))
+        check(report.expanded(1,MatsuModel.communication(profile.put("enabled",false),2),events))
+        check(report.expanded(1,"detailed",events))
+        check(!report.expanded(1,"detailed",JSONObject(events.put("open.1",0).toString())))
+        val owner=JSONObject("""{uid:"r",core:"done",preferenceProject:"A",event:{job:"job1",taskVersion:3}}""")
+        owner.put("reply","Read this.\n@interaction "+org.json.JSONArray(listOf("detail","Report",body)))
+        RoomInteraction.finish(owner)
+        check(owner.getString("reply")=="Read this.")
+        check(MatsumotoDialogue.quote(owner,"B",1)==null && MatsumotoDialogue.quote(owner,"A",2)==null)
+        val q=JSONObject(MatsumotoDialogue.quote(owner,"A",1)!!.toString())
+        check("Excerpt 2. Part" in q.getString("kind"))
+        check("1. Part" in MatsumotoDialogue.quote(owner,"A",0)!!.getString("kind"))
+        val line=JSONObject().put("preferenceProject","A").put("citation",q)
+        val text=MatsumotoDialogue.submissionContext(line,"Keep it short")
+        check("Second version" in text && "aaa" !in text && "Keep it short" in text && text.length<=2200)
+        val data=q.getJSONObject("sectionQuote")
+        check(data.getInt("section")==2 && data.getBoolean("partial") && data.getInt("version")==3 &&
+            data.getString("job")=="job1" && data.getString("detail")==owner.getJSONObject("interaction").getString("id"))
+        check(MatsumotoDialogue.quote(owner.put("supersededBy","new"),"A",1)==null)
+        check(runCatching{MatsumotoDialogue.submissionContext(line.put("preferenceProject","B"),"")}.isFailure)
+    }
+    run {
         val messages=org.json.JSONArray()
         val archived=mutableListOf<JSONObject>()
         for(i in 1..65){

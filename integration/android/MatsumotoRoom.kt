@@ -796,7 +796,7 @@ internal object MatsumotoRoom:SideRoom {
                                                     ReportSections(port,outline,style,saved.getJSONObject("events"),available,zh,
                                                         {i,open->respond("open.$i",if(open)1 else 0){}},
                                                         {i->
-                                                            val quote=MatsumotoDialogue.quote(owner,project,i)
+                                                            val quote=MatsumotoDialogue.quote(owner,project,i,zh)
                                                             if(reference==null && share==null && quote!=null && saveReference(quote))page.dismiss()
                                                         })
                                                 }
