@@ -1010,10 +1010,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..57c693a6083b015d245b59d637953d299effae43
+index 0000000000000000000000000000000000000000..ff446d2453f4bb2d67daa5fd570517359de01d7f
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,329 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1038,6 +1038,17 @@ index 0000000000000000000000000000000000000000..57c693a6083b015d245b59d637953d29
 +        return state
 +    }
 +    private fun summaryKey(member:String)="review.$member.${key.removePrefix("project.")}"
++    // A durable override is also the recovery marker. Never touch the old
++    // member data before publishing the whole project. Cleanup can restart.
++    private fun retireLegacy(){
++        val project=key.removePrefix("project.")
++        for(member in listOf("matsu_proof","matsu_lens")){
++            if(prefs.getString(summaryKey(member),null)==null)continue
++            val legacy=SkillUserSpace(host,member).data
++            if(legacy.getString(project,null)!=null)legacy.edit().remove(project).commit()
++        }
++    }
++    init { retireLegacy() }
 +    fun summary(member:String):String {
 +        require(scope()==key)
 +        return prefs.getString(summaryKey(member),null)
@@ -1081,6 +1092,7 @@ index 0000000000000000000000000000000000000000..57c693a6083b015d245b59d637953d29
 +            check(commit(beforeWrite)){"Project storage unavailable"}
 +            error("Project update rolled back")
 +        }
++        if(reviews!=null)retireLegacy()
 +        return s
 +    }
 +    fun evidence(s:JSONObject,revision:Int):JSONObject? {

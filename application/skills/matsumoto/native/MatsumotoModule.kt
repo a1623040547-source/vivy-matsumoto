@@ -22,6 +22,17 @@ internal class MatsuStore(private val host:Main) {
         return state
     }
     private fun summaryKey(member:String)="review.$member.${key.removePrefix("project.")}"
+    // A durable override is also the recovery marker. Never touch the old
+    // member data before publishing the whole project. Cleanup can restart.
+    private fun retireLegacy(){
+        val project=key.removePrefix("project.")
+        for(member in listOf("matsu_proof","matsu_lens")){
+            if(prefs.getString(summaryKey(member),null)==null)continue
+            val legacy=SkillUserSpace(host,member).data
+            if(legacy.getString(project,null)!=null)legacy.edit().remove(project).commit()
+        }
+    }
+    init { retireLegacy() }
     fun summary(member:String):String {
         require(scope()==key)
         return prefs.getString(summaryKey(member),null)
@@ -65,6 +76,7 @@ internal class MatsuStore(private val host:Main) {
             check(commit(beforeWrite)){"Project storage unavailable"}
             error("Project update rolled back")
         }
+        if(reviews!=null)retireLegacy()
         return s
     }
     fun evidence(s:JSONObject,revision:Int):JSONObject? {
