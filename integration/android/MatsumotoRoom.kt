@@ -144,6 +144,7 @@ internal object MatsumotoRoom:SideRoom {
         val anchor="reading.$room"
         val scroll=remember(room){ScrollState(prefs.getInt(anchor,Int.MAX_VALUE))}
         val streams=remember(room){mutableStateMapOf<String,String>()}
+        val waitingJobs=remember(port,room){mutableStateMapOf<String,String>()}
         var follow by remember(room){mutableStateOf(prefs.getInt(anchor,Int.MAX_VALUE)==Int.MAX_VALUE)}
         LaunchedEffect(scroll){
             var browsing=false
@@ -411,15 +412,17 @@ internal object MatsumotoRoom:SideRoom {
             LaunchedEffect(port,room,uid){
                 try{delay(12000);slow[uid]=true;awaitCancellation()}finally{slow.remove(uid)}
             }
+            DisposableEffect(port,room,uid){onDispose{waitingJobs.remove(uid)}}
             LaunchedEffect(port,room,uid){
                 var refused=0
                 var prepared=false
                 var faults=0
                 var resumingUntil=0L
+                var hasSpoken=false
                 while(port.current()){
                     val row=waiting().firstOrNull{it.getString("uid")==uid}?:break
                     if(!view.isShown || !port.conversation.visible()){delay(600);continue}
-                    if(!port.conversation.connected()){missing=true;delay(600);continue}
+                    if(!port.conversation.connected()){waitingJobs.remove(uid);missing=true;delay(600);continue}
                     missing=false
                     val goal=row.getString("input")
                     val oldStream=streams[uid]
@@ -492,7 +495,11 @@ internal object MatsumotoRoom:SideRoom {
                             val current=receipt.optString("stream")
                             val visible=RoomInteraction.visible(current.takeUnless{it==receipt.optString("comment")}.orEmpty())
                             streams[uid]=MatsumotoDialogue.receiptText(row,visible,receipt)
+                            if(!streams[uid].isNullOrBlank() || (receipt.optJSONArray("parts")?.length()?:0)>0)hasSpoken=true
                         }else streams.remove(uid)
+                        if(state=="active" && !hasSpoken && receipt.optBoolean("foregroundActive"))
+                            waitingJobs[uid]=receipt.getString("job")
+                        else waitingJobs.remove(uid)
                         val appended=(receipt.optJSONArray("parts")?.length()?:0)>(row.optJSONArray("parts")?.length()?:0)
                         if(previous.isBlank() || phase!="active" || state!="active" || appended){
                             check(update(uid){
@@ -513,6 +520,7 @@ internal object MatsumotoRoom:SideRoom {
                     }catch(c:CancellationException){throw c}
                     catch(e:Exception){
                         if(!port.current())break
+                        waitingJobs.remove(uid)
                         if(++faults>=3){update(uid){it.put("core","interrupted")};break}
                     }
                     delay(MatsumotoDialogue.refreshDelay(faults>0,admitted,oldStream!=streams[uid]))
@@ -665,6 +673,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
                     dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
+                val latestSend=timeline.lastOrNull{it.input}?.message?.optString("uid")
                 val currentQuestion=MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
                 for((index,entry) in timeline.withIndex())key(entry.id){
                     val adjacent=with(MatsumotoDialogue){entry.answeredImmediatelyBy(timeline.getOrNull(index+1))}
@@ -849,7 +858,9 @@ internal object MatsumotoRoom:SideRoom {
                         }
                       }
                     }
-                    if(live || shown.isNotBlank() && !interactive){
+                    val typing=live && uid==latestSend && !interactive && m.optString("core")=="active" &&
+                        waitingJobs[uid]==m.optString("job") && (m.optJSONArray("parts")?.length()?:0)==0
+                    if(typing || shown.isNotBlank() && !interactive){
                         Row(observed.fillMaxWidth().padding(end=12.dp),verticalAlignment=Alignment.Top){
                             IconButton(onClick=::details,modifier=Modifier.size(42.dp).semantics{contentDescription=MatsuText.privacy(zh)}){
                                 SkillIcon(icon,"M",Modifier.size(34.dp))
