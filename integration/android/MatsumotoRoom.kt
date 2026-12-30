@@ -528,6 +528,17 @@ internal object MatsumotoRoom:SideRoom {
             }
         }
         var comparison by androidx.compose.runtime.saveable.rememberSaveable(room){mutableStateOf("")}
+        var estimates by remember(port,room,project){mutableStateOf<Map<String,Pair<RoomTiming,WorkEstimate.Range>>>(emptyMap())}
+        LaunchedEffect(port,room,project){
+            port.orderTimes(room).collect { rows->
+                estimates=rows.filter{it.status=="pending" || it.status=="Running"}.groupBy{it.sourceUid}
+                    .mapNotNull { (uid,jobs)->
+                        val job=jobs.singleOrNull()?:return@mapNotNull null
+                        val range=WorkEstimate.estimate(job,rows)?:return@mapNotNull null
+                        uid to (job to range)
+                    }.toMap()
+            }
+        }
         val timeline=remember(messages,project){MatsumotoDialogue.timeline(messages,project)}
         if(comparison.isNotEmpty()){
             val entry=timeline.singleOrNull{it.comparison!=null && it.id==comparison}
@@ -661,6 +672,9 @@ internal object MatsumotoRoom:SideRoom {
                             if(!m.optBoolean("attachmentOnly"))UserText(m.getString("input"))
                         }
                     }else UserLine(m.getString("input"))
+                    estimates[m.optString("uid")]?.let{(job,range)->
+                        if(m.optString("preferenceProject")==project)WaitHint(job,range,zh)
+                    }
                     }else{
                     val uid=m.optString("uid")
                     val live=pending(m)
@@ -963,6 +977,18 @@ internal object MatsumotoRoom:SideRoom {
 private val replyShape=RoundedCornerShape(5.dp,19.dp,19.dp,19.dp)
 private val userShape=RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)
 private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
+
+// One optional, non-modal hint per original message. No timer loop or model call.
+@Composable private fun ColumnScope.WaitHint(job:RoomTiming,range:WorkEstimate.Range,zh:Boolean) {
+    val deadline=job.queued+((range.high+59999)/60000)*60000
+    var late by remember(job.job,deadline){mutableStateOf(System.currentTimeMillis()>=deadline)}
+    LaunchedEffect(job.job,deadline){
+        delay((deadline-System.currentTimeMillis()).coerceAtLeast(0L))
+        late=true
+    }
+    Text(if(late)MatsuText.longer_wait(zh) else MatsuText.usual_wait(zh,range.minutes()),
+        Modifier.align(Alignment.End).padding(horizontal=4.dp),color=MatsuTone.muted,fontSize=13.sp,lineHeight=18.sp)
+}
 
 @Composable private fun ColumnScope.UserLine(text:String){
     Box(Modifier.align(Alignment.End).padding(start=36.dp).widthIn(max=310.dp)
