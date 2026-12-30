@@ -144,6 +144,7 @@ internal object MatsumotoRoom:SideRoom {
         val anchor="reading.$room"
         val scroll=remember(room){ScrollState(prefs.getInt(anchor,Int.MAX_VALUE))}
         val streams=remember(room){mutableStateMapOf<String,String>()}
+        val liveJobs=remember(port,room){mutableStateMapOf<String,String>()}
         val waitingJobs=remember(port,room){mutableStateMapOf<String,String>()}
         var follow by remember(room){mutableStateOf(prefs.getInt(anchor,Int.MAX_VALUE)==Int.MAX_VALUE)}
         LaunchedEffect(scroll){
@@ -412,7 +413,7 @@ internal object MatsumotoRoom:SideRoom {
             LaunchedEffect(port,room,uid){
                 try{delay(12000);slow[uid]=true;awaitCancellation()}finally{slow.remove(uid)}
             }
-            DisposableEffect(port,room,uid){onDispose{waitingJobs.remove(uid)}}
+            DisposableEffect(port,room,uid){onDispose{liveJobs.remove(uid);waitingJobs.remove(uid)}}
             LaunchedEffect(port,room,uid){
                 var refused=0
                 var prepared=false
@@ -422,7 +423,7 @@ internal object MatsumotoRoom:SideRoom {
                 while(port.current()){
                     val row=waiting().firstOrNull{it.getString("uid")==uid}?:break
                     if(!view.isShown || !port.conversation.visible()){delay(600);continue}
-                    if(!port.conversation.connected()){waitingJobs.remove(uid);missing=true;delay(600);continue}
+                    if(!port.conversation.connected()){liveJobs.remove(uid);waitingJobs.remove(uid);missing=true;delay(600);continue}
                     missing=false
                     val goal=row.getString("input")
                     val oldStream=streams[uid]
@@ -497,6 +498,8 @@ internal object MatsumotoRoom:SideRoom {
                             streams[uid]=MatsumotoDialogue.receiptText(row,visible,receipt)
                             if(!streams[uid].isNullOrBlank() || (receipt.optJSONArray("parts")?.length()?:0)>0)hasSpoken=true
                         }else streams.remove(uid)
+                        if(state=="active" && receipt.optBoolean("foregroundActive"))liveJobs[uid]=receipt.getString("job")
+                        else liveJobs.remove(uid)
                         if(state=="active" && !hasSpoken && receipt.optBoolean("foregroundActive"))
                             waitingJobs[uid]=receipt.getString("job")
                         else waitingJobs.remove(uid)
@@ -520,6 +523,7 @@ internal object MatsumotoRoom:SideRoom {
                     }catch(c:CancellationException){throw c}
                     catch(e:Exception){
                         if(!port.current())break
+                        liveJobs.remove(uid)
                         waitingJobs.remove(uid)
                         if(++faults>=3){update(uid){it.put("core","interrupted")};break}
                     }
@@ -696,6 +700,11 @@ internal object MatsumotoRoom:SideRoom {
                             Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
                         }
                     }else if(entry.input){
+                    val id=m.getString("uid")
+                    val job=m.optString("job")
+                    val silent=liveJobs[id]==job && m.optString("core")=="active" && streams[id].isNullOrBlank() &&
+                        (id!=latestSend || waitingJobs[id]!=job || (m.optJSONArray("parts")?.length()?:0)>0)
+                    port.SentTurn(room,id,job,silent,MatsuText.stop_reply(zh)){
                     m.optJSONObject("citation")?.let{
                         val result=it.optString("previewResult")
                         if(result.isNotEmpty())UserLine(result)
@@ -716,6 +725,7 @@ internal object MatsumotoRoom:SideRoom {
                             if(!m.optBoolean("attachmentOnly"))UserText(m.getString("input"))
                         }
                     }else if(!m.optBoolean("feedbackOnly"))UserLine(m.getString("input"))
+                    }
                     estimates[m.optString("uid")]?.let{(job,range)->
                         if(m.optString("preferenceProject")==project)WaitHint(job,range,zh)
                     }
