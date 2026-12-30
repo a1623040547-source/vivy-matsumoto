@@ -864,7 +864,7 @@ internal object MatsumotoRoom:SideRoom {
                             }
                             Box(Modifier.weight(1f,fill=false)){
                                 Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
-                                    enabled=!live || canStop,
+                                    enabled=canStop,
                                     onLongClick={actions=entry.id},onClick={if(canStop)actions=entry.id}
                                 ).padding(messageInset)){
                                     if(live)port.PacedReply(shown,entry.id,true){TypingDots()}
@@ -872,7 +872,6 @@ internal object MatsumotoRoom:SideRoom {
                                 }
                                 DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                     if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
-                                    else if(!live)DropdownMenuItem(text={Text(MatsuText.copy(zh))},onClick={copyOriginal()})
                                 }
                             }
                             if(canStop && slow[uid]==true && shown.isEmpty()){
