@@ -356,6 +356,24 @@ fun main(){
         check(!MatsumotoDialogue.answer(returned,"elsewhere",question,1,false,10))
         check(MatsumotoDialogue.answer(returned,"studio",question,2,false,10))
         check(returned.getJSONObject(1).getString("input")=="Later")
+        run {
+            val task=uuid()
+            val request=turn(uuid(),"done").put("preferenceProject","studio").put("input","Compare layouts. No edits.")
+            val notice=turn(uuid(),"done").put("preferenceProject","studio")
+                .put("event",JSONObject().put("job",task).put("sourceUid",request.getString("uid")).put("taskVersion",1))
+                .put("reply","""@interaction ["choice","Layout?","Grid","Stack"]""")
+            RoomInteraction.finish(notice)
+            val q=notice.getJSONObject("interaction").getString("id")
+            val data=org.json.JSONArray().put(request).put(turn(uuid(),"done").put("input","unrelated aside")).put(notice)
+            check(MatsumotoDialogue.answer(data,"studio",q,2,false,12))
+            val saved=org.json.JSONArray(data.toString())
+            check(!MatsumotoDialogue.answer(saved,"studio",q,1,false,13))
+            val selected=saved.getJSONObject(3)
+            for(cold in listOf(true,false)){
+                val prompt=MatsumotoDialogue.foreground(saved,selected.getString("uid"),"",cold)
+                check(listOf("Stack","Layout?",task,"No edits.").all{it in prompt} && "unrelated aside" !in prompt && prompt.length<=2200)
+            }
+        }
         val images=org.json.JSONArray(listOf(a,b).map{JSONObject().put("id",it.getString("id"))
             .put("ref",it.getString("reference")).put("version",it.getString("version"))})
         val receipt=JSONObject().put("interaction",source.getString("id")).put("revision","r1")

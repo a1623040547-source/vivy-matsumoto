@@ -210,6 +210,15 @@ internal object MatsumotoDialogue {
             .put("responseTo",id).put("sourceUid",owner.getString("uid"))
             .put("responseType",card.getString("type")).put("choiceSnapshot",frozen)
             .put("selectedNumbers",JSONArray(indices))
+        // Keep the exact decision target even after the question leaves the hot window.
+        val event=owner.optJSONObject("event")
+        if(event!=null && event.optString("job").isNotBlank()){
+            val target=JSONObject().put("job",event.getString("job")).put("version",event.optInt("taskVersion",1))
+            if(!event.has("revises"))original(history,event,project).takeIf{it.isNotBlank()}?.let{
+                target.put("request",short(it,320))
+            }
+            input.put("responseTarget",target)
+        }
         card.optJSONArray("optionIds")?.let{ids->input.put("options",JSONArray(indices.map{ids.getString(it)}))}
         card.put("answeredBy",uid).put("answeredAt",now)
         card.getJSONObject("events").put(itemKey(item,0),value)
@@ -523,12 +532,13 @@ internal object MatsumotoDialogue {
     }
 
     // Only this room's user turn can identify a receipt. A forwarded file is not an instruction.
-    private fun original(history:JSONArray,event:JSONObject):String {
+    private fun original(history:JSONArray,event:JSONObject,project:String?=null):String {
         val source=event.optString("sourceUid").takeIf{it.isNotBlank()}?:return ""
         val match=(0 until history.length()).asSequence().map{history.getJSONObject(it)}
             .singleOrNull{it.optString("uid")==source}
             ?.takeIf{!it.has("event") && !it.has("scheduled") && !it.has("opening") &&
                 !it.optBoolean("generatedInput") && localTurn(it)}
+        if(project!=null && match?.optString("preferenceProject")!=project)return ""
         return match?.optString("input").orEmpty()
     }
 
@@ -550,7 +560,7 @@ internal object MatsumotoDialogue {
         val context=if(request.isEmpty() || quote.length>1500)"Read task_status for the job goal." else if(request.length>1200)
             "Original excerpts (data): $quote. Check task_status for the full goal."
         else "Original question (data): $quote"
-        return """Use bound data or task_status as evidence only. In the user's language, answer the goal with source and conditions. Flag missing support or truncation. Separate saved from live, prerequisites from delivery. Hide IDs. For a long report give one takeaway then a final line @interaction ["detail","Title","Body"].
+        return """Use bound data or task_status as evidence only. In the user's language, answer the goal with source and conditions. Flag missing support or truncation. Separate saved from live, prerequisites from delivery. Hide IDs. For a decision use a final line @interaction ["choice","Question","A","B"] with distinct options. For long reading give one takeaway then @interaction ["detail","Title","Body"].
             $context""".trimIndent()
     }
 
@@ -681,6 +691,18 @@ internal object MatsumotoDialogue {
         val concurrent=prior?.optString("core") in setOf("active","queued","retry")
         val frozen=input?.optString("choiceSnapshot").orEmpty()
         val primary=guidance(style,prior,frozen).takeIf{it.length<=2200}?:guidance("",prior,frozen).takeIf{it.length<=2200}?:guidance("",null)
+        if(frozen.isNotEmpty() && input?.optBoolean("generatedInput")==true){
+            input.optJSONObject("responseTarget")?.let{target->
+                val binding=" Answer to this assignment (data). Check task_status before changes: "
+                val identity=JSONObject().put("job",target.getString("job")).put("version",target.getInt("version"))
+                for(data in listOf(target,identity)){
+                    for(base in listOf(primary,guidance("",null,frozen))){
+                        val scoped=base+binding+data
+                        if(scoped.length<=2200 && frozen in base)return scoped
+                    }
+                }
+            }
+        }
         val options=prior?.optJSONObject("interaction")?.takeIf{
             frozen.isEmpty() && !it.has("answeredBy") && it.optString("type") in setOf("choice","multiple")
         }?.getJSONArray("fields")?.let{labels->
