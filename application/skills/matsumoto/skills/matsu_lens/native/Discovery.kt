@@ -54,10 +54,12 @@ internal object Discovery {
                 else -> "Check the explicit constraint directly."
             }
         }
+        val deliverable=route!="direct" && route!="retain_current" && route!="revisit_need"
+        val review=deliverable && impact!="ordinary"
         val plan=JSONObject().put("route",route).put("acceptance",check)
-            .put("reviewerLimit",if(impact=="ordinary")0 else 1)
+            .put("reviewerLimit",if(review)1 else 0)
             .put("needsAuthorization",impact=="external")
-            .put("repairLimit",if(route=="retain_current" || route=="revisit_need")0 else 2).put("basis","caller_supplied").put("autoPromote",false)
+            .put("repairLimit",if(deliverable)2 else 0).put("basis","caller_supplied").put("autoPromote",false)
         when(route){
             "reuse_or_skill" -> plan.put("experiment","Replay existing inputs without re-entry. Compare effort and failures against today's workflow. Try an existing Routine before building a Skill.")
             "reversible_sample" -> plan.put("experiment","Test the obstacle in the current setting with a disposable alternative. Do not assume the proposed format solves it.")
@@ -80,7 +82,29 @@ internal object Discovery {
             if(sustained || need=="integration")split.put("background","task_delegate research for independent checks, handoff for the immediate reply")
             plan.put("split",split)
         }
-        if(need=="document" && !rejected && trial!="unchanged" && impact!="ordinary")plan.put("proof","matsu_proof.readback")
+        // Scope is read-only. The host owns admission, identity, retries and authority.
+        if(review){
+            val recommendation=JSONObject().put("member","matsu_proof")
+                .put("state","suggested")
+                .put("authorTool","task_review")
+                .put("when","If offered to the delegated developer, supply only path after saving a local file. A request is not a verdict.")
+                .put("evidence",when(need){
+                    "document" -> "Compare the saved revision with the original constraints. Report a retained detail and any discrepancy."
+                    "interaction" -> "Report the observed state before and after undo and reopen."
+                    "automation" -> "Compare side effects on first run, replay and cancellation."
+                    else -> "Compare observed behavior with and without the dependency."
+                })
+            if(need=="document")plan.put("proof","matsu_proof.readback")
+            val method=when(need){
+                "document" -> "@revision:"
+                "interaction" -> "@controls:"
+                else -> null
+            }
+            if(method!=null)recommendation.put("skill_call",JSONObject()
+                .put("namespace","matsu_proof").put("action","resource")
+                .put("args",JSONObject().put("name","method").put("query",method).put("limit",1)))
+            plan.put("review",recommendation)
+        }
         if(trial=="skipped")plan.put("feedback","No conclusion. Continue without asking again.")
         return plan
     }

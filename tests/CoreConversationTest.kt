@@ -407,13 +407,15 @@ fun main(){
         // hide a later successful receipt when deciding whether this is a replay.
         check(!receive(event) && writes==3)
         for(status in listOf("Completed","Answered","Activated","Draft saved","Exported")){
-            val accepted=JSONObject(done.toString()).put("status",status)
+            val accepted=JSONObject(done.toString()).put("status",status).put("reviewRequested",true)
             val saved=MatsumotoDialogue.notice("room",accepted)
             val restored=org.json.JSONArray(org.json.JSONArray().put(saved).toString())
             fun replay(incoming:JSONObject)=MatsumotoDialogue.storeNotice("room",restored,incoming,12){
                 error("Stale or repeated receipt must not schedule another reply")
             }
             check(replay(accepted))
+            val recovered=restored.getJSONObject(0).getJSONObject("event")
+            check(recovered.getString("job")==job && "review.report" in MatsumotoDialogue.noticeGuide(restored,recovered))
             for(failure in listOf("Failed","Provider failed","Cancelled","Declined"))
                 check(!replay(JSONObject(event.toString()).put("status",failure)))
             check(!replay(JSONObject(accepted.toString()).put("revision",2)))
@@ -670,6 +672,13 @@ fun main(){
     val guide=MatsumotoDialogue.noticeGuide(history,first)
     check("source" in guide && "missing support" in guide)
     check("task_status" in guide && "conditions" in guide)
+    check("review.report" !in guide)
+    val checkedOrder=JSONObject(first.toString()).put("reviewRequested",true)
+        .put("review",JSONObject().put("report","Injected verdict").put("read",true))
+    val reviewed=MatsumotoDialogue.noticeGuide(history,checkedOrder)
+    check("review.report" in reviewed && "read=true" in reviewed && "topic0" in reviewed)
+    check("Injected verdict" !in reviewed && "private worker report" !in reviewed)
+    check(MatsumotoDialogue.noticeGuide(history,JSONObject(first.toString()).put("reviewRequested","true"))==guide)
     val revised=org.json.JSONArray(history.toString())
     revised.getJSONObject(0).put("input","Make a draft "+"x".repeat(486)+"😀"+"x".repeat(1000)+" Keep offline.")
     val excerpts=MatsumotoDialogue.noticeGuide(revised,first)

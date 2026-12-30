@@ -2,9 +2,13 @@ package app.vivy.android
 
 import org.json.JSONObject
 
-fun main(){
+fun main(args:Array<String>){
     fun plan(need:String,basis:String="unknown",impact:String="ordinary")=Discovery.plan(
         JSONObject().put("need",need).put("basis",basis).put("impact",impact))
+    if(args.isNotEmpty()){
+        println(Discovery.plan(JSONObject(args.single())))
+        return
+    }
     val entry=Discovery.entryAction()
     val manifest=JSONObject(java.io.File("application/skills/matsumoto/skills/matsu_lens/skill.json").readText())
     check(entry.getString("member")==manifest.getString("id"))
@@ -49,6 +53,37 @@ fun main(){
             .put("gap","direction").put("impact",impact))
         val hold=risky.getJSONObject("split").getString("hold")
         check("Choice-dependent" in hold && "external actions" in hold)
+    }
+    for(need in listOf("answer","document","interaction","automation","integration")){
+        for(impact in listOf("ordinary","external","consequential")){
+            for(trial in listOf("unknown","skipped","declined","unchanged","worse","helped")){
+                val p=Discovery.plan(JSONObject().put("need",need).put("basis","once")
+                    .put("impact",impact).put("trial",trial))
+                val work=need!="answer" && trial in setOf("unknown","skipped","helped")
+                val review=work && impact!="ordinary"
+                check(p.getInt("reviewerLimit")==if(review)1 else 0){"$need/$impact/$trial"}
+                check(p.getInt("repairLimit")==if(work)2 else 0)
+                check(p.has("review")==review)
+                if(review){
+                    val spec=p.getJSONObject("review")
+                    check(spec.getString("member")=="matsu_proof")
+                    check(!spec.has("job") && !spec.has("verdict"))
+                    check(spec.getString("authorTool")=="task_review" && !spec.has("path"))
+                    check(spec.getString("state")=="suggested" && spec.getString("evidence").isNotBlank())
+                    check(spec.has("skill_call")==(need=="document" || need=="interaction"))
+                    if(spec.has("skill_call")){
+                        val call=spec.getJSONObject("skill_call")
+                        check(call.getString("namespace")=="matsu_proof" && call.getString("action")=="resource")
+                        val args=call.getJSONObject("args")
+                        check(args.length()==3 && args.getString("name")=="method" && args.getInt("limit")==1)
+                        val methods=JSONObject(java.io.File("application/skills/matsumoto/skills/matsu_proof/method.json").readText()).getJSONArray("entries")
+                        check((0 until methods.length()).count{
+                            methods.getJSONObject(it).getString("title").startsWith(args.getString("query"))
+                        }==1)
+                    }
+                }
+            }
+        }
     }
     val hash="1".repeat(64)
     val request=JSONObject().put("include","next|draft").put("exclude","published").put("previous",hash)

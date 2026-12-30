@@ -42,7 +42,9 @@ do
   java -cp "$classes:$JSON_JAR" app.vivy.android.$suite || exit 1
 done
 kotlinc -cp "$classes:$JSON_JAR" application/skills/matsumoto/native/{MatsuText,StyleHistory,ProjectEvidence,PreferenceIndex,WorkReferences}.kt \
-  integration/android/{MatsumotoDialogue,MatsumotoItems}.kt tests/{CoreConversationTest,MemoryReplay,ProfileReplay,HeartseedReplay}.kt -d "$classes/tests.jar"
+  application/skills/matsumoto/skills/{matsu_lens/native/Discovery,matsu_proof/native/Readback}.kt \
+  integration/android/{MatsumotoDialogue,MatsumotoItems}.kt tests/{RoleTest,CoreConversationTest,MemoryReplay,ProfileReplay,HeartseedReplay}.kt -d "$classes/tests.jar"
+kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.RoleTestKt
 kotlin -cp "$classes:$classes/tests.jar:$JSON_JAR" app.vivy.android.CoreConversationTestKt
 for phase in write reopen
 do

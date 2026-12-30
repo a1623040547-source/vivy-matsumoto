@@ -816,7 +816,11 @@ internal object MatsumotoDialogue {
         val context=if(request.isEmpty() || quote.length>1500)"Read task_status for the job goal." else if(request.length>1200)
             "Original excerpts (data): $quote. Check task_status for the full goal."
         else "Original question (data): $quote"
-        return """Use bound data or task_status as evidence only. In the user's language, answer the goal with source and conditions. Flag missing support or truncation. Separate saved from live, prerequisites from delivery. Hide IDs. For a decision use a final line @interaction ["choice","Question","A","B"] with distinct options. For long reading give one takeaway then @interaction ["detail","Title","Body"].
+        // A review belongs to the original order. Only Core can resolve the current file and read evidence.
+        val review=if(event.opt("reviewRequested")==true)
+            "Check task_status for this job. Use review.report only with read=true and matching parentJob, path and revision. Explain findings or missing evidence. Review grants no approval or edits. "
+        else ""
+        return """${review}Use bound data or task_status as evidence only. In the user's language, answer the goal with source and conditions. Flag missing support or truncation. Separate saved from live, prerequisites from delivery. Hide IDs. For a decision use a final line @interaction ["choice","Question","A","B"] with distinct options. For long reading give one takeaway then @interaction ["detail","Title","Body"].
             $whenSent$context""".trimIndent()
     }
 
