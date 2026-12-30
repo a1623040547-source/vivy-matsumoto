@@ -51,6 +51,19 @@ internal fun projectLabel(target:JSONObject):String {
 
 
 
+// Disabled is distinct from never changed. Resuming skips earlier receipts.
+internal class RoomGreetings(host:Main,project:String) {
+    private val config=SkillUserSpace(host,"matsumoto").config
+    private val key="greetings.$project"
+    fun since()=config.getLong(key,0L)
+    fun enable(on:Boolean):Boolean {
+        val previous=since()
+        if(config.edit().putLong(key,if(on)System.currentTimeMillis() else -1L).commit())return true
+        config.edit().putLong(key,previous).apply()
+        return false
+    }
+}
+
 @Composable internal fun MatsuData(host:Main,zh:Boolean,erase:(()->Unit)?=null) {
     val store=remember(host){MatsuStore(host)}
     var s by remember { mutableStateOf(store.collect()) }
@@ -67,6 +80,8 @@ internal fun projectLabel(target:JSONObject):String {
     }
     val report=s.optJSONObject("report")
     val target=remember(host){projectLabel(host.skills.target())}
+    val greetings=remember(host){RoomGreetings(host,host.skills.target().getString("id"))}
+    var greet by remember(greetings){mutableStateOf(greetings.since()>=0)}
     val votes=s.optJSONArray("votes")?:org.json.JSONArray()
     val enabled=s.optBoolean("enabled")
     val saved=s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
@@ -74,6 +89,9 @@ internal fun projectLabel(target:JSONObject):String {
     Column(Modifier.fillMaxWidth()){
         MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
         HorizontalDivider(color=MatsuTone.line)
+        DataRow("schedule",MatsuText.greetings(zh),MatsuText.greetings_detail(zh),toggle=greet){
+            if(greetings.enable(!greet)){greet=!greet;warning=""}else warning=MatsuText.state_changed(zh)
+        }
         DataRow("adjust",MatsuText.use_choices(zh),
             if(enabled)MatsuText.retention(zh)
             else if(saved)MatsuText.paused(zh)

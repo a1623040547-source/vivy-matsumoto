@@ -14,6 +14,8 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     state_changed("State changed. Check and try again.","记录已变化，请核对后重试。"),
     title("Matsumoto","松本"),
     preferences("Preferences for %s","%s 的偏好设置"),
+    greetings("Let Matsumoto say hello first","允许松本主动开场"),
+    greetings_detail("On first meeting or when you return to a new result.","初次见面或有新成果时，在你打开对话后打招呼。"),
     use_choices("Learn my preferences","学习我的偏好"),
     short_replies("Concise replies","简短回答"),
     full_replies("Detailed replies","详细回答"),

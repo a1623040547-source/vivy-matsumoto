@@ -292,6 +292,7 @@ internal object MatsumotoRoom:SideRoom {
         fun next()=waiting().firstOrNull()
         val hasPending=waiting().any{!MatsumotoDialogue.deferred(it,project)}
         // Independent from the composer and from receipt delivery. No synthetic user turn.
+        val greetings=remember(host,project){RoomGreetings(host,project)}
         val arrival=remember(port,room){messages}
         // Reconcile a committed opening if the process died between local persistence and Core confirmation.
         LaunchedEffect(port,room){
@@ -303,10 +304,12 @@ internal object MatsumotoRoom:SideRoom {
             share==null && !missing && !confirm
         LaunchedEffect(port,room,quiet){
             if(!quiet)return@LaunchedEffect
-            val topic=MatsumotoDialogue.returnTopic(arrival,project,System.currentTimeMillis())
-            if(topic==null && (arrival.length()!=0 || prefs.getBoolean(metKey,false)))return@LaunchedEffect
+            val since=greetings.since()
+            val plan=MatsumotoDialogue.opening(arrival,project,prefs.getBoolean(metKey,false),since,
+                System.currentTimeMillis())?:return@LaunchedEffect
+            val topic=plan.topic
             val origin=room
-            fun idle()=origin==room && port.current() && view.isShown && port.conversation.visible() &&
+            fun idle()=origin==room && greetings.since()==since && port.current() && view.isShown && port.conversation.visible() &&
                 port.conversation.connected() && messages===arrival && input.isEmpty() && !confirm &&
                 picked==null && shares.length()==0 && !port.pickingAttachments(room) &&
                 (topic!=null || !prefs.getBoolean(metKey,false))
@@ -314,7 +317,7 @@ internal object MatsumotoRoom:SideRoom {
             if(!idle())return@LaunchedEffect
             try{
                 val style=MatsumotoDialogue.style(store.read())
-                val instructions=topic?.instructions(style)?:MatsumotoDialogue.introduction(Locale.getDefault().toLanguageTag(),style)
+                val instructions=plan.instructions(Locale.getDefault().toLanguageTag(),style)
                 port.opening(origin,instructions,topic?.id.orEmpty(),idle=::idle){uid,text->
                     if(!idle())return@opening false
                     val entry=MatsumotoDialogue.welcome(messages,uid,text,project,System.currentTimeMillis(),topic)

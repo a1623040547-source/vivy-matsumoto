@@ -389,6 +389,21 @@ internal object MatsumotoDialogue {
             " "+style.take(150)
     }
 
+    data class Opening(val topic:ReturnTopic?,val localTime:String) {
+        fun instructions(locale:String,style:String):String =
+            "Local time: $localTime. "+(topic?.instructions(style)?:introduction(locale,style))
+    }
+
+    fun opening(history:JSONArray,project:String,met:Boolean,since:Long,now:Long,
+                zone:java.time.ZoneId=java.time.ZoneId.systemDefault()):Opening? {
+        if(since<0 || since>now || project.isBlank())return null
+        val time=java.time.Instant.ofEpochMilli(now).atZone(zone).withSecond(0).withNano(0)
+        if(history.length()==0)return if(met)null else Opening(null,time.toString())
+        if(history.getJSONObject(history.length()-1).optLong("answered")<=since)return null
+        val topic=returnTopic(history,project,now,zone)?:return null
+        return Opening(topic,time.toString())
+    }
+
     fun returnTopic(history:JSONArray,project:String,now:Long,
                     zone:java.time.ZoneId=java.time.ZoneId.systemDefault()):ReturnTopic? {
         val last=history.optJSONObject(history.length()-1)?:return null
@@ -409,6 +424,7 @@ internal object MatsumotoDialogue {
         if(source.isBlank() || request.optString("uid")!=source || request.optString("preferenceProject")!=project ||
             request.optString("core")!="done" || request.has("shareId") || request.has("generatedInput") ||
             request.has("responseTo") || request.has("scheduled"))return null
+        if(request.optJSONObject("interaction")?.let{it.optString("type") in setOf("choice","multiple") && !it.has("answeredBy")}==true)return null
         val topic=original(history,event).trim()
         val result=last.optString("reply").trim()
         if(topic.length !in 1..240 || result.length !in 1..600)return null
@@ -418,6 +434,17 @@ internal object MatsumotoDialogue {
     fun welcome(history:JSONArray,uid:String,text:String,project:String,now:Long,topic:ReturnTopic?=null):JSONObject?{
         if(uid.isBlank() || text.isBlank())return null
         if(topic==null && history.length()!=0 || topic!=null && returnTopic(history,project,now)!=topic)return null
+        if(topic!=null){
+            // Compare locally, without adding prior exchanges to the model input.
+            val lines=text.lines().map{it.trim()}.filter{it.endsWith("?") || it.endsWith("？")}.toSet()
+            for(i in history.length()-1 downTo 0){
+                val row=history.getJSONObject(i)
+                if(row.has("event") && row.optString("uid")!=topic.id)continue
+                if(!row.has("event") && row.optString("preferenceProject")!=project)continue
+                val previous=row.optString("reply").trim()
+                if(previous==text.trim() || previous.lineSequence().any{it.trim() in lines})return null
+            }
+        }
         return JSONObject().put("uid",uid).put("opening",true).put("generatedInput",true)
             .put("core","done").put("sent",now).put("answered",now).put("preferenceProject",project)
             .put("reply",text).also{

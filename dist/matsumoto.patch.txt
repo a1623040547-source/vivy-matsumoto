@@ -436,10 +436,10 @@ index 0000000000000000000000000000000000000000..48f98c3ea1185c61219b5b7cc3fa6859
 +}
 diff --git a/application/skills/matsumoto/native/MatsuData.kt b/application/skills/matsumoto/native/MatsuData.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ec4a468c6a4e2faca1f2a766ce8128a52d3ba6b6
+index 0000000000000000000000000000000000000000..80ab5c89c45919ba23dde1f94ad8dca8f93fe282
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuData.kt
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,193 @@
 +package app.vivy.android
 +
 +import androidx.compose.foundation.layout.*
@@ -493,6 +493,19 @@ index 0000000000000000000000000000000000000000..ec4a468c6a4e2faca1f2a766ce8128a5
 +
 +
 +
++// Disabled is distinct from never changed. Resuming skips earlier receipts.
++internal class RoomGreetings(host:Main,project:String) {
++    private val config=SkillUserSpace(host,"matsumoto").config
++    private val key="greetings.$project"
++    fun since()=config.getLong(key,0L)
++    fun enable(on:Boolean):Boolean {
++        val previous=since()
++        if(config.edit().putLong(key,if(on)System.currentTimeMillis() else -1L).commit())return true
++        config.edit().putLong(key,previous).apply()
++        return false
++    }
++}
++
 +@Composable internal fun MatsuData(host:Main,zh:Boolean,erase:(()->Unit)?=null) {
 +    val store=remember(host){MatsuStore(host)}
 +    var s by remember { mutableStateOf(store.collect()) }
@@ -509,6 +522,8 @@ index 0000000000000000000000000000000000000000..ec4a468c6a4e2faca1f2a766ce8128a5
 +    }
 +    val report=s.optJSONObject("report")
 +    val target=remember(host){projectLabel(host.skills.target())}
++    val greetings=remember(host){RoomGreetings(host,host.skills.target().getString("id"))}
++    var greet by remember(greetings){mutableStateOf(greetings.since()>=0)}
 +    val votes=s.optJSONArray("votes")?:org.json.JSONArray()
 +    val enabled=s.optBoolean("enabled")
 +    val saved=s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
@@ -516,6 +531,9 @@ index 0000000000000000000000000000000000000000..ec4a468c6a4e2faca1f2a766ce8128a5
 +    Column(Modifier.fillMaxWidth()){
 +        MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
 +        HorizontalDivider(color=MatsuTone.line)
++        DataRow("schedule",MatsuText.greetings(zh),MatsuText.greetings_detail(zh),toggle=greet){
++            if(greetings.enable(!greet)){greet=!greet;warning=""}else warning=MatsuText.state_changed(zh)
++        }
 +        DataRow("adjust",MatsuText.use_choices(zh),
 +            if(enabled)MatsuText.retention(zh)
 +            else if(saved)MatsuText.paused(zh)
@@ -813,10 +831,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..702941920fa96116ea32e2884aa5f81b3ac395fc
+index 0000000000000000000000000000000000000000..84faac04959b541621b653103d8790e984ef9e7e
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,175 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -833,6 +851,8 @@ index 0000000000000000000000000000000000000000..702941920fa96116ea32e2884aa5f81b
 +    state_changed("State changed. Check and try again.","记录已变化，请核对后重试。"),
 +    title("Matsumoto","松本"),
 +    preferences("Preferences for %s","%s 的偏好设置"),
++    greetings("Let Matsumoto say hello first","允许松本主动开场"),
++    greetings_detail("On first meeting or when you return to a new result.","初次见面或有新成果时，在你打开对话后打招呼。"),
 +    use_choices("Learn my preferences","学习我的偏好"),
 +    short_replies("Concise replies","简短回答"),
 +    full_replies("Detailed replies","详细回答"),
