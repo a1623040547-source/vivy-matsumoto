@@ -5,6 +5,11 @@ import org.json.*
 
 /** Two runs use the same disk image, with different project and thread selections. */
 fun main(args:Array<String>){
+    val cycle=JSONObject().put("owner","active").put("schedule",42).put("allowed",true).put("cycle","run")
+    check(PreferenceIndex.scheduledRefresh(cycle,"active",42))
+    check(!PreferenceIndex.scheduledRefresh(cycle,"elsewhere",42))
+    check(!PreferenceIndex.scheduledRefresh(cycle,"active",41))
+    check(!PreferenceIndex.scheduledRefresh(cycle.put("allowed",false),"active",42))
     val file=File(args[1])
     val disk=if(args[0]=="write")JSONObject() else JSONObject(file.readText())
     val common=disk.optJSONObject("personal")?:JSONObject()

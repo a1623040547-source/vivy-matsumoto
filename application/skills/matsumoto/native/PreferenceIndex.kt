@@ -9,6 +9,11 @@ internal object PreferenceIndex {
         "clock" to setOf("12h","24h"),"layout" to setOf("prose","list","table"))
     const val PERSONAL="personal.preferences"
 
+    fun scheduledRefresh(state:JSONObject,thread:String,schedule:Int):Boolean =
+        schedule>=0 && thread.isNotBlank() && state.optBoolean("allowed") &&
+            state.optString("owner")==thread && state.optInt("schedule",-1)==schedule &&
+            state.optString("cycle").isNotBlank()
+
     fun change(profile:JSONObject,local:JSONObject,rows:JSONArray,project:String,origin:String,
                request:JSONObject,now:Long):JSONObject {
         require(project.isNotBlank() && origin.isNotBlank() && local.optBoolean("enabled"))

@@ -1067,10 +1067,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..887c07f7d0ee08c6d30001e9d7092ac172abc9d4
+index 0000000000000000000000000000000000000000..9778de9acb21075ed9ec879d9e1bdc10c5aaf901
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,341 @@
+@@ -0,0 +1,347 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1268,9 +1268,15 @@ index 0000000000000000000000000000000000000000..887c07f7d0ee08c6d30001e9d7092ac1
 +            }
 +            val roomAction=guide.roomMessageId()!=null
 +            // Room callers cannot fall back to another role's project profile.
-+            if(host.agentScope!=null && op!="practice")check(roomAction)
 +            val store=if(roomAction || op in setOf("learn","record","recall","preference"))
 +                MatsuStore(host,::bound) else MatsuStore(host)
++            if(host.agentScope!=null && !roomAction && op!="practice"){
++                check(host.agentScope=="$id/$room" && op=="refresh")
++                val schedules=guide.schedule(JSONObject().put("action","list")).getJSONArray("schedules")
++                val schedule=(0 until schedules.length()).asSequence().map(schedules::getJSONObject)
++                    .singleOrNull { it.optString("job")==guide.taskKey } ?: error("inactive schedule")
++                check(PreferenceIndex.scheduledRefresh(store.read(),host.thread,schedule.getInt("id")))
++            }
 +            if(op=="recall" || op=="record" || op=="learn"){
 +                val project=bound()
 +                val target=host.skills.target().takeIf { it.optString("id")==project } ?: JSONObject()
@@ -1592,10 +1598,10 @@ index 0000000000000000000000000000000000000000..44359eb4a44acbbbd9c39ee007e47bde
 +}
 diff --git a/application/skills/matsumoto/native/PreferenceIndex.kt b/application/skills/matsumoto/native/PreferenceIndex.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..434458dd5f409bad252449ccbffc8ef76c79686f
+index 0000000000000000000000000000000000000000..0e262b6e7988bd6e71f77f7033031cadf6a8c682
 --- /dev/null
 +++ b/application/skills/matsumoto/native/PreferenceIndex.kt
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,141 @@
 +package app.vivy.android
 +
 +import org.json.JSONArray
@@ -1606,6 +1612,11 @@ index 0000000000000000000000000000000000000000..434458dd5f409bad252449ccbffc8ef7
 +    val fields=mapOf("units" to setOf("metric","imperial"),
 +        "clock" to setOf("12h","24h"),"layout" to setOf("prose","list","table"))
 +    const val PERSONAL="personal.preferences"
++
++    fun scheduledRefresh(state:JSONObject,thread:String,schedule:Int):Boolean =
++        schedule>=0 && thread.isNotBlank() && state.optBoolean("allowed") &&
++            state.optString("owner")==thread && state.optInt("schedule",-1)==schedule &&
++            state.optString("cycle").isNotBlank()
 +
 +    fun change(profile:JSONObject,local:JSONObject,rows:JSONArray,project:String,origin:String,
 +               request:JSONObject,now:Long):JSONObject {

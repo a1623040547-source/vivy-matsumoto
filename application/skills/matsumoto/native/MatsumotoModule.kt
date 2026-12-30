@@ -195,9 +195,15 @@ internal class MatsumotoModule : SkillModule, SkillPages {
             }
             val roomAction=guide.roomMessageId()!=null
             // Room callers cannot fall back to another role's project profile.
-            if(host.agentScope!=null && op!="practice")check(roomAction)
             val store=if(roomAction || op in setOf("learn","record","recall","preference"))
                 MatsuStore(host,::bound) else MatsuStore(host)
+            if(host.agentScope!=null && !roomAction && op!="practice"){
+                check(host.agentScope=="$id/$room" && op=="refresh")
+                val schedules=guide.schedule(JSONObject().put("action","list")).getJSONArray("schedules")
+                val schedule=(0 until schedules.length()).asSequence().map(schedules::getJSONObject)
+                    .singleOrNull { it.optString("job")==guide.taskKey } ?: error("inactive schedule")
+                check(PreferenceIndex.scheduledRefresh(store.read(),host.thread,schedule.getInt("id")))
+            }
             if(op=="recall" || op=="record" || op=="learn"){
                 val project=bound()
                 val target=host.skills.target().takeIf { it.optString("id")==project } ?: JSONObject()
