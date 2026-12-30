@@ -141,6 +141,15 @@ internal object MatsumotoDialogue {
             .firstOrNull{!it.has("scheduled") && (!it.has("event") ||
                 it.has("interaction") && it.has("preferenceProject"))}
             ?.takeIf{it.optString("preferenceProject")==project && localTurn(it)}
+            ?.takeUnless{row->
+                val old=row.optJSONObject("event")?:return@takeUnless false
+                val id=old.optString("taskRoot",old.optString("job"))
+                id.isNotBlank() && (history.length()-1 downTo 0).asSequence().map(history::getJSONObject)
+                    .takeWhile{it!==row}.mapNotNull{it.optJSONObject("event")}.any{
+                        it.optString("revises")==old.optString("job") ||
+                            (it.optString("taskRoot")==id && it.optInt("taskVersion")>old.optInt("taskVersion",1))
+                    }
+            }
 
     fun editable(body:String,key:String)=parseItems(body).withIndex().any{(i,item)->
         item.kind!="poll" && itemKey(item,i)==key

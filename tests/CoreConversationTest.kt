@@ -365,6 +365,10 @@ fun main(){
             RoomInteraction.finish(notice)
             val q=notice.getJSONObject("interaction").getString("id")
             val data=org.json.JSONArray().put(request).put(turn(uuid(),"done").put("input","unrelated aside")).put(notice)
+            val advanced=org.json.JSONArray(data.toString()).put(turn(uuid(),"done").put("event",
+                JSONObject().put("job",uuid()).put("taskRoot",task).put("revises",task).put("taskVersion",2)))
+            check(MatsumotoDialogue.latestInput(advanced,"studio")==null)
+            check(!MatsumotoDialogue.answer(advanced,"studio",q,2,false,12))
             check(MatsumotoDialogue.answer(data,"studio",q,2,false,12))
             val saved=org.json.JSONArray(data.toString())
             check(!MatsumotoDialogue.answer(saved,"studio",q,1,false,13))
