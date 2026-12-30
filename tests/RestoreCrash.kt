@@ -47,6 +47,18 @@ fun main(args:Array<String>){
     val host=Main()
     val store=MatsuStore(host)
     val prefs=SkillUserSpace(host,"matsumoto").data
+    if(phase=="taste"){
+        val record=JSONObject().put("paused",true).put("items",JSONObject().put("posters","red")).toString()
+        prefs.edit().putString("taste.atlas",record).putString("taste.other",record).apply()
+        check(store.hasTaste())
+        val start=System.currentTimeMillis()
+        store.edit(0){MatsuModel.clear(it);it.put("clearTaste",true)}
+        val cleared=JSONObject(prefs.getString("taste.atlas",null)!!)
+        check(!store.hasTaste() && cleared.getLong("at")>=start && cleared.getBoolean("paused"))
+        check(prefs.getString("taste.other",null)==record)
+        println("Scoped preference clear preserved the pause and rejected older writes")
+        return
+    }
     fun ref(n:Int)=JSONObject().put("count",n).put("last","a".repeat(64))
     val copy=File(dir,"mixed.heartseed")
     val emptyLens=dir.name=="empty"

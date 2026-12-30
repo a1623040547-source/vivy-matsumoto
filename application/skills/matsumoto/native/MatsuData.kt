@@ -85,7 +85,7 @@ internal class RoomGreetings(host:Main,project:String) {
     var greet by remember(greetings){mutableStateOf(greetings.since()>=0)}
     val votes=s.optJSONArray("votes")?:org.json.JSONArray()
     val enabled=s.optBoolean("enabled")
-    val saved=s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
+    val saved=store.hasTaste() || s.has("preferences") || personal.has("preferences") || s.has("evidence") || votes.length()>0 || s.has("checks") || s.has("pendingCheck") || s.has("communication") ||
         s.optString("choice").isNotEmpty() || s.optString("feedback").isNotEmpty()
     Column(Modifier.fillMaxWidth()){
         MatsuHeading(host,MatsuText.title(zh),MatsuText.preferences(zh,target))
@@ -177,7 +177,7 @@ internal class RoomGreetings(host:Main,project:String) {
                         Text(android.text.format.DateFormat.getDateFormat(host).format(java.util.Date(v.optLong("at")))+"   "+v.optString("key")+MatsuText.remove_choice(zh))
                     }
                 }
-                TextButton(onClick={if(clear){edit { MatsuModel.clear(it);it.put("privacyChange",System.currentTimeMillis()) };clear=false}else clear=true}) {
+                TextButton(onClick={if(clear){edit { MatsuModel.clear(it);it.put("clearTaste",true).put("privacyChange",System.currentTimeMillis()) };clear=false}else clear=true}) {
                     Text(if(clear)MatsuText.confirm_remove(zh) else MatsuText.clear_choices(zh))
                 }
             }

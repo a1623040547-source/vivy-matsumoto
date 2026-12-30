@@ -65,8 +65,14 @@ internal class MatsuStore(private val host:Main, private val boundProject:(()->S
             writes[summaryKey("matsu_proof")]=reviews.getJSONObject("proof").toString()
             writes[summaryKey("matsu_lens")]=reviews.getJSONObject("lens").toString()
         }
+        val clearTaste=s.remove("clearTaste")==true
         writes[key]=s.toString()
-        commitBatch(writes)
+        if(clearTaste) synchronized(prefs){
+            val prior=JSONObject(prefs.getString(tasteKey,"{}")!!)
+            writes[tasteKey]=JSONObject().put("at",System.currentTimeMillis())
+                .put("paused",prior.optBoolean("paused")).toString()
+            commitBatch(writes)
+        } else commitBatch(writes)
         if(reviews!=null)retireLegacy()
         return s
     }
@@ -91,6 +97,8 @@ internal class MatsuStore(private val host:Main, private val boundProject:(()->S
         require(scope()==key)
         return ProjectEvidence.read(state,topic,n,ownerReview){prefs.getString(ProjectEvidence.key(key,topic,it),null)}
     }
+    private val tasteKey get()="taste."+key.removePrefix("project.")
+    fun hasTaste():Boolean=JSONObject(prefs.getString(tasteKey,"{}")!!).optJSONObject("items")?.length()?.let{it>0}==true
     fun personal():JSONObject=JSONObject(prefs.getString(PreferenceIndex.PERSONAL,"{}")!!)
     fun editPersonal(change:(JSONObject)->Unit):JSONObject{
         require(scope()==key && android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
