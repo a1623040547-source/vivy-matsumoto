@@ -51,7 +51,7 @@ internal object PreferenceIndex {
     // A confirmed import is local evidence, never a message or grant from another device.
     fun restore(local:JSONObject,data:JSONObject,settings:JSONObject,records:Boolean,now:Long){
         if(records){
-            for(key in listOf("round","choice","feedback","votes","model","forecast","report","checks","pendingCheck","trialCounts","sourceRevision"))
+            for(key in listOf("round","choice","feedback","votes","model","report","checks","trialCounts","sourceRevision"))
                 local.remove(key)
             for(key in listOf("round","choice","feedback","votes"))local.put(key,data.get(key))
         }
@@ -69,6 +69,8 @@ internal object PreferenceIndex {
             if(style)local.put("communication",row.put("at",now))
             else local.put("preferences",index.put(field,row))
         }
+        local.remove("pendingCheck")
+        local.remove("forecast")
         local.put("enabled",false).put("restored",true).put("privacyChange",now)
     }
 

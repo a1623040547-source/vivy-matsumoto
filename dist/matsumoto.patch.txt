@@ -813,10 +813,10 @@ index 0000000000000000000000000000000000000000..3bc0789427836ac2dcf25ad38504402d
 +}
 diff --git a/application/skills/matsumoto/native/MatsuText.kt b/application/skills/matsumoto/native/MatsuText.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..6018a38f10fd8151aebc4c6095df62124688f3a4
+index 0000000000000000000000000000000000000000..702941920fa96116ea32e2884aa5f81b3ac395fc
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsuText.kt
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,173 @@
 +package app.vivy.android
 +
 +// Stable Localization keys. Only the source template is public, never formatted values.
@@ -877,9 +877,6 @@ index 0000000000000000000000000000000000000000..6018a38f10fd8151aebc4c6095df6212
 +    seed_prose("Paragraphs","段落"),
 +    seed_list("Lists","列表"),
 +    seed_table("Tables","表格"),
-+    seed_brief("Brief replies","简短回复"),
-+    seed_plain("Plain language","平实表达"),
-+    seed_detailed("Detailed replies","详细回复"),
 +    restore_file("Restore from a file","从文件恢复"),
 +    choose_copy("Choose a copy to preview.","选择本机副本，先预览内容。"),
 +    personal_copy("Your Heartseed","我的心种"),
@@ -1471,10 +1468,10 @@ index 0000000000000000000000000000000000000000..744393e21230d7c6468edbdcf275426f
 +}
 diff --git a/application/skills/matsumoto/native/PreferenceIndex.kt b/application/skills/matsumoto/native/PreferenceIndex.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..0027047f9e6027af067eefcf69279b609deabb76
+index 0000000000000000000000000000000000000000..559da806b9d98b4069ed291520779b9bc077c002
 --- /dev/null
 +++ b/application/skills/matsumoto/native/PreferenceIndex.kt
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,103 @@
 +package app.vivy.android
 +
 +import org.json.JSONArray
@@ -1528,7 +1525,7 @@ index 0000000000000000000000000000000000000000..0027047f9e6027af067eefcf69279b60
 +    // A confirmed import is local evidence, never a message or grant from another device.
 +    fun restore(local:JSONObject,data:JSONObject,settings:JSONObject,records:Boolean,now:Long){
 +        if(records){
-+            for(key in listOf("round","choice","feedback","votes","model","forecast","report","checks","pendingCheck","trialCounts","sourceRevision"))
++            for(key in listOf("round","choice","feedback","votes","model","report","checks","trialCounts","sourceRevision"))
 +                local.remove(key)
 +            for(key in listOf("round","choice","feedback","votes"))local.put(key,data.get(key))
 +        }
@@ -1546,6 +1543,8 @@ index 0000000000000000000000000000000000000000..0027047f9e6027af067eefcf69279b60
 +            if(style)local.put("communication",row.put("at",now))
 +            else local.put("preferences",index.put(field,row))
 +        }
++        local.remove("pendingCheck")
++        local.remove("forecast")
 +        local.put("enabled",false).put("restored",true).put("privacyChange",now)
 +    }
 +
@@ -1718,7 +1717,7 @@ index 0000000000000000000000000000000000000000..0abe6416fc39fd003a07b03e98384d6c
 +}
 diff --git a/application/skills/matsumoto/native/SeedPage.kt b/application/skills/matsumoto/native/SeedPage.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..8cf03a9a37742bee3bc730dd0b3a07877af0854a
+index 0000000000000000000000000000000000000000..37ca606550b60ebf8f0c7b0a1a04b27517eefe6c
 --- /dev/null
 +++ b/application/skills/matsumoto/native/SeedPage.kt
 @@ -0,0 +1,236 @@
@@ -1750,9 +1749,9 @@ index 0000000000000000000000000000000000000000..8cf03a9a37742bee3bc730dd0b3a0787
 +            "prose"->MatsuText.seed_prose
 +            "list"->MatsuText.seed_list
 +            "table"->MatsuText.seed_table
-+            "brief"->MatsuText.seed_brief
-+            "plain"->MatsuText.seed_plain
-+            "detailed"->MatsuText.seed_detailed
++            "brief"->MatsuText.short_replies
++            "plain"->MatsuText.plain_replies
++            "detailed"->MatsuText.full_replies
 +            else->null
 +        }?.invoke(zh)
 +    }.joinToString(" · ")

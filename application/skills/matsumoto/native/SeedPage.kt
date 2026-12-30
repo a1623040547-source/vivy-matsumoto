@@ -26,9 +26,9 @@ private fun settingsSummary(values:JSONObject,zh:Boolean):String =
             "prose"->MatsuText.seed_prose
             "list"->MatsuText.seed_list
             "table"->MatsuText.seed_table
-            "brief"->MatsuText.seed_brief
-            "plain"->MatsuText.seed_plain
-            "detailed"->MatsuText.seed_detailed
+            "brief"->MatsuText.short_replies
+            "plain"->MatsuText.plain_replies
+            "detailed"->MatsuText.full_replies
             else->null
         }?.invoke(zh)
     }.joinToString(" · ")
