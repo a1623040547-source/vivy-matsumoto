@@ -493,6 +493,19 @@ fun main(){
             for(n in 4 until token.length)check(MatsumotoDialogue.receiptText(row,"Ref "+token.take(n),answer)=="Ref ")
         }
         check(MatsumotoDialogue.receiptText(turn("personal"),job)==job)
+        val child=id()
+        val checked=JSONObject(row.toString())
+        checked.getJSONObject("event").put("reviewRequested",true).put("reviewJob",child)
+        val visible="Found a discrepancy. Customer reference $unrelated"
+        val raw="$visible ($child)"
+        check(MatsumotoDialogue.receiptText(row,raw,JSONObject().put("reviewJob",child))==raw)
+        checked.put("reply",raw)
+        val restored=org.json.JSONArray(org.json.JSONArray().put(checked).toString())
+        val rendered=MatsumotoDialogue.timeline(restored).last().message.getString("reply")
+        val archivedText=MatsumotoDialogue.retirement(checked)!!.getString("reply")
+        check(child !in rendered && child !in archivedText && visible in rendered && visible in archivedText)
+        check(checked.getString("reply")==raw)
+        check(MatsumotoDialogue.receiptText(checked,child.take(15),answer).isEmpty())
         row.put("job",replyId).put("thread",answer.getString("thread")).put("core","done")
         repeat(2){MatsumotoDialogue.acceptOutput(row,answer,7)}
         RoomInteraction.finish(row)

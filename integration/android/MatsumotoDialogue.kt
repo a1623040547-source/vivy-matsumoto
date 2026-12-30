@@ -738,16 +738,20 @@ internal object MatsumotoDialogue {
     fun receiptText(row:JSONObject,raw:String,stream:JSONObject?=null):String {
         val event=row.optJSONObject("event")?:return raw
         var text=raw
-        for(record in listOfNotNull(event,row,stream))for(key in listOf("job","thread","sourceUid","uid","taskRoot","revises","supersededBy")){
-            val token=record.optString(key)
-            if(token.length!=36 || token.count{it=='-'}!=4)continue
-            text=text.replace(token,"…",ignoreCase=true)
-            if(stream!=null){
-                for(n in minOf(token.length-1,text.length) downTo 4){
-                    if((text.length==n || !text[text.length-n-1].isLetterOrDigit()) &&
-                        text.regionMatches(text.length-n,token,0,n,ignoreCase=true)){
-                        text=text.dropLast(n)
-                        break
+        val keys=listOf("job","thread","sourceUid","uid","taskRoot","revises","supersededBy")
+        for(record in listOfNotNull(event,row,stream)){
+            val fields=if(record===event && event.opt("reviewRequested")==true)keys+"reviewJob" else keys
+            for(key in fields){
+                val token=record.optString(key)
+                if(token.length!=36 || token.count{it=='-'}!=4)continue
+                text=text.replace(token,"…",ignoreCase=true)
+                if(stream!=null){
+                    for(n in minOf(token.length-1,text.length) downTo 4){
+                        if((text.length==n || !text[text.length-n-1].isLetterOrDigit()) &&
+                            text.regionMatches(text.length-n,token,0,n,ignoreCase=true)){
+                            text=text.dropLast(n)
+                            break
+                        }
                     }
                 }
             }
