@@ -78,6 +78,7 @@ internal object MatsumotoRoom:SideRoom {
                 JSONObject().put("preferenceProject",project).put("owner",it.owner).put("origin",it.uid).put("job",it.job)
                     .put("thread",it.thread).put("seq",it.seq).put("delegated",it.delegated)
                     .put("position",it.ref.position).put("stored",it.ref.stored).put("kind",it.ref.kind)
+                    .apply { if(it.previewResult.isNotEmpty())put("previewResult",it.previewResult) }
             }
             if(!prefs.edit().putString(citeKey,selected?.toString()).commit()){note=MatsuText.local_error(zh);return false}
             reference=selected
@@ -389,7 +390,7 @@ internal object MatsumotoRoom:SideRoom {
                                 val document=selected?.let{
                                     RoomDocument(it.getString("owner"),it.getString("origin"),it.getString("job"),
                                         it.getString("thread"),it.getInt("seq"),Attachments.Ref(it.getInt("position"),
-                                        it.getString("stored"),it.getString("kind")),it.getBoolean("delegated"))
+                                        it.getString("stored"),it.getString("kind")),it.getBoolean("delegated"),it.optString("previewResult"))
                                 }
                                 val token=if(document==null)"" else try{ port.citation(room,document) }
                                 catch(c:CancellationException){throw c}
@@ -591,7 +592,7 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }else if(entry.input){
                     m.optJSONObject("citation")?.let{
-                        Text(it.getString("kind").substringAfter(" · "),Modifier.align(Alignment.End).padding(end=12.dp),
+                        Text(it.getString("kind").substringAfter(" · ")+it.optString("previewResult").let { v->if(v.isEmpty())"" else " · $v" },Modifier.align(Alignment.End).padding(end=12.dp),
                             color=MatsuTone.muted,fontSize=13.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
                     m.optJSONObject("shared")?.let{meta->
@@ -836,7 +837,7 @@ internal object MatsumotoRoom:SideRoom {
             if(share==null)reference?.let { item->
                 Row(Modifier.fillMaxWidth().padding(start=16.dp),verticalAlignment=Alignment.CenterVertically){
                     Glyph("layers",MatsuTone.muted,Modifier.size(16.dp))
-                    Text(item.getString("kind").substringAfter(" · "),Modifier.weight(1f).padding(start=8.dp),
+                    Text(item.getString("kind").substringAfter(" · ")+item.optString("previewResult").let { v->if(v.isEmpty())"" else " · $v" },Modifier.weight(1f).padding(start=8.dp),
                         color=ink,fontSize=15.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                     MatsuAction("close",MatsuText.remove_reference(zh)){cite(null)}
                 }
