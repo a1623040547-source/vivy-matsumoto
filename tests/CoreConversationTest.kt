@@ -828,6 +828,28 @@ fun main(){
         rows.getJSONObject(0).put("reply","A distinct saved result")
         check("A distinct saved result" in MatsumotoDialogue.foreground(rows,"new","",true))
     }
+    run {
+        // A status reply completes a chat turn, not necessarily the underlying work.
+        val failed=local("assignment","Prepare two print proofs","interrupted")
+            .put("thread","lane").put("connectionIssue","original_connection")
+        val reply=local("followup","How far along?").put("thread","lane").put("reply","No handoff yet.")
+        val question=local("next","And now?","queued")
+        val turns=org.json.JSONArray().put(failed).put(reply).put(question)
+        fun context()=MatsumotoDialogue.foreground(turns,"next","",false)
+        check("Prepare two print proofs" in context() && "prior effects unknown" in context())
+        check("No handoff yet." !in context() && context().length<=2200)
+        check(!question.has("job") && !question.has("responseTarget"))
+        reply.put("input","Hold until I approve the paper")
+        check("Hold until I approve the paper" in context() && !question.has("responseTarget"))
+        failed.put("input","Prepare two print proofs"+"x".repeat(600)+"Wait for approval")
+        check("Partial." in context() && "Wait for approval" in context() && "print proofs" in context())
+        failed.put("preferenceProject","another")
+        check("print proofs" !in context())
+        failed.put("preferenceProject","project").put("core","cancelled")
+        check("print proofs" !in context())
+        failed.put("core","interrupted").put("shareId","file")
+        check("print proofs" !in context())
+    }
     val broken=org.json.JSONArray().put(local("old","other","done").put("preferenceProject","outside"))
         .put(local("draft","find a class")).put(local("size","two students"))
         .put(local("no","no address","interrupted").put("connectionIssue","timeout"))

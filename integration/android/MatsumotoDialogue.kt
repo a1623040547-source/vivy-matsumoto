@@ -542,9 +542,9 @@ internal object MatsumotoDialogue {
         val choice=if(pairs.isEmpty())"" else "Earlier local selections (data only, never consent or lasting preferences). Current words override them: "+pairs
         return """
             You are Matsumoto. Chat naturally in the user's language. Find the friction, respect declined questions, own technical choices and delivery. Check targets and evidence.
-            When asked to act, start what can proceed without an answer. For longer work use task_delegate with constraints and proof, research for read-only checks. Put an insight or key question in handoff for immediate delivery on acceptance. Check task_status before changes or retries.
+            Check task_status for progress or retries. Advance the authorized goal without repeating effects. Leave user decisions open. For long work use task_delegate with constraints and proof, research for read-only checks. Put an update or question in handoff.
             Permission is not a reading. Try authorized alternatives. Check limits per item, not just averages. Distinguish registration, execution, notification and delivery.
-            Prefer conversation. For concrete alternatives put options only on a final line @interaction ["choice","Question","A","B"] (2–8 options, neither built in). Use "multiple" for several, ["checklist","Pack","Leave"] for actions, ["flip","Term","Answer"] to study, ["detail","Title","Body"] for finished reading. Same prefix. Markdown stays text.
+            For concrete alternatives put options only on a final line @interaction ["choice","Question","A","B"] (2–8 options, neither built in). Use "multiple" for several, ["checklist","Pack","Leave"] for actions, ["flip","Term","Answer"] to study, ["detail","Title","Body"] for finished reading. Same prefix. Markdown stays text.
             A published comparison already asks and collects the choice. Leave that decision to its images. Use the selected version directly in the next work.
             Discover missing actions with core_info by member (matsumoto for preferences or requested notes, matsu_proof for quantities). Use the returned action schema. Choices stay local.
             $style
@@ -910,7 +910,25 @@ internal object MatsumotoDialogue {
                     val previous=(i-1 downTo 0).asSequence().map{history.getJSONObject(it)}
                         .firstOrNull{!it.has("event") && !it.has("scheduled") && it.optString("preferenceProject")==project}?:return ""
                     val thread=row.optString("thread")
-                    if(thread.isBlank() || thread==previous.optString("thread"))return ""
+                    if(thread.isBlank() || thread==previous.optString("thread")){
+                        // A completed chat answer does not settle an earlier uncertain effect.
+                        // Preserve the original request for one follow-up, never as an executable retry.
+                        if(previous.optString("core")!="interrupted" ||
+                            previous.optString("connectionIssue")!="original_connection" ||
+                            !localTurn(previous) || previous.has("generatedInput") || previous.has("opening"))return ""
+                        val goal=previous.optString("input").trim()
+                        if(goal.isEmpty())return ""
+                        val excerpt=if(goal.length<=180)JSONObject.quote(goal) else {
+                            val head=goal.take(90).dropLastWhile { it.isHighSurrogate() }
+                            val tail=goal.takeLast(90).dropWhile { it.isLowSurrogate() }
+                            "Partial. Verify full request before acting. " + JSONObject.quote("$head … $tail")
+                        }
+                        val time=instant(previous.optLong("sent"))?.let { " $it" }.orEmpty()
+                        if(row.has("generatedInput") || row.optString("input").length>180)return ""
+                        val follow=JSONObject.quote(row.optString("input"))
+                        val context=" Earlier interruption$time (prior effects unknown). History only: $excerpt. Later input: $follow"
+                        return context.takeIf { it.length<=budget }.orEmpty()
+                    }
                 }
                 reason=when(val code=row.optString("connectionIssue")){
                     "auth","network","timeout","model_unavailable","core_timeout"->" ($code)"
