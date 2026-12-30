@@ -404,7 +404,7 @@ internal object MatsumotoRoom:SideRoom {
                         val reply=if(bound!=null)bound else if(phase=="active")port.agentTurn(room,uid)
                             else {
                                 val guidance=if(event!=null)MatsumotoDialogue.noticeGuide(messages,event,row.optLong("sourceSent")) else {
-                                    val hint=runCatching{MatsumotoDialogue.style(store.read())}.getOrDefault("")
+                                    val hint=runCatching{MatsumotoDialogue.turnStyle(store.read(),messages,project,uid,System.currentTimeMillis())}.getOrDefault("")
                                     MatsumotoDialogue.foreground(messages,uid,hint,fresh)
                                 }
                                 if(!prepared){

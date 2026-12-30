@@ -93,6 +93,33 @@ fun main(){
         val text="A new project\n\n- [ ] discuss alternatives\n- [ ] leave as written"
         check(!response(text).has("interaction"))
         val marker="""@interaction ["choice","Direction?","A","B","C","D","E","F"]"""
+        run {
+            val model=MatsuModel.load("{}")
+            val choices=org.json.JSONArray()
+            fun select(n:Int,value:Int,multi:Boolean=false){
+                choices.put(response(if(multi)marker.replace("choice","multiple") else marker,"owner$n"))
+                val key=choices.getJSONObject(choices.length()-1).getJSONObject("interaction").getString("id")
+                check(MatsumotoDialogue.answer(choices,"p",key,value,false,10L*n))
+            }
+            select(1,-1)
+            check(MatsumotoDialogue.feedback(model,choices,"p",10)==null)
+            select(2,-1,true)
+            val before=model.toString()
+            val inferred=checkNotNull(MatsumotoDialogue.feedback(model,choices,"p",20))
+            val uid=choices.getJSONObject(3).getString("uid")
+            fun hint(p:String="p",now:Long=21)=MatsumotoDialogue.turnStyle(JSONObject(model.toString()),
+                org.json.JSONArray(choices.toString()),p,uid,now)
+            check("open question" in hint() && hint("other")=="" && hint(now=86_400_020L)=="")
+            model.put("enabled",false)
+            check(hint()=="")
+            model.put("enabled",true).put("privacyChange",10)
+            check(hint()=="")
+            model.remove("privacyChange")
+            select(3,1)
+            check(hint()=="" && MatsumotoDialogue.feedback(model,choices,"p",31)==null)
+            check(inferred.getJSONArray("sources").getString(0)==uid && model.toString()==before)
+            check(MatsumotoDialogue.turnStyle(model,choices,"p",choices.getJSONObject(5).getString("uid"),31)=="")
+        }
         val raw="$text\n\n$marker\n"
         check(RoomInteraction.visible(raw)==text)
         check(RoomInteraction.visible("$text\n@inter")==text)

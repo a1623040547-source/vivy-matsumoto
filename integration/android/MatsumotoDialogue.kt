@@ -235,6 +235,48 @@ internal object MatsumotoDialogue {
         return true
     }
 
+    // Selection facts stay in the conversation. A short-lived hypothesis contains
+    // only references and is usable on the triggering turn, never as product demand.
+    fun feedback(state:JSONObject,rows:JSONArray,project:String,now:Long):JSONObject? {
+        if(!state.optBoolean("enabled") || project.isBlank())return null
+        val after=maxOf(state.optLong("privacyChange"),now-86_400_000L)
+        val questions=mutableSetOf<String>()
+        val refs=JSONArray()
+        for(i in rows.length()-1 downTo 0){
+            val row=rows.getJSONObject(i)
+            if(row.optString("preferenceProject")!=project || !row.optBoolean("generatedInput") ||
+                row.optString("responseType") !in setOf("choice","multiple")){
+                if(i==rows.length()-1)return null
+                continue
+            }
+            val sent=row.optLong("sent")
+            val id=row.optString("responseTo")
+            val source=row.optString("sourceUid")
+            val answer=row.optString("uid")
+            val values=row.optJSONArray("selectedNumbers")?:return null
+            if(sent<=after || sent>now || id.isBlank() || !questions.add(id) || source.isBlank() ||
+                answer.isBlank() || values.length()!=1 || values.optInt(0,-1)!=0)return null
+            val owner=(i-1 downTo 0).asSequence().map(rows::getJSONObject).firstOrNull{
+                it.optString("uid")==source && it.optString("preferenceProject")==project
+            }?:return null
+            val card=owner.optJSONObject("interaction")?:return null
+            if(card.optString("answeredBy")!=answer || card.optString("id")!=id ||
+                card.optLong("answeredAt")!=sent)return null
+            refs.put(answer)
+            if(refs.length()==2)return JSONObject().put("hypothesis","options_may_not_fit").put("sources",refs)
+        }
+        return null
+    }
+
+    fun turnStyle(state:JSONObject,rows:JSONArray,project:String,uid:String,now:Long):String {
+        val explicit=style(state)
+        val row=rows.optJSONObject(rows.length()-1)?:return explicit
+        if(row.optString("uid")!=uid || !row.has("selectedNumbers"))return explicit
+        val current=feedback(state,rows,project,now)?:return explicit
+        if(current.getString("hypothesis")!="options_may_not_fit")return explicit
+        return (explicit+" Two recent option sets missed. An open question may work better if a decision matters.").trim()
+    }
+
     fun introduction(locale:String,style:String)=
         "You are Matsumoto, a thoughtful collaborator who organizes and delivers projects. "+
         "This is a first meeting, before any request. Speak first in $locale. "+
