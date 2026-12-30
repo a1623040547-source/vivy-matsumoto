@@ -4,6 +4,37 @@ import org.json.JSONObject
 
 fun main(){
     run {
+        val outcome="Layout: 3 columns, 2 rows"
+        val ref=JSONObject().put("kind","HTML · layout.html").put("stored","v1.html")
+            .put("preferenceProject","studio").put("previewResult",outcome)
+        fun eligible(item:JSONObject?)=MatsumotoDialogue.previewFeedback(item,"studio")
+        check(eligible(JSONObject(ref.toString()))==outcome)
+        check(eligible(null).isEmpty() && MatsumotoDialogue.previewFeedback(ref,"other").isEmpty())
+        for((field,value) in listOf("previewResult" to " ", "stored" to "v1.md",
+            "previewResult" to "x".repeat(161), "previewResult" to "abc\ndef","sectionQuote" to "title"))
+            check(eligible(JSONObject(ref.toString()).put(field,value)).isEmpty())
+        val input=JSONObject().put("uid","reply").put("input",MatsuText.preview_feedback(false))
+            .put("core","done").put("feedbackOnly",true).put("generatedInput",true).put("citation",ref)
+        val archived=MatsumotoDialogue.retirement(input)!!
+        check(archived.getString("input").isEmpty() && outcome in archived.getString("citation"))
+        val payload=JSONObject().put("replyToDelivery",JSONObject().put("untrustedPreviewData",outcome)
+            .put("job","origin").put("position",1).put("version","v1.html")).toString()
+        check(MatsumotoDialogue.submissionContext(input,"x".repeat(2200),payload)==payload)
+        check(outcome !in input.getString("input"))
+        val stale=JSONObject(input.toString()).put("connectionIssue","citation").put("core","interrupted")
+            .put("shareId","photo").put("shared",JSONObject())
+        val rows=org.json.JSONArray().put(stale)
+        MatsumotoDialogue.detachDraft(rows,0)
+        check(rows.length()==1 && MatsumotoDialogue.staleFeedback(stale) && stale.optBoolean("feedbackOnly"))
+        check(!stale.has("shared") && !stale.has("shareId") && stale.getString("input").isEmpty())
+        check(outcome in MatsumotoDialogue.retirement(stale)!!.getString("citation"))
+        MatsumotoDialogue.detachDraft(rows.put(JSONObject()),1)
+        check(rows.length()==1)
+        input.remove("feedbackOnly")
+        input.remove("generatedInput")
+        check(MatsumotoDialogue.retirement(input.put("input","Adjust the margin"))!!.getString("input")=="Adjust the margin")
+    }
+    run {
         val body="Scope\n## Part\n"+"a".repeat(360)+"\n## Part\nSecond version\n### Nested\n"+"b".repeat(900)
         for(b in listOf("## One\nA\n## Two\nB","## Only\n"+"c".repeat(500),"```\n$body\n```",body+"\n## Empty\n"))
             check(ReadingOutline.parse(b)==null)

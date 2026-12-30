@@ -523,8 +523,8 @@ internal object MatsumotoRoom:SideRoom {
                     }else{
                         // A later draft belongs to the user. Never overwrite it, or pair its text with the old files.
                         if(input.isNotBlank() || reference!=null || share!=null){note=MatsuText.keep_draft(zh);return@launch}
-                        copy.remove(index)
-                        val text=if(failed.optBoolean("feedbackOnly"))"" else failed.optString("input")
+                        val text=if(failed.optBoolean("generatedInput"))"" else failed.optString("input")
+                        MatsumotoDialogue.detachDraft(copy,index)
                         val restore=failed.optJSONObject("citation")?.takeUnless{failed.optString("connectionIssue")=="citation"}
                         if(prefs.edit().putString(key,copy.toString()).putString(draftKey,text)
                                 .putString(citeKey,restore?.toString()).commit()){
@@ -880,7 +880,9 @@ internal object MatsumotoRoom:SideRoom {
                             "timeout"->MatsuText.timeout
                             else->null
                         }
-                        ReplyStatus(context,(explanation?:MatsuText.interrupted)(zh)){
+                        if(MatsumotoDialogue.staleFeedback(m) && m.optBoolean("feedbackOnly"))
+                            ReplyStatus("",MatsuText.changed_reference(zh))
+                        else ReplyStatus(context,(explanation?:MatsuText.interrupted)(zh)){
                             TextButton(onClick={
                                 if(issue=="citation")returnFiles(uid,m.optString("shareId"))
                                 else if(!port.conversation.connected()){missing=true;connect()}

@@ -389,6 +389,21 @@ internal object MatsumotoDialogue {
             it.none(Char::isISOControl)}.orEmpty()
     }
 
+    fun staleFeedback(row:JSONObject):Boolean =
+        row.optString("connectionIssue")=="citation" &&
+            !row.optJSONObject("citation")?.optString("previewResult").isNullOrBlank()
+
+    // When the file is gone, the reviewed result is still readable. Release
+    // any accompanying files to the draft without turning output into text.
+    fun detachDraft(rows:JSONArray,index:Int){
+        val failed=rows.getJSONObject(index)
+        if(!staleFeedback(failed)){rows.remove(index);return}
+        failed.remove("shareId")
+        failed.remove("shared")
+        failed.remove("attachmentOnly")
+        failed.put("feedbackOnly",true).put("generatedInput",true).put("input","")
+    }
+
     // Freeze a local quote, never a file handle or permission to revise the task.
     fun quote(owner:JSONObject,project:String,index:Int,zh:Boolean=false):JSONObject? {
         if(project.isBlank() || owner.optString("preferenceProject")!=project ||
