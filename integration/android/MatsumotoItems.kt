@@ -169,3 +169,27 @@ internal object RoomInteraction {
         }
     }
 }
+
+// The source is an immutable detail object. Disclosure never submits a choice.
+internal data class ReadingSection(val title:String,val body:String)
+internal data class ReadingOutline(val lead:String,val sections:List<ReadingSection>){
+    fun expanded(index:Int,style:String,events:org.json.JSONObject):Boolean =
+        events.optInt("open.$index",if(style=="brief" && index>0)0 else 1)==1
+
+    companion object {
+        fun parse(text:String):ReadingOutline? {
+            // Keep uncertain block boundaries and document-wide Markdown intact.
+            if(text.length<360 || text.contains('\r') || text.contains("```") || text.contains("~~~") ||
+                text.contains("]:") || text.contains("\n# "))return null
+            val marks=Regex("(?m)^## +([^\n]+)").findAll(text).toList()
+            if(marks.size !in 2..16)return null
+            val parts=marks.mapIndexed{i,m->
+                val title=m.groupValues[1].trim()
+                val body=text.substring(m.range.last+1,marks.getOrNull(i+1)?.range?.first?:text.length).trim('\n')
+                if(title.isBlank() || title.length>100 || body.isBlank())return null
+                ReadingSection(title,body)
+            }
+            return ReadingOutline(text.take(marks.first().range.first).trimEnd('\n'),parts)
+        }
+    }
+}

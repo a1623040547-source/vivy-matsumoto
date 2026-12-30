@@ -5,6 +5,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -74,6 +75,12 @@ internal object MatsumotoRoom:SideRoom {
         })}
         val citeKey="$draftKey.citation"
         var reference by remember(room){mutableStateOf(prefs.getString(citeKey,null)?.let{JSONObject(it)})}
+        fun saveReference(selected:JSONObject?):Boolean {
+            if(!port.current())return false
+            if(!prefs.edit().putString(citeKey,selected?.toString()).commit()){note=MatsuText.local_error(zh);return false}
+            reference=selected
+            return true
+        }
         fun cite(item:RoomDocument?):Boolean {
             if(!port.current())return false
             val selected=item?.let{
@@ -82,9 +89,7 @@ internal object MatsumotoRoom:SideRoom {
                     .put("position",it.ref.position).put("stored",it.ref.stored).put("kind",it.ref.kind)
                     .apply { if(it.previewResult.isNotEmpty())put("previewResult",it.previewResult) }
             }
-            if(!prefs.edit().putString(citeKey,selected?.toString()).commit()){note=MatsuText.local_error(zh);return false}
-            reference=selected
-            return true
+            return saveReference(selected)
         }
         // SessionLog hashes identifiers and queues metadata only. Never log labels or prompts.
         fun trace(row:JSONObject,stage:String,span:String=row.getString("uid"),count:Int=0,
@@ -426,7 +431,7 @@ internal object MatsumotoRoom:SideRoom {
                                     update(uid){it.put("core","interrupted").put("connectionIssue","citation")}
                                     break
                                 }
-                                val document=selected?.let{
+                                val document=selected?.takeUnless{it.has("sectionQuote")}?.let{
                                     RoomDocument(it.getString("owner"),it.getString("origin"),it.getString("job"),
                                         it.getString("thread"),it.getInt("seq"),Attachments.Ref(it.getInt("position"),
                                         it.getString("stored"),it.getString("kind")),it.getBoolean("delegated"),it.optString("previewResult"))
@@ -778,7 +783,24 @@ internal object MatsumotoRoom:SideRoom {
                                                 .firstOrNull{it.optJSONObject("interaction")?.optString("id")==entry.id}
                                             val saved=owner?.optJSONObject("interaction")
                                             if(saved==null)Text(MatsuText.past_question(zh),color=MatsuTone.muted)
-                                            else if(type=="detail")port.AssistantReply(labels.getString(1))
+                                            else if(type=="detail"){
+                                                val text=labels.getString(1)
+                                                val outline=remember(entry.id){ReadingOutline.parse(text)}
+                                                if(outline==null)port.AssistantReply(text)
+                                                else {
+                                                    val style=remember(entry.id){
+                                                        runCatching{MatsuModel.communication(store.read(),System.currentTimeMillis())}.getOrNull().orEmpty()
+                                                    }
+                                                    val available=share==null && reference==null && !owner.has("supersededBy") &&
+                                                        project.isNotBlank() && owner.optString("preferenceProject")==project
+                                                    ReportSections(port,outline,style,saved.getJSONObject("events"),available,zh,
+                                                        {i,open->respond("open.$i",if(open)1 else 0){}},
+                                                        {i->
+                                                            val quote=MatsumotoDialogue.quote(owner,project,i)
+                                                            if(reference==null && share==null && quote!=null && saveReference(quote))page.dismiss()
+                                                        })
+                                                }
+                                            }
                                             else {
                                                 val current=uid==MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
                                                 val values=if(type=="multiple" && !current && !saved.has("answeredBy"))null else saved.optJSONObject("events")
@@ -1090,5 +1112,33 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
     LaunchedEffect(Unit){while(true){delay(350);step=(step+1)%3}}
     Row(Modifier.height(23.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
         repeat(3){Box(Modifier.size(5.dp).background(if(it==step)MatsuTone.ink else MatsuTone.line,CircleShape))}
+    }
+}
+
+@Composable
+private fun ReportSections(port:RoomPort,outline:ReadingOutline,style:String,events:JSONObject,
+                           available:Boolean,zh:Boolean,toggle:(Int,Boolean)->Unit,quote:(Int)->Unit){
+    Column(Modifier.fillMaxWidth()){
+        if(outline.lead.isNotBlank()){
+            port.AssistantReply(outline.lead)
+            Spacer(Modifier.height(20.dp))
+        }
+        outline.sections.forEachIndexed{i,part->
+            val open=outline.expanded(i,style,events)
+            HorizontalDivider(color=MatsuTone.line)
+            Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(open){toggle(i,it)}
+                .padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+                Text(part.title,Modifier.weight(1f).padding(end=12.dp),color=MatsuTone.ink,
+                    fontSize=17.sp,lineHeight=23.sp,fontWeight=FontWeight.SemiBold)
+                Glyph("arrow",MatsuTone.muted,Modifier.size(18.dp).rotate(if(open)0f else -90f))
+            }
+            if(open){
+                port.AssistantReply(part.body)
+                if(available)TextButton(onClick={quote(i)},modifier=Modifier.align(Alignment.End).heightIn(min=48.dp)){
+                    Text(MatsuText.quote_section(zh),color=MatsuTone.ink)
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
     }
 }

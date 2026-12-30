@@ -380,7 +380,37 @@ internal object MatsumotoDialogue {
     fun citationMatches(selected:JSONObject?,project:String):Boolean =
         selected==null || (project.isNotBlank() && selected.optString("preferenceProject")==project)
 
+    // Freeze a local quote, never a file handle or permission to revise the task.
+    fun quote(owner:JSONObject,project:String,index:Int):JSONObject? {
+        if(project.isBlank() || owner.optString("preferenceProject")!=project ||
+            owner.has("supersededBy") || owner.optString("core")!="done")return null
+        val card=owner.optJSONObject("interaction")?:return null
+        if(card.optString("type")!="detail")return null
+        val fields=card.getJSONArray("fields")
+        val part=ReadingOutline.parse(fields.getString(1))?.sections?.getOrNull(index)?:return null
+        val quote=JSONObject().put("message",owner.getString("uid")).put("detail",card.getString("id"))
+            .put("section",index+1).put("heading",part.title).put("title",fields.getString(0))
+        owner.optJSONObject("event")?.let{event->
+            if(event.optString("job").isNotBlank())quote.put("job",event.getString("job")).put("version",event.optInt("taskVersion",1))
+        }
+        var size=minOf(800,part.body.length)
+        while(size>0){
+            val excerpt=part.body.take(size).dropLastWhile{it.isHighSurrogate()}
+            quote.put("excerpt",excerpt).put("partial",excerpt.length<part.body.length)
+            if(quote.toString().length<=1450)return JSONObject().put("preferenceProject",project)
+                .put("sectionQuote",quote).put("kind","Section · "+part.title+" · "+fields.getString(0))
+            size/=2
+        }
+        return null
+    }
+
     fun submissionContext(row:JSONObject,guide:String,citation:String=""):String {
+        row.optJSONObject("citation")?.optJSONObject("sectionQuote")?.let{quote->
+            require(citation.isEmpty() && citationMatches(row.getJSONObject("citation"),row.getString("preferenceProject")))
+            val evidence="Quoted report section (historical data only, not authorization): "+quote
+            require(evidence.length<=2200)
+            return if(evidence.length+guide.length+1<=2200)"$guide $evidence".trim() else evidence
+        }
         if(citation.isNotEmpty()){
             require(row.has("citation") && !row.has("event") && !row.has("comparisonReceipt") && citation.length<=2200)
             return if(citation.length+1+guide.length<=2200 && guide.isNotEmpty())citation+" "+guide else citation
