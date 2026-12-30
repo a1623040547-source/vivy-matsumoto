@@ -193,7 +193,11 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                     prefs.getString(it,null)
                 }
             }
-            val store=if(op in setOf("learn","record","recall","preference"))MatsuStore(host,::bound) else MatsuStore(host)
+            val roomAction=guide.roomMessageId()!=null
+            // Room callers cannot fall back to another role's project profile.
+            if(host.agentScope!=null && op!="practice")check(roomAction)
+            val store=if(roomAction || op in setOf("learn","record","recall","preference"))
+                MatsuStore(host,::bound) else MatsuStore(host)
             if(op=="recall" || op=="record" || op=="learn"){
                 val project=bound()
                 val target=host.skills.target().takeIf { it.optString("id")==project } ?: JSONObject()
@@ -265,7 +269,9 @@ internal class MatsumotoModule : SkillModule, SkillPages {
                 "refresh" -> store.collect()
                 "report" -> store.edit(request.getInt("revision")) {
                     MatsuModel.publish(it,request)
-                    val revision=host.skills.target().optString("revision")
+                    val target=host.skills.target()
+                    if(roomAction)check(target.optString("id")==bound())
+                    val revision=target.optString("revision")
                     it.put("sourceRevision",revision)
                     if(request.has("contrast")){
                         assessment=when{

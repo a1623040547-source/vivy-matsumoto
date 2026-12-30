@@ -1067,10 +1067,10 @@ index 0000000000000000000000000000000000000000..11c55bbc61d237c7e50d6ad99300e373
 +}
 diff --git a/application/skills/matsumoto/native/MatsumotoModule.kt b/application/skills/matsumoto/native/MatsumotoModule.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..d36c6355b00ad9355e61bdf2fcaa4492d6d19d9e
+index 0000000000000000000000000000000000000000..887c07f7d0ee08c6d30001e9d7092ac172abc9d4
 --- /dev/null
 +++ b/application/skills/matsumoto/native/MatsumotoModule.kt
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,341 @@
 +package app.vivy.android
 +
 +import androidx.compose.runtime.Composable
@@ -1266,7 +1266,11 @@ index 0000000000000000000000000000000000000000..d36c6355b00ad9355e61bdf2fcaa4492
 +                    prefs.getString(it,null)
 +                }
 +            }
-+            val store=if(op in setOf("learn","record","recall","preference"))MatsuStore(host,::bound) else MatsuStore(host)
++            val roomAction=guide.roomMessageId()!=null
++            // Room callers cannot fall back to another role's project profile.
++            if(host.agentScope!=null && op!="practice")check(roomAction)
++            val store=if(roomAction || op in setOf("learn","record","recall","preference"))
++                MatsuStore(host,::bound) else MatsuStore(host)
 +            if(op=="recall" || op=="record" || op=="learn"){
 +                val project=bound()
 +                val target=host.skills.target().takeIf { it.optString("id")==project } ?: JSONObject()
@@ -1338,7 +1342,9 @@ index 0000000000000000000000000000000000000000..d36c6355b00ad9355e61bdf2fcaa4492
 +                "refresh" -> store.collect()
 +                "report" -> store.edit(request.getInt("revision")) {
 +                    MatsuModel.publish(it,request)
-+                    val revision=host.skills.target().optString("revision")
++                    val target=host.skills.target()
++                    if(roomAction)check(target.optString("id")==bound())
++                    val revision=target.optString("revision")
 +                    it.put("sourceRevision",revision)
 +                    if(request.has("contrast")){
 +                        assessment=when{
