@@ -105,6 +105,7 @@ internal enum class MatsuText(val english:String, private val chinese:String) {
     changed_reference("This file changed or is unavailable. Select it again to reply.","这份文件已更改或不可用，请重新选择后回复。"),
     clear_selection("Clear selection","清除选择"),
     neither("None of these","都不合适"),
+    answered("Answered","已回答"),
     previous_answer("Earlier choice · %s","当时选择 · %s"),
     invalid_activity("This activity couldn't open. You can still reply in chat.","互动内容未能打开，仍可直接回复。"),
     option_count("%s options","%s 个选项"),

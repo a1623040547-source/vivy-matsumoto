@@ -9,9 +9,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -44,7 +42,6 @@ internal object MatsumotoRoom:SideRoom {
     @OptIn(ExperimentalFoundationApi::class)
     @Composable override fun Content(host:Main,port:RoomPort,zh:Boolean) {
         val ink=MatsuTone.ink
-        val clipboard=LocalClipboardManager.current
         val focus=LocalFocusManager.current
         val icon=remember(host){host.skills.artwork("matsumoto","icon")}
         val target=remember(port){host.skills.target()}
@@ -684,7 +681,7 @@ internal object MatsumotoRoom:SideRoom {
                             }.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
                             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
                                 Text(pair.getString("prompt"),color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                if(!adjacent)Text(if(chosen)MatsuText.previous_answer(zh,pair.getString("answer")) else title,
+                                Text(if(adjacent)MatsuText.answered(zh) else if(chosen)MatsuText.previous_answer(zh,pair.getString("answer")) else title,
                                     color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                             }
                             Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
@@ -752,9 +749,8 @@ internal object MatsumotoRoom:SideRoom {
                     }
                     fun copyOriginal(){
                         actions=""
-                        clipboard.setText(AnnotatedString(card?.getJSONArray("fields")?.let{fields->(0 until fields.length()).joinToString("\n"){fields.getString(it)}}?:answer))
-                        if(android.os.Build.VERSION.SDK_INT<33)
-                            android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()
+                        copyRoomText(host,card?.getJSONArray("fields")?.let{fields->(0 until fields.length()).joinToString("\n"){fields.getString(it)}}?:answer,zh).also{ok->if(ok && android.os.Build.VERSION.SDK_INT<33)
+                            android.widget.Toast.makeText(host,MatsuText.copied(zh),android.widget.Toast.LENGTH_SHORT).show()}
                     }
                     if(m.optBoolean("interactionError"))Text(MatsuText.invalid_activity(zh),color=MatsuTone.muted,fontSize=14.sp)
                     val context=if(m.has("event") || m.has("scheduled") || m.has("opening") ||
@@ -797,6 +793,7 @@ internal object MatsumotoRoom:SideRoom {
                                 val caption=when{
                                     type=="detail"->MatsuText.read_more(zh)
                                     type=="checklist"->items.indices.count{state?.optInt(itemKey(items[it],it))==1}.toString()+" / "+items.size
+                                    adjacent->MatsuText.answered(zh)
                                     card.has("answeredBy")->MatsuText.previous_answer(zh,
                                         (0 until messages.length()).asSequence().map(messages::getJSONObject)
                                             .firstOrNull{it.optString("uid")==card.optString("answeredBy")}?.optString("input").orEmpty())
@@ -840,7 +837,7 @@ internal object MatsumotoRoom:SideRoom {
                                     }).padding(16.dp),verticalAlignment=Alignment.CenterVertically){
                                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
                                         Text(heading,color=ink,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                        if(!adjacent)Text(caption,color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                        Text(caption,color=MatsuTone.muted,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                                     }
                                     Glyph("layers",MatsuTone.muted,Modifier.size(20.dp))
                                 }
@@ -865,12 +862,13 @@ internal object MatsumotoRoom:SideRoom {
                                 actions=""
                                 if(!port.stopAgent(room,uid,m.getString("job")))note=MatsuText.busy_error(zh)
                             }
-                            Box{
+                            Box(Modifier.weight(1f,fill=false)){
                                 Box(Modifier.border(1.dp,MatsuTone.line,shape).combinedClickable(
                                     enabled=!live || canStop,
                                     onLongClick={actions=entry.id},onClick={if(canStop)actions=entry.id}
                                 ).padding(messageInset)){
-                                    port.PacedReply(shown,entry.id,live){TypingDots()}
+                                    if(live)port.PacedReply(shown,entry.id,true){TypingDots()}
+                                    else SelectionContainer { port.AssistantReply(shown) }
                                 }
                                 DropdownMenu(expanded=actions==entry.id,onDismissRequest={actions=""}){
                                     if(canStop)DropdownMenuItem(text={Text(MatsuText.stop_reply(zh))},onClick={stop()})
@@ -880,6 +878,7 @@ internal object MatsumotoRoom:SideRoom {
                             if(canStop && slow[uid]==true && shown.isEmpty()){
                                 TextButton(onClick={stop()}){Text(MatsuText.stop_reply(zh))}
                             }
+                            if(!live)RoomReplyCopy(answer,zh,MatsuTone.muted,Modifier.align(Alignment.Bottom))
                         }
                     }
                     if(m.optString("core")=="interrupted" && !m.has("job") && m.has("shareId") && m.optString("connectionIssue")!="citation" &&
