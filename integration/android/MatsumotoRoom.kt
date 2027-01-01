@@ -981,7 +981,8 @@ internal object MatsumotoRoom:SideRoom {
                 }
             }
             key(share?.getString("id")){
-                MatsumotoComposer(share?.getString("text")?:input,zh,{
+                val draft=share?.getString("text")?:input
+                val update:(String)->Unit={
                     if(it.length<=1600){
                         if(share==null)edit(it) else {
                             val list=JSONArray(shares.toString())
@@ -989,12 +990,13 @@ internal object MatsumotoRoom:SideRoom {
                             saveShares(list)
                         }
                     }else note=MatsuText.message_limit(zh)
-                },{send()},feedback=feedback.isNotEmpty(),hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
-                    voice=if(share==null){{
-                        VoiceDraftButton(host,port to room,input,1600,MatsuTone.ink,
-                            !blocked && !discarding && !missing && !picking && !transferring,
-                            { port.current() && shares.length()==0 },::edit)
-                    }}else null,
+                }
+                MatsumotoComposer(draft,zh,update,{send()},feedback=feedback.isNotEmpty(),hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
+                    voice={
+                        VoiceDraftButton(host,port to room,draft,1600,MatsuTone.ink,
+                            !blocked && !discarding && !picking && !transferring,
+                            { port.current() && shares.optJSONObject(0)?.optString("id")==share?.optString("id") },update)
+                    },
                     attach=if(share==null){{port.AttachmentButton(room,zh,enabled=!blocked && !picking && !transferring)}}else null)
             }
         }
