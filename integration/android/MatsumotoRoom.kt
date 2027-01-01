@@ -992,11 +992,9 @@ internal object MatsumotoRoom:SideRoom {
                     }else note=MatsuText.message_limit(zh)
                 }
                 MatsumotoComposer(draft,zh,update,{send()},feedback=feedback.isNotEmpty(),hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
-                    voice={
-                        VoiceDraftButton(host,port to room,draft,1600,MatsuTone.ink,
+                    voice=draftVoice(host,port to room,draft,1600,MatsuTone.ink,
                             !blocked && !discarding && !picking && !transferring,
-                            { port.current() && shares.optJSONObject(0)?.optString("id")==share?.optString("id") },update)
-                    },
+                            { port.current() && shares.optJSONObject(0)?.optString("id")==share?.optString("id") },update),
                     attach=if(share==null){{port.AttachmentButton(room,zh,enabled=!blocked && !picking && !transferring)}}else null)
             }
         }

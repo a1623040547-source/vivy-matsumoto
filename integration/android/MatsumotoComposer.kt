@@ -36,15 +36,16 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
-    send:()->Unit,feedback:Boolean=false,hasFiles:Boolean=false,enabled:Boolean=true,voice:(@Composable ()->Unit)?=null,attach:(@Composable ()->Unit)?=null) {
+    send:()->Unit,feedback:Boolean=false,hasFiles:Boolean=false,enabled:Boolean=true,voice:VoiceControls?=null,attach:(@Composable ()->Unit)?=null) {
     val ink=MatsuTone.ink
     val ready=enabled && (input.isNotBlank() || hasFiles || feedback)
     val hint=if(feedback)MatsuText.add_comment(zh) else MatsuText.message(zh)
     val label=MatsuText.send(zh)
     val shape=RoundedCornerShape(28.dp)
     val compact=LocalConfiguration.current.screenHeightDp<500
-    Row(Modifier.fillMaxWidth().background(MatsuTone.paper,shape).border(1.dp,Color(0xFFD7D7D7),shape)
-        .padding(3.dp),verticalAlignment=Alignment.Bottom) {
+    VoiceSurface(voice, Modifier.fillMaxWidth().background(MatsuTone.paper,shape).border(1.dp,Color(0xFFD7D7D7),shape)
+        .padding(3.dp)) {
+      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom) {
         if(attach==null)Spacer(Modifier.width(14.dp)) else attach()
         BasicTextField(value=input,onValueChange=edit,maxLines=if(compact)2 else 5,cursorBrush=SolidColor(ink),
             textStyle=TextStyle(color=ink,fontSize=16.sp,lineHeight=23.sp),
@@ -55,12 +56,13 @@ internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
                     field()
                 }
             })
-        voice?.invoke()
+        voice?.mic?.invoke()
         IconButton(onClick=send,enabled=ready,modifier=Modifier.size(48.dp).semantics{contentDescription=label}){
             Box(Modifier.size(36.dp).background(if(ready)ink else MatsuTone.line,CircleShape),
                 contentAlignment=Alignment.Center){
                 Glyph("send",if(ready)Color.White else MatsuTone.muted,Modifier.size(21.dp))
             }
         }
+    }
     }
 }
