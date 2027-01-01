@@ -36,7 +36,7 @@ internal fun MatsuAction(symbol:String,label:String,selected:Boolean=false,act:(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
-    send:()->Unit,feedback:Boolean=false,hasFiles:Boolean=false,enabled:Boolean=true,attach:(@Composable ()->Unit)?=null) {
+    send:()->Unit,feedback:Boolean=false,hasFiles:Boolean=false,enabled:Boolean=true,voice:(@Composable ()->Unit)?=null,attach:(@Composable ()->Unit)?=null) {
     val ink=MatsuTone.ink
     val ready=enabled && (input.isNotBlank() || hasFiles || feedback)
     val hint=if(feedback)MatsuText.add_comment(zh) else MatsuText.message(zh)
@@ -55,6 +55,7 @@ internal fun MatsumotoComposer(input:String,zh:Boolean,edit:(String)->Unit,
                     field()
                 }
             })
+        voice?.invoke()
         IconButton(onClick=send,enabled=ready,modifier=Modifier.size(48.dp).semantics{contentDescription=label}){
             Box(Modifier.size(36.dp).background(if(ready)ink else MatsuTone.line,CircleShape),
                 contentAlignment=Alignment.Center){

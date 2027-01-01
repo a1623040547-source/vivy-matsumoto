@@ -990,6 +990,11 @@ internal object MatsumotoRoom:SideRoom {
                         }
                     }else note=MatsuText.message_limit(zh)
                 },{send()},feedback=feedback.isNotEmpty(),hasFiles=outgoing!=null || selection.isNotEmpty() || (share?.getJSONArray("files")?.length()?:0)>0,enabled=!blocked && !discarding && !missing && !picking,
+                    voice=if(share==null){{
+                        VoiceDraftButton(host,port to room,input,1600,MatsuTone.ink,
+                            !blocked && !discarding && !missing && !picking && !transferring,
+                            { port.current() && shares.length()==0 },::edit)
+                    }}else null,
                     attach=if(share==null){{port.AttachmentButton(room,zh,enabled=!blocked && !picking && !transferring)}}else null)
             }
         }
