@@ -12,8 +12,10 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -142,34 +144,16 @@ internal object MatsumotoRoom:SideRoom {
         }
         val openedAt=remember(room){System.currentTimeMillis()}
         val anchor="reading.$room"
-        val scroll=remember(room){ScrollState(prefs.getInt(anchor,Int.MAX_VALUE))}
+        val archive=remember(room){mutableStateListOf<JSONObject>()}
         val streams=remember(room){mutableStateMapOf<String,String>()}
         val liveJobs=remember(port,room){mutableStateMapOf<String,String>()}
         val waitingJobs=remember(port,room){mutableStateMapOf<String,String>()}
-        var follow by remember(room){mutableStateOf(prefs.getInt(anchor,Int.MAX_VALUE)==Int.MAX_VALUE)}
-        LaunchedEffect(scroll){
-            var browsing=false
-            snapshotFlow{Triple(scroll.value,scroll.maxValue,scroll.isScrollInProgress)}.collect{(pos,end,moving)->
-                if(end!=Int.MAX_VALUE){
-                    if(moving){
-                        browsing=true
-                        follow=pos>=end-2
-                    }else{
-                        if(browsing){
-                            browsing=false
-                            follow=pos>=end-2
-                            prefs.edit().putInt(anchor,if(follow)Int.MAX_VALUE else pos).apply()
-                        }
-                        if(follow && pos<end)scroll.scrollTo(end)
-                    }
-                }
-            }
-        }
+        var follow by remember(room){mutableStateOf(!prefs.contains("$anchor.uid"))}
         fun pending(row:JSONObject)=row.optString("core") in setOf("queued","active","retry")
         val cleanupKey="cleared.$key"
         val retiredKey="retired.$room"
         val shownIds=remember(messages){(0 until messages.length()).map{messages.getJSONObject(it).getString("uid")}.toSet()}
-        var hasEarlier by remember(room){mutableStateOf(false)}
+        var hasEarlier by remember(room){mutableStateOf<Boolean?>(null)}
         var historyFailed by remember(room){mutableStateOf(false)}
         var retryHistory by remember(room){mutableIntStateOf(0)}
         LaunchedEffect(port,room,shownIds,retryHistory){
@@ -202,8 +186,9 @@ internal object MatsumotoRoom:SideRoom {
             }
             // Save the display outbox in the same commit as the trimmed window.
             val retired=lazy{JSONArray(prefs.getString(retiredKey,"[]")!!)}
+            val evicted=mutableListOf<JSONObject>()
             val trimmed=MatsumotoDialogue.trimWindow(list){row->
-                MatsumotoDialogue.retirement(row)?.let{retired.value.put(it)}
+                MatsumotoDialogue.retirement(row)?.let{retired.value.put(it);evicted.add(it)}
                 WorkReferences.retire(room,row){k,v->stage(k,v)}
             }
             if(retired.isInitialized())stage(retiredKey,retired.value.toString())
@@ -221,8 +206,8 @@ internal object MatsumotoRoom:SideRoom {
             // Receipts are not introductions and never consume a draft.
             if(pending==null)e.putBoolean(metKey,true) else check(!clearDraft && sentShare==null)
             val remaining=sentShare?.let{ShareDrafts.remove(shares,it)}
-            if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor)
-            if(clearDraft)e.remove(draftKey).remove(citeKey).remove(anchor)
+            if(remaining!=null)e.putString(shareKey,remaining.toString()).remove(anchor).remove("$anchor.uid")
+            if(clearDraft)e.remove(draftKey).remove(citeKey).remove(anchor).remove("$anchor.uid")
             val committed=if(pending==null)e.commit() else pending.commit(checkNotNull(batch),
                 {k->prefs.getString(k,null)}) { changes ->
                 val editor=prefs.edit()
@@ -247,6 +232,9 @@ internal object MatsumotoRoom:SideRoom {
                 }
             }
             if(remaining!=null)shares=remaining
+            // Close the live/archive seam even when a background reply retires
+            // a visible turn while a page is being read.
+            if(archive.isNotEmpty())archive.addAll(evicted)
             messages=list
             if(clearDraft){input="";reference=null}
             return true
@@ -631,16 +619,35 @@ internal object MatsumotoRoom:SideRoom {
         }
         RoomFrame {
             val firstConnection=messages.length()==0 && missing && share==null && outgoing==null && input.isBlank() && !picking
-            RoomHistory(scroll) {
-                if(historyFailed)HistoryLink(MatsuText.retry_history(zh),older=true){retryHistory++}
-                else if(hasEarlier){
-                    HistoryLink(MatsuText.earlier(zh),older=true){
-                        focus.clearFocus()
-                        val shown=shownIds
-                        val opened=room
-                        host.pages.open(MatsuText.earlier(zh),scroll=false){ EarlierMessages(port,opened,shown,zh,icon) }
+            if(confirm) AlertDialog(onDismissRequest={if(!checking)confirm=false},containerColor=Color.White,
+                title={Text(MatsuText.clear_question(zh))},
+                text={Text(MatsuText.clear_summary(zh))},
+
+                confirmButton={TextButton(enabled=!checking,onClick={
+                    checking=true
+                    scope.launch {
+                        try {
+                            if(next()!=null || !port.canClearRoom(room) || next()!=null || blocked || shares.length()>0 || picked!=null || port.pickingAttachments(room)){
+                                note=MatsuText.active_work(zh)
+                            }else{
+                                val fresh=UUID.randomUUID().toString()
+                                val cleared=prefs.getStringSet(cleanupKey,emptySet()).orEmpty()+room
+                                val remove=prefs.edit().putStringSet(cleanupKey,cleared)
+                                prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
+                                if(remove.remove(retiredKey).remove("earlier.$room").putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).remove("$anchor.uid").remove(citeKey).commit()){
+                                    messages=JSONArray();room=fresh;actions="";note=""
+                                }else note=MatsuText.clear_error(zh)
+                            }
+                        }catch(c:CancellationException){throw c}
+                        catch(_:Exception){note=MatsuText.busy_error(zh)}
+                        finally{confirm=false;checking=false}
                     }
-                }
+                }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
+                dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
+            val latestSend=timeline.lastOrNull{it.input}?.message?.optString("uid")
+            val currentQuestion=MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
+            RoomHistory(port,room,prefs,anchor,shownIds,archive,timeline,hasEarlier,
+                historyFailed,retryHistory,{retryHistory++},zh,icon,follow,{follow=it},empty={
                 if(messages.length()==0){
                     Column(Modifier.fillMaxWidth().padding(top=48.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         SkillIcon(icon,"M",Modifier.size(64.dp))
@@ -656,34 +663,8 @@ internal object MatsumotoRoom:SideRoom {
                         TextButton(onClick=::details){Text(MatsuText.privacy(zh),color=MatsuTone.muted,fontSize=14.sp)}
                     }
                 }
-                if(confirm) AlertDialog(onDismissRequest={if(!checking)confirm=false},containerColor=Color.White,
-                    title={Text(MatsuText.clear_question(zh))},
-                    text={Text(MatsuText.clear_summary(zh))},
-
-                    confirmButton={TextButton(enabled=!checking,onClick={
-                        checking=true
-                        scope.launch {
-                            try {
-                                if(next()!=null || !port.canClearRoom(room) || next()!=null || blocked || shares.length()>0 || picked!=null || port.pickingAttachments(room)){
-                                    note=MatsuText.active_work(zh)
-                                }else{
-                                    val fresh=UUID.randomUUID().toString()
-                                    val cleared=prefs.getStringSet(cleanupKey,emptySet()).orEmpty()+room
-                                    val remove=prefs.edit().putStringSet(cleanupKey,cleared)
-                                    prefs.all.keys.filter{it.startsWith("refs.$room.")}.forEach{remove.remove(it)}
-                                    if(remove.remove(retiredKey).remove("earlier.$room").putBoolean(metKey,true).putString(roomKey,fresh).putString(key,"[]").remove(anchor).remove(citeKey).commit()){
-                                        messages=JSONArray();room=fresh;actions="";note=""
-                                    }else note=MatsuText.clear_error(zh)
-                                }
-                            }catch(c:CancellationException){throw c}
-                            catch(_:Exception){note=MatsuText.busy_error(zh)}
-                            finally{confirm=false;checking=false}
-                        }
-                    }){Text(MatsuText.clear(zh),color=MatsuTone.error)}},
-                    dismissButton={TextButton(enabled=!checking,onClick={confirm=false}){Text(MatsuText.cancel(zh),color=ink)}})
-                val latestSend=timeline.lastOrNull{it.input}?.message?.optString("uid")
-                val currentQuestion=MatsumotoDialogue.latestInput(messages,project)?.optString("uid")
-                for((index,entry) in timeline.withIndex())key(entry.id){
+                }){index->
+                    val entry=timeline[index]
                     val adjacent=with(MatsumotoDialogue){entry.answeredImmediatelyBy(timeline.getOrNull(index+1))}
                     val m=entry.message
                     val pair=entry.comparison
@@ -943,7 +924,6 @@ internal object MatsumotoRoom:SideRoom {
                         } }
                     }
                 }
-            }
             if(missing && !firstConnection)Row(Modifier.fillMaxWidth().padding(start=10.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 Text(MatsuText.connect_hint(zh),Modifier.weight(1f),color=MatsuTone.muted,fontSize=14.sp,lineHeight=20.sp)
@@ -1023,11 +1003,6 @@ internal object MatsumotoRoom:SideRoom {
         verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
 }
 
-@Composable private fun ColumnScope.RoomHistory(scroll:ScrollState,content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
-        verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
-}
-
 private val replyShape=RoundedCornerShape(5.dp,19.dp,19.dp,19.dp)
 private val userShape=RoundedCornerShape(19.dp,19.dp,5.dp,19.dp)
 private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
@@ -1056,82 +1031,151 @@ private val messageInset=PaddingValues(horizontal=14.dp,vertical=9.dp)
         color=MatsuTone.ink,fontSize=16.sp,lineHeight=23.sp) }
 }
 
-@Composable private fun ColumnScope.HistoryLink(label:String,older:Boolean,onClick:()->Unit){
-    TextButton(modifier=Modifier.align(Alignment.CenterHorizontally).heightIn(min=48.dp),onClick=onClick){
-        Glyph("arrow",MatsuTone.muted,Modifier.size(17.dp).rotate(if(older)180f else 0f))
-        Spacer(Modifier.width(6.dp))
-        Text(label,color=MatsuTone.muted,fontSize=14.sp)
+private const val prefetchTurns=3
+private const val historyBatch=12
+
+@Composable private fun ColumnScope.RoomHistory(
+    port:RoomPort,room:String,prefs:android.content.SharedPreferences,anchor:String,
+    shown:Set<String>,archive:androidx.compose.runtime.snapshots.SnapshotStateList<JSONObject>,
+    live:List<MatsumotoDialogue.Entry>,available:Boolean?,failed:Boolean,attempt:Int,
+    retry:()->Unit,zh:Boolean,icon:String?,follow:Boolean,onFollow:(Boolean)->Unit,
+    empty:@Composable ColumnScope.()->Unit,entry:@Composable ColumnScope.(Int)->Unit
+)=key(room){
+    val saved="$anchor.uid"
+    var restoring by remember{mutableStateOf(prefs.getString(saved,null))}
+    val list=remember{LazyListState(if(restoring==null)live.size else 0)}
+    val dragging by list.interactionSource.collectIsDraggedAsState()
+    var exhausted by remember{mutableStateOf(false)}
+    var readFailed by remember(attempt){mutableStateOf(false)}
+    var slow by remember{mutableStateOf(false)}
+    val cursor=archive.firstOrNull()?.getString("uid").orEmpty()
+    val near by remember{derivedStateOf{list.firstVisibleItemIndex<=prefetchTurns}}
+    val error=failed || readFailed
+    val loading=available==true && !exhausted && !error
+    val status=error || slow
+    val jump=rememberUpdatedState(restoring)
+
+    LaunchedEffect(dragging){
+        if(dragging){restoring=null;onFollow(false)}
+    }
+    LaunchedEffect(restoring,available,cursor,live,exhausted,status,follow){
+        if(follow){restoring=null;return@LaunchedEffect}
+        val id=restoring?:return@LaunchedEffect
+        val old=archive.indexOfFirst{it.getString("uid")==id}
+        val recent=live.indexOfFirst{it.id==id}
+        val index=if(old>=0)old else if(recent>=0)archive.size+recent else -1
+        if(index>=0){
+            list.scrollToItem(index+if(status)1 else 0,prefs.getInt(anchor,0).coerceAtLeast(0))
+            restoring=null
+        }else if(exhausted || available==false)restoring=null
+    }
+    LaunchedEffect(follow,dragging){
+        if(follow){
+            prefs.edit().remove(anchor).remove(saved).apply()
+            snapshotFlow{list.layoutInfo}.collect{info->
+                if(!dragging && !list.isScrollInProgress && list.canScrollForward && info.totalItemsCount>0)
+                    list.requestScrollToItem(info.totalItemsCount-1,Int.MAX_VALUE/2)
+            }
+        }else if(!dragging){
+            snapshotFlow{
+                if(list.isScrollInProgress || jump.value!=null)null
+                else list.layoutInfo.visibleItemsInfo.firstOrNull{it.key!="edge" && it.key!="empty"}?.let{
+                    Triple(it.key.toString(),-it.offset,list.canScrollForward)
+                }
+            }.collect{pos->
+                if(pos!=null){
+                    if(!pos.third)onFollow(true)
+                    else prefs.edit().putString(saved,pos.first).putInt(anchor,pos.second).apply()
+                }
+            }
+        }
+    }
+    LaunchedEffect(error){
+        if(error){
+            snapshotFlow{near}.first{!it}
+            snapshotFlow{near}.first{it}
+            retry()
+        }
+    }
+    LaunchedEffect(port,shown,cursor,loading,attempt){
+        if(!loading)return@LaunchedEffect
+        snapshotFlow{near || jump.value!=null}.first{it}
+        val indicator=launch{delay(250);slow=true}
+        try{
+            val rows=port.earlierMessages(room,cursor,shown)
+            ensureActive()
+            val page=rows.take(historyBatch).asReversed()
+            val fresh=page.distinctBy{it.getString("uid")}.filter{row->
+                val uid=row.getString("uid")
+                uid !in shown && archive.none{it.getString("uid")==uid}
+            }
+            check(fresh.isNotEmpty() || rows.isEmpty())
+            archive.addAll(0,fresh)
+            exhausted=rows.size<=historyBatch
+        }catch(cancel:CancellationException){throw cancel}
+        catch(_:Exception){readFailed=true}
+        finally{indicator.cancel();slow=false}
+    }
+
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=list,verticalArrangement=Arrangement.spacedBy(12.dp)){
+        if(status)item(key="edge"){
+            Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.Center){
+                if(error)TextButton(onClick=retry){Text(MatsuText.retry_history(zh),color=MatsuTone.muted)}
+                else CircularProgressIndicator(Modifier.size(18.dp),color=MatsuTone.muted,strokeWidth=2.dp)
+            }
+        }
+        items(archive.size,key={archive[it].getString("uid")}){i->
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                ArchivedTurn(port,room,archive[i],zh,icon)
+            }
+        }
+        if(live.isEmpty() && archive.isEmpty())item(key="empty"){Column(Modifier.fillMaxWidth(),content=empty)}
+        items(live.size,key={live[it].id}){index->
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){entry(index)}
+        }
     }
 }
 
-// Reading an archived answer must never create a new interaction or restart its task.
-@Composable private fun EarlierMessages(port:RoomPort,room:String,shown:Set<String>,zh:Boolean,icon:String?){
-    var cursors by remember(room){mutableStateOf(listOf(""))}
-    var attempt by remember(room){mutableIntStateOf(0)}
-    key(cursors.last(),attempt){
-        var page by remember{mutableStateOf<List<JSONObject>?>(null)}
-        var failed by remember{mutableStateOf(false)}
-        LaunchedEffect(Unit){
-            try{page=port.earlierMessages(room,cursors.last(),shown)}
-            catch(c:CancellationException){throw c}
-            catch(_:Exception){failed=true}
+// Historical content is read-only and never starts a task.
+@Composable private fun ColumnScope.ArchivedTurn(port:RoomPort,room:String,row:JSONObject,zh:Boolean,icon:String?){
+    val uid=row.getString("uid")
+    val archived=remember(row){MatsumotoDialogue.archived(room,row)}
+    val date=remember(row){runCatching{
+        val instant=java.time.OffsetDateTime.parse(row.getString("at")).toInstant()
+        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
+            .format(java.util.Date.from(instant))
+    }.getOrNull()}
+    val unbound=row.optBoolean("unbound")
+    if(unbound)Text(listOfNotNull(MatsuText.unbound_reply(zh),date).joinToString(" · "),
+        Modifier.padding(start=46.dp),fontSize=12.sp,color=MatsuTone.muted)
+    else if(date!=null)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
+    row.optString("citation").takeIf{it.isNotBlank()}?.let{
+        Text(it,Modifier.align(Alignment.End),fontSize=13.sp,color=MatsuTone.muted)
+    }
+    Column(Modifier.fillMaxWidth()){
+        val count=row.optInt("fileCount")
+        if(count>1)Text(MatsuText.file_count(zh,count.toString()),Modifier.align(Alignment.End),color=MatsuTone.muted,fontSize=13.sp)
+        if(!unbound)port.SentAttachments(room,uid,zh)
+        archived.optString("input").takeIf{it.isNotBlank()}?.let{UserLine(it)}
+    }
+    val saved=remember(row){
+        val copy=archived
+        if(unbound)return@remember row.getString("reply")
+        if(!row.optBoolean("display"))RoomInteraction.finish(copy)
+        val fields=copy.optJSONObject("interaction")?.optJSONArray("fields")
+        val items=if(fields==null)emptyList() else (0 until fields.length()).map(fields::getString)
+        (listOf(copy.optString("reply"))+items).filter{it.isNotBlank()}.joinToString("\n\n")
+    }
+    if(saved.isNotBlank())Row(Modifier.fillMaxWidth().padding(end=12.dp)){
+        Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){
+            SkillIcon(icon,"M",Modifier.size(34.dp))
         }
-        val rows=page
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            verticalArrangement=Arrangement.spacedBy(12.dp)){
-            if(failed)TextButton(onClick={attempt++}){Text(MatsuText.retry(zh))}
-            else if(rows==null)LinearProgressIndicator(Modifier.fillMaxWidth())
-            else {
-                if(rows.isEmpty())Text(MatsuText.no_earlier(zh),color=MatsuTone.muted)
-                if(rows.size>12)HistoryLink(MatsuText.load_older(zh),older=true){
-                    cursors=cursors+rows[11].getString("uid")
-                }
-                var lastStamp:String?=null
-                for(row in rows.take(12).asReversed())key(row.getString("uid")){
-                    val uid=row.getString("uid")
-                    val archived=remember(row){MatsumotoDialogue.archived(room,row)}
-                    val date=remember(row){runCatching{
-                        val instant=java.time.OffsetDateTime.parse(row.getString("at")).toInstant()
-                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT)
-                            .format(java.util.Date.from(instant))
-                    }.getOrNull()}
-                    val unbound=row.optBoolean("unbound")
-                    if(unbound)Text(listOfNotNull(MatsuText.unbound_reply(zh),date).joinToString(" · "),
-                        Modifier.padding(start=46.dp),fontSize=12.sp,color=MatsuTone.muted)
-                    else if(date!=null && date!=lastStamp)Text(date,Modifier.align(Alignment.CenterHorizontally),fontSize=12.sp,color=MatsuTone.muted)
-                    lastStamp=date
-                    row.optString("citation").takeIf{it.isNotBlank()}?.let{
-                        Text(it,Modifier.align(Alignment.End),fontSize=13.sp,color=MatsuTone.muted)
-                    }
-                    Column(Modifier.fillMaxWidth()){
-                        val count=row.optInt("fileCount")
-                        if(count>1)Text(MatsuText.file_count(zh,count.toString()),Modifier.align(Alignment.End),color=MatsuTone.muted,fontSize=13.sp)
-                        if(!unbound)port.SentAttachments(room,uid,zh)
-                        archived.optString("input").takeIf{it.isNotBlank()}?.let{UserLine(it)}
-                    }
-                    val saved=remember(row){
-                        val copy=archived
-                        if(unbound)return@remember row.getString("reply")
-                        if(!row.optBoolean("display"))RoomInteraction.finish(copy)
-                        val fields=copy.optJSONObject("interaction")?.optJSONArray("fields")
-                        val items=if(fields==null)emptyList() else (0 until fields.length()).map(fields::getString)
-                        (listOf(copy.optString("reply"))+items).filter{it.isNotBlank()}.joinToString("\n\n")
-                    }
-                    if(saved.isNotBlank())Row(Modifier.fillMaxWidth().padding(end=12.dp)){
-                        Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){
-                            SkillIcon(icon,"M",Modifier.size(34.dp))
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        Box(Modifier.border(1.dp,MatsuTone.line,replyShape).padding(messageInset)){
-                            port.AssistantReply(saved)
-                        }
-                    }
-                    if(!unbound)port.DeliveredDocuments(room,uid,zh)
-                }
-            }
-            if(cursors.size>1)HistoryLink(MatsuText.newer(zh),older=false){cursors=cursors.dropLast(1)}
+        Spacer(Modifier.width(4.dp))
+        Box(Modifier.border(1.dp,MatsuTone.line,replyShape).padding(messageInset)){
+            port.AssistantReply(saved)
         }
     }
+    if(!unbound)port.DeliveredDocuments(room,uid,zh)
 }
 
 @Composable private fun TypingDots(){
