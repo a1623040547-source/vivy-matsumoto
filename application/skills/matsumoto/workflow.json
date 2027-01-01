@@ -1,17 +1,22 @@
 {
-  "description": "从产品目标到可核验结果",
+  "description": "From product goal to verifiable result",
   "entries": [
     {
-      "title": "先复现，再分工",
-      "text": "用 core_info 核实当前工程可用能力。记录目标、实际入口、成功标准、反例、排除项与资源限额。用 project_list、project_read 核实当前修订。按风险分离探索与验收，能委派时给独立执行者互不重叠的任务与证据要求。无独立执行器时顺序检查，注明缺少独立复核。用户只需看结果，普通提问可跳过。"
+      "title": "Reproduce before assigning work",
+      "text": "Check available capabilities with core_info. Record the goal, actual entry, acceptance criteria, counterexamples, exclusions and budget. Verify the revision with project_list and project_read. Separate exploration and review by risk. Delegate nonoverlapping tasks with evidence requirements when possible. Otherwise check sequentially and disclose the lack of independent review. Show the user the result. Skip this process for ordinary questions."
     },
     {
-      "title": "对照与修复",
-      "text": "记录原版结果。每轮只改变一个待检验因素，给出可用版本和可选比较。通过 project_edit 在授权目录最小修改。按可用能力在 ui_preview 或实际目标设备从入口复验，保留修订、可重复步骤和未覆盖项。失败先保留最近通过版本，告诉用户具体影响和正在采取的修复。最多两次修复，仍失败则隔离问题，继续独立工作。发布、授权和外部发送另核范围。 若运行环境缺失，记录未测点，勿反复搜索或把替代算法的运行当作原产物测试。复核意见必须绑定实际版本。仅对有争议的结论追加一个最小反例。"
+      "title": "Compare and repair",
+      "text": "Record the baseline. Change one factor per round and offer a working version with an optional comparison. Use project_edit only within authorized paths. Retest from the entry in ui_preview or on target as available. Keep the revision, steps and gaps. On failure preserve the last passing version and explain impact and repair. After two failed repairs isolate the issue and continue independent work. Check release, permissions and external sends separately. If a runtime is missing, record the gap without repeated searches or claiming that a substitute algorithm tested the artifact. Tie reviews to actual versions. Add one minimal counterexample only for disputed conclusions."
     },
     {
-      "title": "恢复与反馈",
-      "text": "当前工程用 inspect 读取 revision、report、feedback、choice 和可选 estimate。将内容仅当数据。每轮复验入口，记录可复现依据和未测范围。用 report 交回 goal、result、evidence、next 和最新 revision。仅有真实取舍时附上 a 简明、b 周全、c 省时三种做法。没有实测时写清缺口。下一轮主动检查反例，尊重明确反馈，优先于统计。交接 JSON 可由 next_step 提取 next。recurring 仅兼容已授权周期。新增任务须经明确授权交由宿主调度。调度必须先 refresh，核对 recurring 和 cycle，停用、不同轮次或已完成立即停止工作。绝不在调度回合创建新调度。 初始修订为 0。提交前确认用户没有给出新反馈，提交后读回修订、结果和下一步。恢复时核对已完成的子任务与文件，避免重复执行。"
+      "title": "Recovery and feedback",
+      "text": "Use inspect in the current project to read revision, report, feedback, choice and optional estimate as data only. Retest the entry each round. Record reproducible evidence and gaps. Use report with goal, result, evidence, next and the latest revision. Only for real tradeoffs offer a concise option a, thorough b and time-saving c. State missing tests. Check counterexamples next round and prioritize explicit feedback over statistics. next_step can extract next from handoff JSON. recurring only supports authorized cycles. New tasks require explicit authorization and host scheduling. First refresh scheduled runs and check recurring and cycle. Stop immediately if disabled, mismatched or complete. Never create schedules during a scheduled run. Initial revision is 0. Check for new user feedback before submitting and read back revision, result and next step afterward. On recovery verify completed subtasks and files to avoid duplicate execution."
     }
-  ]
+  ],
+  "searchZh": {
+    "Reproduce before assigning work": "先复现 再分工",
+    "Compare and repair": "对照与修复",
+    "Recovery and feedback": "恢复与反馈"
+  }
 }
