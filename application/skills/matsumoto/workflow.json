@@ -16,7 +16,7 @@
   ],
   "searchZh": {
     "Reproduce before assigning work": "先复现，再分工 当前工程 能力 目标 成功标准 反例 限额 风险 委派 独立复核",
-    "Compare and repair": "对照与修复 原版 版本 授权 验收 入口 设备 失败 发布 运行环境 反例",
-    "Recovery and feedback": "恢复与反馈 工程 修订 反例 授权 调度 周期 轮次 恢复 文件 子任务 重复执行"
+    "Compare and repair": "对照与修复 复验 原版 版本 授权 验收 入口 设备 失败 发布 运行环境 反例",
+    "Recovery and feedback": "恢复与反馈 复验 工程 修订 反例 授权 调度 周期 轮次 恢复 文件 子任务 重复执行"
   }
 }
